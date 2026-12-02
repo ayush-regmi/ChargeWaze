@@ -256,7 +256,7 @@ F2 and F3 don't share files, and neither do F4 and F5. Either pair could run in 
 - `lib/polyline.ts` (decode), `lib/stations.ts` (connector labels, power formatting, filter state ↔ URL query), and `lib/geo-format.ts` (distance in the user's units, through `lib/units.ts`).
 - `components/places/place-search.tsx`: an accessible combobox (keyboard support, `aria-activedescendant`) using `/places/suggest` and `/places/{id}`. It debounces input and makes one session token per search session (D2, D15). It's used by both pages.
 - `/charging` page:
-  - A location source: place search or "Use my location" (D12, opt-in). There's no default location; the user picks one.
+  - A location source: place search or "Use my location" (D12, opt-in). There's no default location; the user picks one. *(Later superseded: once the user has allowed location, the page uses it by default and the map is always shown; [ADR 0013](adr/0013-browser-location-by-default.md).)*
   - Filters for connector (multi-select), network, charging level, min power and radius. **Connector filters default to the primary vehicle's connectors.** With no vehicle, all connectors are shown, with a hint to connect one. Filter state lives in the URL query.
   - The map shows station markers; a list sorted by distance is shown beside it on desktop and below on mobile.
   - Each station card: name, network, connector chips with count/power or "unknown", distance, and a "Power unknown" label. **No availability badge** unless `live_availability` is set.

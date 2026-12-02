@@ -414,7 +414,7 @@ def test_a_still_valid_token_cannot_recreate_the_account(
     response = api.post(
         f"{ME}/consents",
         headers=auth(),
-        json={"kind": "privacy_notice", "version": "2026-11-19", "granted": True},
+        json={"kind": "privacy_notice", "version": "2026-12-02", "granted": True},
     )
     assert response.status_code == 401
     assert db.scalar(select(func.count()).select_from(Profile)) == 0

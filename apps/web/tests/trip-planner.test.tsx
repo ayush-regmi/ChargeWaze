@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type {
   AlongRouteResult,
@@ -11,6 +11,7 @@ import { TripPlanner } from "@/app/(app)/trips/_components/trip-planner";
 import type { MapViewProps } from "@/components/map/types";
 import { EMPTY_TRIP, parseTripState, type TripState } from "@/lib/trip-url";
 
+import { clearGeolocationStub, stubGeolocation } from "./geolocation-stub";
 import { makeStation } from "./station-fixture";
 
 const actions = vi.hoisted(() => ({
@@ -102,6 +103,47 @@ describe("TripPlanner", () => {
     expect(screen.getByText(/Choose where you're starting/)).toBeInTheDocument();
     expect(screen.queryByTestId("next-release-note")).not.toBeInTheDocument();
     expect(actions.getDirections).not.toHaveBeenCalled();
+  });
+
+  it("shows the map before both ends are chosen, centred on the one that is", () => {
+    renderPlanner({ initial: EMPTY_TRIP });
+    expect(screen.getByTestId("map-stub")).toBeInTheDocument();
+    expect(mapProps).toHaveBeenLastCalledWith(expect.objectContaining({ center: null }));
+    renderPlanner({ initial: { ...EMPTY_TRIP, destination: TORONTO } });
+    expect(mapProps).toHaveBeenLastCalledWith(expect.objectContaining({ center: TORONTO }));
+  });
+
+  describe("auto-locate (ADR 0013)", () => {
+    afterEach(clearGeolocationStub);
+
+    it("starts from the location already allowed when From is empty", async () => {
+      stubGeolocation("granted");
+      renderPlanner({ initial: { ...EMPTY_TRIP, destination: TORONTO } });
+      await waitFor(() =>
+        expect(currentUrlState().origin).toEqual({
+          lat: 39.414,
+          lon: -77.411,
+          label: "My location",
+        }),
+      );
+      expect(currentUrlState().destination).toMatchObject({ label: "Toronto" });
+      await waitFor(() => expect(actions.getDirections).toHaveBeenCalledTimes(1));
+    });
+
+    it("never replaces a start the user chose", async () => {
+      const getCurrentPosition = stubGeolocation("granted");
+      renderPlanner();
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      expect(getCurrentPosition).not.toHaveBeenCalled();
+    });
+
+    it("doesn't prompt for permission on load", async () => {
+      const getCurrentPosition = stubGeolocation("prompt");
+      renderPlanner({ initial: EMPTY_TRIP });
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      expect(getCurrentPosition).not.toHaveBeenCalled();
+      expect(currentUrlState().origin).toBeNull();
+    });
   });
 
   it("draws every route, lists them and loads the selected route's stations first", async () => {

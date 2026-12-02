@@ -36,6 +36,10 @@ export function PrivacyPanel({ privacy }: { privacy: PrivacySettings }) {
             Plans you don&apos;t save are deleted after{" "}
             {formatRetention(retention.unsaved_plan_days)}.
           </li>
+          <li>
+            Your browser&apos;s location is used only if you allow it, to find chargers and
+            start trips near you. It&apos;s rounded to about 100 m and never stored.
+          </li>
           <li>Deleting your account removes everything right away.</li>
         </ul>
       </div>

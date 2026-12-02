@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
+import { GEOLOCATION_OPTIONS, roundBrowserPoint } from "./browser-location";
+
 type GeoError = "denied" | "unavailable" | "unsupported";
 
 function errorText(e: GeoError): string {
@@ -14,9 +16,11 @@ function errorText(e: GeoError): string {
 }
 
 /**
- * Opt-in browser geolocation (D12). The browser only asks for permission when
- * the user presses the button. The position is passed to the caller and sent
- * to our API in the request; nothing stores it.
+ * Browser geolocation on request (Phase 3 D12, ADR 0013). The browser only
+ * asks for permission when the user presses the button; once it's allowed,
+ * pages also use it on load (`useAutoLocate`). The position is rounded
+ * (`roundBrowserPoint`), passed to the caller and sent to our API in the
+ * request; nothing stores it.
  */
 export function UseMyLocation({
   onLocate,
@@ -38,13 +42,13 @@ export function UseMyLocation({
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setBusy(false);
-        onLocate({ lat: pos.coords.latitude, lon: pos.coords.longitude });
+        onLocate(roundBrowserPoint(pos.coords.latitude, pos.coords.longitude));
       },
       (err) => {
         setBusy(false);
         setError(err.code === err.PERMISSION_DENIED ? "denied" : "unavailable");
       },
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
+      GEOLOCATION_OPTIONS,
     );
   };
 

@@ -17,7 +17,7 @@ from tests.privacy.conftest import OTHER_USER_ID
 
 CONSENTS = "/api/v1/me/consents"
 PRIVACY = "/api/v1/me/privacy"
-CURRENT = "2026-11-19"
+CURRENT = "2026-12-02"
 
 
 def _grant(api: TestClient, headers: dict[str, str], *, granted: bool = True) -> dict[str, object]:

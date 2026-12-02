@@ -187,7 +187,7 @@ class Settings(BaseSettings):
     # ---- Privacy and retention (Phase 6 F5) ----
     # Version of the privacy notice the Profile page shows; acknowledging it
     # stores a consent_records row with this value. Bump it when the text changes.
-    privacy_notice_version: str = Field(default="2026-11-19", min_length=1, max_length=32)
+    privacy_notice_version: str = Field(default="2026-12-02", min_length=1, max_length=32)
     # scripts/retention.py: unsaved, unmatched plans older than this are deleted
     # (phase4_plan.md D6).
     privacy_unsaved_trip_days: int = Field(default=30, ge=1)
