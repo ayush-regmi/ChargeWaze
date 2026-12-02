@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 
+import { networkFilterOptions } from "@/lib/networks";
 import { cn } from "@/lib/utils";
 import {
   CONNECTOR_TYPES,
@@ -45,9 +46,7 @@ export function StationFilters({
   const radii = radiusOptions(units);
   const radiusKm = filters.radiusKm ?? defaultRadiusKm(units);
   const radiusInList = radii.some((r) => r.km === radiusKm);
-  const networks = [...new Set([...filters.networks, ...networkOptions])].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const networks = networkFilterOptions([...filters.networks, ...networkOptions]);
 
   const set = (patch: Partial<ChargingFilters>) => onChange({ ...filters, ...patch });
 
@@ -119,8 +118,8 @@ export function StationFilters({
         >
           <option value="">Any network</option>
           {networks.map((n) => (
-            <option key={n} value={n}>
-              {n}
+            <option key={n.value} value={n.value}>
+              {n.label}
             </option>
           ))}
         </select>

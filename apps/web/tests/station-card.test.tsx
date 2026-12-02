@@ -37,7 +37,8 @@ describe("StationCard", () => {
     render(<StationCard station={makeStation()} href="/charging/x" distanceText="1.2 mi" />);
     const card = screen.getByRole("article", { name: "POTOMAC EDISON MAX KEHNE DC1" });
     expect(within(card).getByRole("link")).toHaveAttribute("href", "/charging/x");
-    expect(card).toHaveTextContent("ChargePoint Network");
+    expect(card).toHaveTextContent("ChargePoint");
+    expect(card).not.toHaveTextContent("ChargePoint Network");
     expect(card).toHaveTextContent("1.2 mi");
     const chips = within(card).getByRole("list", { name: "Connectors" });
     expect(chips).toHaveTextContent("CCS1 × 1 · 62 kW");

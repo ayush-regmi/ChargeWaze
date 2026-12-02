@@ -18,7 +18,8 @@ describe("StationDetail", () => {
     const rows = within(table).getAllByRole("row");
     expect(rows[1]).toHaveTextContent("CCS1162 kW");
     expect(rows[2]).toHaveTextContent("CHAdeMO162.5 kW");
-    expect(row("Network")).toHaveTextContent("ChargePoint Network");
+    expect(row("Network")).toHaveTextContent("ChargePoint");
+    expect(row("Network")).not.toHaveTextContent("ChargePoint Network");
     expect(row("Operator")).toHaveTextContent("Potomac Edison");
     expect(row("Address")).toHaveTextContent("1108 W 7th St");
     expect(row("Address")).toHaveTextContent("Frederick, MD 21701");

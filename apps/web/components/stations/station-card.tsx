@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { networkLabel } from "@/lib/networks";
 import { cn } from "@/lib/utils";
 import {
   connectorDetail,
@@ -99,7 +100,7 @@ export function StationCard({
             </Link>
           </h3>
           <p className="text-xs text-muted-foreground">
-            {station.network ?? "Network not reported"}
+            {station.network ? networkLabel(station.network) : "Network not reported"}
           </p>
         </div>
         <div className="flex shrink-0 items-start gap-1">
