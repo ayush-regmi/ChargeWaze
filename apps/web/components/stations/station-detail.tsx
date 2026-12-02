@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { DataAttribution } from "@/components/map/attribution";
 import { LocalTime } from "@/components/garage/local-time";
+import { networkLabel } from "@/lib/networks";
 import {
   accessLabel,
   addressLines,
@@ -90,7 +91,7 @@ export function StationDetail({ station }: { station: Station }) {
       </section>
 
       <dl className="divide-y divide-border">
-        <Row label="Network">{station.network ?? NOT_REPORTED}</Row>
+        <Row label="Network">{station.network ? networkLabel(station.network) : NOT_REPORTED}</Row>
         <Row label="Operator">{station.operator ?? NOT_REPORTED}</Row>
         <Row label="Address">
           {address.length > 0 ? (

@@ -7,6 +7,7 @@ import { LocalTime } from "@/components/garage/local-time";
 import { formatMinutes, formatSoc, INFEASIBLE_TITLES } from "@/components/trips/plan-payload";
 import { Button } from "@/components/ui/button";
 import { formatDistanceText } from "@/lib/geo-format";
+import { networkLabel } from "@/lib/networks";
 import { stopSocLabel, type PlanResponse, type PlanStop } from "@/lib/plan-format";
 import type { UnitSystem } from "@/lib/units";
 
@@ -60,7 +61,9 @@ function InfeasibleNotice({ plan, units }: { plan: PlanResponse; units: UnitSyst
 }
 
 function StopItem({ stop, units }: { stop: PlanStop; units: UnitSystem }) {
-  const details = [stop.station.network, stop.station.connector, `${stop.station.power_kw} kW`]
+  const details = [
+    stop.station.network ? networkLabel(stop.station.network) : null,
+    stop.station.connector, `${stop.station.power_kw} kW`]
     .filter(Boolean)
     .join(" · ");
   return (

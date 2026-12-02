@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { StationFilters } from "@/components/stations/station-filters";
+import { STATION_NETWORKS } from "@/lib/networks";
 import { EMPTY_FILTERS, type ChargingFilters } from "@/lib/stations";
 
 function setup(filters: Partial<ChargingFilters> = {}, vehicleConnectors = ["NACS", "CCS1"] as const) {
@@ -63,6 +64,36 @@ describe("StationFilters", () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ minPowerKw: 150 }));
     fireEvent.change(screen.getByLabelText("Radius"), { target: { value: "8.05" } });
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ radiusKm: 8.05 }));
+  });
+
+  it("lists every network before any search, by display name", () => {
+    const onChange = vi.fn();
+    render(
+      <StationFilters
+        filters={EMPTY_FILTERS}
+        units="imperial"
+        vehicleConnectors={[]}
+        networkOptions={[]}
+        onChange={onChange}
+      />,
+    );
+    const network = screen.getByLabelText("Network") as HTMLSelectElement;
+    const options = [...network.options];
+    expect(options[0].text).toBe("Any network");
+    expect(options.length).toBe(STATION_NETWORKS.length + 1);
+    const shell = options.find((o) => o.text === "Shell Recharge");
+    expect(shell?.value).toBe("SHELL_RECHARGE");
+    fireEvent.change(network, { target: { value: "eVgo Network" } });
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ networks: ["eVgo Network"] }),
+    );
+  });
+
+  it("keeps a network outside the known list (a saved preference)", () => {
+    setup({ networks: ["Some New Network"] });
+    const network = screen.getByLabelText("Network") as HTMLSelectElement;
+    expect(network.value).toBe("Some New Network");
+    expect(network.selectedOptions[0].text).toBe("Some New Network");
   });
 
   it("shows the radius in the user's units", () => {

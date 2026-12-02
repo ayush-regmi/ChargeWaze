@@ -6,6 +6,7 @@ import type { components } from "@chargewaze/api-client";
 import { LocalTime } from "@/components/garage/local-time";
 import { DataAttribution } from "@/components/map/attribution";
 import { formatDistanceText } from "@/lib/geo-format";
+import { networkLabel } from "@/lib/networks";
 import type { UnitSystem } from "@/lib/units";
 
 import { DeleteTripButton } from "./delete-trip-button";
@@ -78,7 +79,7 @@ function StopItem({ stop, units }: { stop: PlanStop; units: UnitSystem }) {
   const arrival = formatSoc(stop.arrival_soc) ?? MISSING;
   const departure = formatSoc(stop.departure_soc) ?? MISSING;
   const details = [
-    stop.station.network,
+    stop.station.network ? networkLabel(stop.station.network) : null,
     stop.station.connector,
     stop.station.power_kw !== null ? `${stop.station.power_kw} kW` : null,
   ].filter(Boolean);
