@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { LocalTime } from "@/components/garage/local-time";
+import { OpenInMaps } from "@/components/trips/open-in-maps";
 import { formatMinutes, formatSoc, INFEASIBLE_TITLES } from "@/components/trips/plan-payload";
 import { Button } from "@/components/ui/button";
 import { formatDistanceText } from "@/lib/geo-format";
+import { navTripFromPlan } from "@/lib/navigation-links";
 import { networkLabel } from "@/lib/networks";
 import { stopSocLabel, type PlanResponse, type PlanStop } from "@/lib/plan-format";
 import type { UnitSystem } from "@/lib/units";
@@ -179,6 +181,7 @@ export function PlanResult({ plan, units }: { plan: PlanResponse; units: UnitSys
               ))}
             </ol>
           ) : null}
+          <OpenInMaps trip={navTripFromPlan(plan.origin, plan.destination, plan.stops)} />
         </>
       )}
       <StartingCharge plan={plan} />

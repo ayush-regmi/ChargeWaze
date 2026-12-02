@@ -114,6 +114,11 @@ describe("PlanPanel", () => {
     expect(assumptions).toHaveTextContent("derived from published figures, not measured");
     expect(assumptions).toHaveTextContent("3 with unknown power");
     expect(screen.getByRole("button", { name: "Plan again" })).toBeInTheDocument();
+    const google = within(result).getByRole("link", { name: "Open in Google Maps" });
+    expect(new URL(google.getAttribute("href")!).searchParams.get("waypoints")).toBe(
+      "40.273200,-76.886700",
+    );
+    expect(within(result).getByRole("link", { name: "Open in Apple Maps" })).toBeInTheDocument();
   });
 
   it("shows an infeasible plan prominently with its reason and no totals", () => {
@@ -124,6 +129,7 @@ describe("PlanPanel", () => {
     expect(alert).toHaveTextContent("needs 79% charge with 80% available");
     expect(screen.queryByTestId("plan-totals")).not.toBeInTheDocument();
     expect(screen.queryByTestId("plan-stop")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("open-in-maps")).not.toBeInTheDocument();
   });
 
   it("prompts for the starting charge and re-plans with the override", async () => {
