@@ -5,9 +5,12 @@ on:
     branches: [main]
   pull_request:
 
+# A newer push cancels an older run on a pull request. On main, runs queue
+# instead: a main run ends with the production deploy (job `deploy`), which
+# must never be cancelled halfway.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   backend:
@@ -221,3 +224,14 @@ jobs:
       - name: Playwright E2E
         run: npx playwright test
         working-directory: apps/web
+
+  # Ship a push to main once every check above has passed: migrate, deploy
+  # the API and web app, then the smoke checks (deploy.yml, smoke.yml).
+  deploy:
+    name: Deploy (production)
+    needs: [backend, docker-build, web, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
