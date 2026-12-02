@@ -11,6 +11,7 @@ How ChargeWaze runs in production, and the one-time setup the project lead does 
 | Pipeline | GitHub Actions | [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml), `docker-build` job in [`ci.yml`](../.github/workflows/ci.yml) |
 | Monitoring | JSON logs, `GET /metrics`, smoke workflow (from P6-F4) | `app/core/monitoring.py`, [`.github/workflows/smoke.yml`](../.github/workflows/smoke.yml) (§12) |
 | Retention | Daily GitHub Actions run of `scripts/retention.py` (P6-F5, M-16) | [`.github/workflows/retention.yml`](../.github/workflows/retention.yml) (§14) |
+| Demo reseed | Daily GitHub Actions run of `scripts/seed_demo.py` for the public demo account (ADR 0012) | [`.github/workflows/demo-reseed.yml`](../.github/workflows/demo-reseed.yml) (§13.2) |
 
 **Scope:** production only. The preview/staging environment in architecture §7.1 is deferred (no second Supabase project yet, and Render preview environments are a paid feature). Vercel's Git deployments, including PR previews, are switched off in `apps/web/vercel.json`.
 
@@ -127,7 +128,7 @@ curl -s -i -X OPTIONS https://<api-domain>/api/v1/me -H "Origin: https://<web-do
 Repository → Settings → **Environments → New environment** → `production`:
 
 - **Deployment branches:** "Selected branches" → `main` only.
-- **Required reviewers** (optional): add yourself if you want to approve every production deploy. Every job in this environment then waits for approval, including each scheduled smoke run (§12.2) and the daily retention run (§14). Leave reviewers off unless you will approve those too.
+- **Required reviewers** (optional): add yourself if you want to approve every production deploy. Every job in this environment then waits for approval, including each scheduled smoke run (§12.2), the daily retention run (§14) and the daily demo reseed (§13.2). Leave reviewers off unless you will approve those too.
 - **Environment secrets:**
 
   | Secret | From |
@@ -142,6 +143,7 @@ Repository → Settings → **Environments → New environment** → `production
   | `SUPABASE_SERVICE_ROLE_KEY` | Same value as on Render (§2, §3). Used by the retention workflow (§14) to delete owed Supabase auth users. |
   | `SMARTCAR_CLIENT_ID` | Same value as on Render (§3). Retention workflow (§14): retries owed Smartcar revocations. |
   | `SMARTCAR_CLIENT_SECRET` | Same value as on Render (§3). Retention workflow (§14). |
+  | `DEMO_USER_ID` | Optional. Same value as on Render (§13.2). The demo reseed workflow seeds this account. A secret so GitHub masks it in the public run logs. |
 
 - **Environment variables** (not secret):
 
@@ -150,6 +152,7 @@ Repository → Settings → **Environments → New environment** → `production
   | `API_BASE_URL` | Render service URL, e.g. `https://chargewise-api.onrender.com` |
   | `WEB_URL` | Vercel production URL (optional; shown as the deployment link in Actions) |
   | `SUPABASE_URL` | `https://<ref>.supabase.co`, same as on Render (§3). Used by the retention workflow (§14). |
+  | `DEMO_SEED_TARGET` | Optional. The `host/database` of `PROD_DATABASE_URL`, e.g. `aws-0-<region>.pooler.supabase.com/postgres`: the demo reseed's `--target` (§13.2). |
 
 Store these only in GitHub, Render and Vercel. Never in a committed file, an issue or a PR.
 
@@ -325,12 +328,14 @@ Setup, all by hand:
 
    Then change the password in the dashboard, update `NEXT_PUBLIC_DEMO_PASSWORD` (step 3), and run the seed again, which re-creates the trigger. What the guard doesn't stop: a visitor can sign the shared account out everywhere (other visitors just click **Explore the demo** again) or enroll an MFA factor (sign-in still gives the AAL1 session the app uses).
 
-   Re-running replaces the demo account's data with a fresh four weeks ending now. Run it daily if you want the demo to keep looking recent; scheduling it is up to you. The car's last reading goes stale 15 minutes after a seed, so the planner asks for a starting SoC. That's expected.
+   Re-running replaces the demo account's data with a fresh four weeks ending now. [`demo-reseed.yml`](../.github/workflows/demo-reseed.yml) does that every day at 08:17 UTC (and on **Run workflow**) once the `production` environment has the secret `DEMO_USER_ID` and the variable `DEMO_SEED_TARGET` (§5); until then each run ends with a notice. It uses `PROD_DATABASE_URL` (the session pooler, like the retention job) and runs the same command, so every check above still applies. A failed run is the alert (GitHub notifies on failed workflow runs); the demo then shows the previous day's data.
+
+   The car's last reading is up to a day old, so the API calls it stale and the planner asks for a starting SoC. That's expected. For the demo account only, the Dashboard shows a neutral "Simulated data, refreshed daily" note in place of the amber stale banner and its **Refresh** button.
 3. **Turn it on.**
    - **Render** (`chargewise-api` → Environment): set `DEMO_USER_ID` to the demo User UID. Render restarts the service.
    - **Vercel** (production environment): set `NEXT_PUBLIC_DEMO_EMAIL` and `NEXT_PUBLIC_DEMO_PASSWORD` to the demo user's, then redeploy (the deploy workflow pulls them at build time, §1 and §4). The sign-in page then shows **Explore the demo**. While the demo account is signed in, every app page shows the demo banner and Analytics includes simulated data by default.
 4. **Check it.** Open `https://chargewaze.vercel.app/sign-in`, click **Explore the demo**, then:
-   - The Dashboard shows the simulated bZ and the "Public demo" banner.
+   - The Dashboard shows the simulated bZ, the "Public demo" banner and the "Simulated data, refreshed daily" note.
    - Saved trips → Frederick → Toronto shows planned vs actual.
    - Analytics shows about four weeks.
    - Planning a new trip works.

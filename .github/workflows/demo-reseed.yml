@@ -1,0 +1,80 @@
+name: Demo reseed (production)
+
+# Re-runs services/api/scripts/seed_demo.py against production once a day, so
+# the public demo account's ~four weeks of simulated history always ends
+# today (ADR 0012, docs/deployment.md §13.2). The seed only ever deletes and
+# writes the demo account's rows, and refuses (exit 2) unless DEMO_USER_ID
+# equals --user-id, --target repeats DATABASE_URL's host/database, and the
+# account owns no real data. Until the `production` environment has every
+# value below, the run ends with a notice instead of failing.
+
+on:
+  schedule:
+    # Daily at 08:17 UTC: after retention (07:41), off the hour.
+    - cron: "17 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never two seeds at once (each one replaces the account's data in one
+# transaction), and never cancel one halfway.
+concurrency:
+  group: demo-reseed-production
+  cancel-in-progress: false
+
+jobs:
+  reseed:
+    name: Reseed demo account
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # Scheduled runs use the default branch; manual runs only from main.
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Check production settings are configured
+        id: preflight
+        env:
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          DEMO_USER_ID: ${{ secrets.DEMO_USER_ID }}
+          DEMO_SEED_TARGET: ${{ vars.DEMO_SEED_TARGET }}
+        run: |
+          missing=""
+          for name in PROD_DATABASE_URL DEMO_USER_ID DEMO_SEED_TARGET; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Demo reseed skipped; not configured in the 'production' environment:$missing (see docs/deployment.md §13.2)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.preflight.outputs.ready == 'true'
+
+      - name: Install uv
+        if: steps.preflight.outputs.ready == 'true'
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+
+      - name: Sync API runtime dependencies
+        if: steps.preflight.outputs.ready == 'true'
+        run: uv sync --project services/api --frozen --no-dev
+
+      # The seed reads the recorded Mapbox/AFDC responses in fixtures/ and
+      # makes no network call besides the database. It reads only the process
+      # environment (never services/api/.env). DEMO_USER_ID is a secret, so
+      # GitHub masks it in this public repository's logs.
+      - name: Run seed
+        if: steps.preflight.outputs.ready == 'true'
+        working-directory: services/api
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          DEMO_USER_ID: ${{ secrets.DEMO_USER_ID }}
+          DEMO_SEED_TARGET: ${{ vars.DEMO_SEED_TARGET }}
+        run: |
+          uv run --frozen --no-dev python scripts/seed_demo.py \
+            --user-id "$DEMO_USER_ID" --target "$DEMO_SEED_TARGET"
