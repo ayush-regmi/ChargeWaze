@@ -76,6 +76,7 @@ The web app is monochrome and minimal: black, white and grays, hairline borders,
 - Color is for status and data only: `success`, `warning`, `destructive` and `info` for feedback and badges; `chart-1` / `chart-2` for compared data series; the map's route and station markers. Buttons, navigation, tabs, links and selection stay black and white.
 - One primary (filled) button per view; other actions use `outline` or `ghost`. Build buttons with `Button` / `buttonVariants`, inputs and selects with `fieldClass`, page titles with `PageHeader`, and status pills with `Badge` (all in `components/ui/`). Inline links use the `link` utility.
 - Icons come from `lucide-react`, sized by the component (`size-4` by default), and are `aria-hidden` when a text label is present.
+- Third-party brand marks keep their own colors where the brand requires it, such as the Google "G" on **Continue with Google** (`components/auth/google-icon.tsx`). lucide-react has no brand icons, so these are inline SVG.
 
 ## Commands
 

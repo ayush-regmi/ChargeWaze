@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { authErrorMessage } from "@/lib/auth-error";
 import { safeNextPath } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/browser";
+import { GoogleIcon } from "@/components/auth/google-icon";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldClass, labelClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
@@ -145,6 +146,7 @@ export function AuthForm({
                 onClick={() => onOAuth("google")}
                 className={cn(buttonVariants({ variant: "outline" }), "w-full")}
               >
+                <GoogleIcon />
                 Continue with Google
               </button>
             )}
