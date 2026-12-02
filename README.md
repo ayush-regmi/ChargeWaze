@@ -6,7 +6,7 @@ ChargeWaze is a full-stack EV route planner and vehicle-analytics app. It reads 
 
 Once you've driven, ChargeWaze compares what it predicted with what the car reported.
 
-**Live:** [chargewaze.vercel.app](https://chargewaze.vercel.app). Sign-in is limited to an allowlist, because the production app holds real vehicle data. Anyone else can click **Explore the demo** on the sign-in page: a shared, read-only account with a simulated car and trips ([`docs/demo-script.md`](docs/demo-script.md)), once it's switched on (M-18, see [Status](#status)).
+**Live:** [chargewaze.vercel.app](https://chargewaze.vercel.app). Sign-in is limited to an allowlist, because the production app holds real vehicle data. Anyone else can click **Explore the demo** on the sign-in page: a shared, read-only account with a simulated car and trips ([`docs/demo-script.md`](docs/demo-script.md)).
 
 ![Trip Planner: Frederick, MD to Toronto, ON with three charging stops (simulated vehicle, recorded route and station data)](docs/images/trip-planner.png)
 
@@ -115,7 +115,7 @@ ChargeWaze is in Phase 6 of six ([`docs/development-roadmap.md`](docs/developmen
 | 3 Maps and chargers | Code complete. Waits on real-key checks M-03 to M-06. |
 | 4 Charging-aware planner | Code complete. Waits on M-07 and M-10 (saved-trip pages and a real-key plan with the car). |
 | 5 History and analytics | Code complete. Waits on M-11 (real drives produce legs). |
-| 6 Production and portfolio | Production deployed and smoke-tested (M-14, 2026-11-21). The public demo account on production is M-18. |
+| 6 Production and portfolio | Production deployed and smoke-tested (M-14, 2026-11-21). The public demo account is live on production (M-18, 2026-12-02). |
 
 Test suites on `main` at `0d7b27b`, run locally on 2026-11-21: 1,546 pytest tests, 513 Vitest tests (51 files) and 17 Playwright tests passed; ruff, mypy, ESLint and `tsc` were clean. The API has 33 OpenAPI paths (37 operations).
 
