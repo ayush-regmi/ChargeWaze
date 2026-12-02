@@ -1,0 +1,70 @@
+import { ExternalLink } from "lucide-react";
+
+import { buttonVariants } from "@/components/ui/button";
+import {
+  appleMapsLink,
+  GOOGLE_MOBILE_BROWSER_MAX_WAYPOINTS,
+  googleMapsLinks,
+  type NavTrip,
+} from "@/lib/navigation-links";
+
+const LINK = buttonVariants({ variant: "outline", size: "sm" });
+
+/**
+ * Hands a planned trip to Google Maps or Apple Maps with the origin, every
+ * charging stop in order and the destination (`lib/navigation-links.ts`).
+ * Renders nothing without a complete trip.
+ */
+export function OpenInMaps({ trip }: { trip: NavTrip | null }) {
+  if (!trip) return null;
+  const google = googleMapsLinks(trip);
+  const stops = trip.stops.length;
+  return (
+    <section aria-labelledby="open-in-maps-title" className="space-y-2" data-testid="open-in-maps">
+      <h2 id="open-in-maps-title" className="text-sm font-medium">
+        Drive it
+      </h2>
+      <div className="flex flex-wrap gap-2">
+        {google.map((href, i) => (
+          <a
+            key={href}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={LINK}
+            data-testid="open-in-google-maps"
+          >
+            <ExternalLink aria-hidden />
+            {google.length === 1
+              ? "Open in Google Maps"
+              : `Google Maps, part ${i + 1} of ${google.length}`}
+          </a>
+        ))}
+        <a
+          href={appleMapsLink(trip)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={LINK}
+          data-testid="open-in-apple-maps"
+        >
+          <ExternalLink aria-hidden />
+          Open in Apple Maps
+        </a>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {stops === 0
+          ? "Opens directions from your start to your destination."
+          : `Opens directions with your ${stops} charging ${stops === 1 ? "stop" : "stops"} in order.`}{" "}
+        Each stop is a pin at the charger; Google may label it with a nearby place&apos;s name. The
+        maps app picks its own roads between stops, so times may differ from this plan.
+        {google.length > 1
+          ? " Google Maps takes 9 stops per link, so the trip is split into parts; each starts where the last one ends."
+          : ""}
+        {stops > GOOGLE_MOBILE_BROWSER_MAX_WAYPOINTS
+          ? ` On a phone without the Google Maps app, Google shows only the first ${GOOGLE_MOBILE_BROWSER_MAX_WAYPOINTS} stops.`
+          : ""}{" "}
+        Apple Maps opens in the app on iOS 18.4 and macOS 15.4 or later, and on the web elsewhere.
+      </p>
+    </section>
+  );
+}

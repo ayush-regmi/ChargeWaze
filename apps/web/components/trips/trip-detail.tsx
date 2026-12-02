@@ -6,10 +6,12 @@ import type { components } from "@chargewaze/api-client";
 import { LocalTime } from "@/components/garage/local-time";
 import { DataAttribution } from "@/components/map/attribution";
 import { formatDistanceText } from "@/lib/geo-format";
+import { navTripFromPlan } from "@/lib/navigation-links";
 import { networkLabel } from "@/lib/networks";
 import type { UnitSystem } from "@/lib/units";
 
 import { DeleteTripButton } from "./delete-trip-button";
+import { OpenInMaps } from "./open-in-maps";
 import {
   formatMinutes,
   formatSoc,
@@ -214,6 +216,10 @@ export function TripDetail({ trip, units }: { trip: TripDetailData; units: UnitS
                 </ol>
               )}
             </section>
+          ) : null}
+
+          {!infeasible ? (
+            <OpenInMaps trip={navTripFromPlan(plan.origin, plan.destination, plan.stops)} />
           ) : null}
 
           {plan.assumptions ? (
