@@ -1,6 +1,6 @@
 # ChargeWaze demo script
 
-Status: **written against the demo account; switching it on in production is pending ([M-18](manual-test-log.md#m-18--public-demo-account-on-production-p6-f2-adr-0012))** · Last updated: 2026-11-21
+Status: **live on production ([M-18](manual-test-log.md#m-18--public-demo-account-on-production-p6-f2-adr-0012), 2026-12-02)** · Last updated: 2026-12-02
 
 This is what a recruiter or reviewer sees and clicks in the public demo, in about five minutes, and what each step shows about how ChargeWaze is built. It follows the check in [`deployment.md`](deployment.md) §13.2 step 4.
 
@@ -8,7 +8,7 @@ This is what a recruiter or reviewer sees and clicks in the public demo, in abou
 
 | | |
 |---|---|
-| **Demo URL** | [chargewaze.vercel.app](https://chargewaze.vercel.app), the production site ([ADR 0012](adr/0012-demo-account-in-production.md)). The **Explore the demo** button appears once M-18 is done ([`deployment.md`](deployment.md) §13.2). |
+| **Demo URL** | [chargewaze.vercel.app](https://chargewaze.vercel.app), the production site ([ADR 0012](adr/0012-demo-account-in-production.md)). Click **Explore the demo** on the sign-in page ([`deployment.md`](deployment.md) §13.2). |
 | **Account** | None needed. The sign-in page has **Explore the demo**, which signs in to one shared, seeded account. Other sign-ins are limited to an allowlist. |
 | **Data** | Simulated: a 2026 Toyota bZ XLE AWD with about four weeks of drives and charging, written by [`seed_demo.py`](../services/api/scripts/seed_demo.py). Routes and stations come from recorded Mapbox and AFDC responses in `fixtures/`, so the road trip is real geography. Every page shows a "Public demo" banner. |
 | **First load** | The API runs on Render's free plan and spins down when idle. If the first page takes a while, it's the API starting up. |
@@ -94,7 +94,5 @@ Back on the saved trip, click **Delete** and confirm.
 
 | Item | Closes with |
 |---|---|
-| The demo account switched on in production | [M-18](manual-test-log.md#m-18--public-demo-account-on-production-p6-f2-adr-0012), [`deployment.md`](deployment.md) §13.2 steps 1–3 |
-| The same walkthrough checked on production (this script was checked on a local demo-mode run) | M-18, §13.2 step 4 |
 | Real-car data, which only production shows | M-01, M-02, M-11 in [`manual-test-log.md`](manual-test-log.md) |
 | "The public demo is read-only" message in the web app (Delete, Refresh and other writes show generic errors today) | Follow-up to P6-F2 (web write actions) |

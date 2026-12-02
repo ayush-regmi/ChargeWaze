@@ -6,7 +6,7 @@ Checks that automated tests can't cover: they need the real Toyota bZ, real Mapb
 - **Where results go:** a check's result row here, plus wherever its "Record in" says (PR, roadmap, phase plan). Screenshots go in the named PR or close-out PR, not in the repo.
 - **Status values:** `open`, `blocked (<what>)`, `pass`, `fail (<issue/PR>)`.
 
-Last updated 2026-11-21 (production set up on `chargewaze.vercel.app`: M-14 checked except the car and alerts; P6-F2 merged, so M-18 has steps).
+Last updated 2026-12-02 (M-18: the public demo account is live on `chargewaze.vercel.app`; M-14 checked except the car and alerts).
 
 ---
 
@@ -31,7 +31,7 @@ Last updated 2026-11-21 (production set up on `chargewaze.vercel.app`: M-14 chec
 | M-15 | Delete a test account on production; rows gone, Smartcar revoked, auth user gone (P6-F5) | M-14, a test account with a car | Nothing (confidence) | open |
 | M-16 | Retention workflow runs daily against production (P6-F5) | M-14, retention secrets in GitHub `production` | Retention promises in the privacy notice | open |
 | M-17 | Per-vehicle baseline on the real bZ changes the plan (P4-F8) | Real keys, connected vehicle | Nothing (confidence) | open |
-| M-18 | Public demo account seeded and reachable on production (P6-F2, ADR 0012) | M-14, production Supabase, Render, Vercel | P6-F6 demo script | open |
+| M-18 | Public demo account seeded and reachable on production (P6-F2, ADR 0012) | M-14, production Supabase, Render, Vercel | P6-F6 demo script | pass (own-account check left) |
 
 
 ---
@@ -445,4 +445,4 @@ Follow [`deployment.md`](deployment.md) §13.2 steps 1–4: create the demo user
 
 | Date | Seeded | "Explore the demo" works | Writes blocked except planning | Notes |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-01/02 | Yes: 3,239 telemetry rows, 63 observed legs, Frederick → Toronto plan (1 matched); auth guard installed. Took about 8 minutes over the network. | Yes. Dashboard shows the simulated bZ (62 %, stale-data warning) and the "Public demo" banner; Frederick → Toronto shows planned vs actual for all four legs; Analytics shows 1,741 mi over 54 trips with simulated data included by default. | Yes. Frederick → Philadelphia planned live (one stop, PA Turnpike – Lawn, arrive 16 %, after the starting-SoC prompt). **Save trip** was refused, and Saved trips still lists only the seeded trip. | The refusal shows the generic "Couldn't save this trip. Try again." (fix in progress on `fix/web-demo-read-only-message`). Still to do by the owner: sign in with your own account and confirm no banner and writable pages. |
