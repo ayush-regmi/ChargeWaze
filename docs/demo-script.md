@@ -45,6 +45,7 @@ Click **Plan Trip** (or **Trip Planner** in the sidebar).
 
 - **What it shows:** ChargeWaze's own optimizer ([ADR 0003](adr/0003-own-charging-optimizer-over-mapbox-ev-routing.md), [ADR 0008](adr/0008-route-ordered-dp-charging-optimizer.md)). It is a dynamic program over (charger, departure charge) in route order. It minimizes charging, detour and stop time, and keeps the reserve at every arrival. The plan's **Assumptions** list what the deterministic energy model uses and what it ignores (temperature, speed, elevation, traffic). On the same recorded route, a whole plan request took 241–272 ms on fixtures (2026-11-19, [roadmap](development-roadmap.md) Phase 4).
 - Planning is the one write the demo allows, so the new plan is stored, marked simulated.
+- Optional: click **Save trip**. On the demo it says "Saved in this browser": the plan is kept in the visitor's own browser (localStorage), never in the database, so visitors don't see each other's saves. It appears under **Saved trips → Saved in this browser**, opens like any saved trip (with **Open in Google Maps / Apple Maps**), and can be deleted there.
 
 ![Trip Planner with three charging stops](images/trip-planner.png)
 

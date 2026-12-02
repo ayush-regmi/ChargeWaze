@@ -122,7 +122,16 @@ function StopItem({ stop, units }: { stop: PlanStop; units: UnitSystem }) {
  * planned (phase4_plan F7, api-contracts §3.9). Nothing is recomputed; values
  * missing from the stored plan read "—".
  */
-export function TripDetail({ trip, units }: { trip: TripDetailData; units: UnitSystem }) {
+export function TripDetail({
+  trip,
+  units,
+  deleteButton,
+}: {
+  trip: TripDetailData;
+  units: UnitSystem;
+  /** Replaces the server-side Delete (browser-saved demo trips delete locally). */
+  deleteButton?: ReactNode;
+}) {
   const plan = parseStoredPlan(trip.plan);
   const title = tripTitle(plan?.origin?.label ?? null, plan?.destination?.label ?? null);
   const infeasible = trip.plan_status === "infeasible";
@@ -142,7 +151,7 @@ export function TripDetail({ trip, units }: { trip: TripDetailData; units: UnitS
             {plan?.route?.summary ? <span>· via {plan.route.summary}</span> : null}
           </div>
         </div>
-        <DeleteTripButton tripId={trip.id} tripName={title} />
+        {deleteButton ?? <DeleteTripButton tripId={trip.id} tripName={title} />}
       </header>
 
       {!plan ? (

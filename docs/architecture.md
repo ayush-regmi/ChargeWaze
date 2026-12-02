@@ -272,6 +272,7 @@ As built (P6-F2):
 - **Demo account.**
   - It shares the database with real accounts and never shares records: every query is scoped to the caller, so it only sees its own `is_simulated = true` rows, and another account's IDs answer 404.
   - It is read-only except trip planning, because recruiters share one seeded account. That also stops it connecting a car.
+  - **Save trip** on the demo account stays in the visitor's browser: the web app keeps the whole plan in localStorage (`apps/web/lib/demo-saved-trips.ts`, at most 20 per browser) and shows it under Saved trips and at `/trips/local/[id]`. The API still refuses the save, so nothing is written server-side, and the saves survive the daily demo reseed.
   - It is refused (503) if it ever owns a real vehicle itself.
   - The web app shows the demo banner and includes simulated analytics by default only while it is signed in.
 - **Seed data.** `scripts/seed_demo.py` fills the demo account with a simulated 2026 Toyota bZ:

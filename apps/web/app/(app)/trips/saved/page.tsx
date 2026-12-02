@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { BrowserSavedTrips } from "@/components/trips/browser-saved-trips";
 import { ObservationList, type ObservationFilter } from "@/components/trips/observation-list";
 import { TripList } from "@/components/trips/trip-list";
 import { requireSessionApi } from "@/lib/session-api";
@@ -138,12 +139,15 @@ async function SavedTrips({ cursor }: { cursor: string | null }) {
 
   const next = list.data.next_cursor;
   return (
-    <TripList
-      items={list.data.items}
-      units={units}
-      nextHref={next ? `/trips/saved?cursor=${encodeURIComponent(next)}` : null}
-      firstHref={cursor ? "/trips/saved" : null}
-    />
+    <>
+      {cursor ? null : <BrowserSavedTrips units={units} />}
+      <TripList
+        items={list.data.items}
+        units={units}
+        nextHref={next ? `/trips/saved?cursor=${encodeURIComponent(next)}` : null}
+        firstHref={cursor ? "/trips/saved" : null}
+      />
+    </>
   );
 }
 

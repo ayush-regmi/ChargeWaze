@@ -306,7 +306,7 @@ A recruiter clicks **Explore the demo** on the production sign-in page and signs
 
 For the demo account (`DEMO_USER_ID`) the API:
 
-- **Is read-only except planning.** Every write answers `403 FORBIDDEN` with `details.reason = "DEMO_READ_ONLY"`, except `POST /routes/plan`, `POST /routes/directions` and `POST /stations/along-route`. Because the account is shared, one visitor can't delete trips, change preferences or delete the account for the next one. Connecting a car (`POST /vehicles/connect`) and Refresh are writes too, so no real car can be attached to it.
+- **Is read-only except planning.** Every write answers `403 FORBIDDEN` with `details.reason = "DEMO_READ_ONLY"`, except `POST /routes/plan`, `POST /routes/directions` and `POST /stations/along-route`. Because the account is shared, one visitor can't delete trips, change preferences or delete the account for the next one. Connecting a car (`POST /vehicles/connect`) and Refresh are writes too, so no real car can be attached to it. **Save trip** never reaches the API from the demo: the web app keeps the plan in the visitor's browser instead (architecture §7.2).
 - **Only ever returns its own rows**, like any account: every query is scoped to the caller, and another account's IDs answer `404`. Everything the seed writes is `is_simulated = true`.
 - **Serves nothing if the demo account itself owns a real vehicle.** Its requests get `503 DEMO_MODE_UNSAFE` and an error is logged. Other accounts aren't affected.
 - **Shares the planner rate limit** across all visitors, because they're one user (30 plans an hour by default, P6-F4). Their plans use the production Mapbox and AFDC quotas.
@@ -341,6 +341,7 @@ Setup, all by hand:
    - Saved trips → Frederick → Toronto shows planned vs actual.
    - Analytics shows about four weeks.
    - Planning a new trip works.
+   - **Save trip** says "Saved in this browser", and the trip appears under Saved trips → Saved in this browser.
    - Any other action (for example deleting a trip) is refused (the API answers `403 DEMO_READ_ONLY`; the web app shows a generic error for now).
    - Sign out and sign in with your own account: no banner, your real car, everything writable.
 
