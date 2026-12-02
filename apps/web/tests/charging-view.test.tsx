@@ -84,6 +84,29 @@ describe("ChargingView", () => {
       });
     });
 
+    it("drops a late automatic read once the user picked a place (Codex review)", async () => {
+      // The automatic read is still pending when the user picks a place; the
+      // server's `filters` still say "no place" until that navigation lands.
+      const getCurrentPosition = stubGeolocation("granted");
+      let lateRead: PositionCallback | undefined;
+      getCurrentPosition.mockImplementationOnce((ok: PositionCallback) => {
+        lateRead = ok;
+      });
+      renderView({ filters: EMPTY_FILTERS, result: null });
+      await waitFor(() => expect(lateRead).toBeDefined());
+
+      // The user's own pick ("Use my location" here, a different position).
+      getCurrentPosition.mockImplementationOnce((ok: PositionCallback) =>
+        ok({ coords: { latitude: 40.1, longitude: -76.9 } } as GeolocationPosition),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
+      expect(router.push).toHaveBeenCalledTimes(1);
+
+      act(() => lateRead!({ coords: { latitude: 39.4, longitude: -77.4 } } as GeolocationPosition));
+      expect(router.replace).not.toHaveBeenCalled();
+      expect(lastNavigatedFilters().location).toMatchObject({ lat: 40.1, lon: -76.9 });
+    });
+
     it("never replaces a place the user chose", async () => {
       const getCurrentPosition = stubGeolocation("granted");
       renderView();

@@ -130,6 +130,23 @@ describe("TripPlanner", () => {
       await waitFor(() => expect(actions.getDirections).toHaveBeenCalledTimes(1));
     });
 
+    it("drops a late automatic read once the user picked a start", async () => {
+      const getCurrentPosition = stubGeolocation("granted");
+      let lateRead: PositionCallback | undefined;
+      getCurrentPosition.mockImplementationOnce((ok: PositionCallback) => {
+        lateRead = ok;
+      });
+      renderPlanner({ initial: { ...EMPTY_TRIP, destination: TORONTO } });
+      await waitFor(() => expect(lateRead).toBeDefined());
+
+      getCurrentPosition.mockImplementationOnce((ok: PositionCallback) =>
+        ok({ coords: { latitude: 40.1, longitude: -76.9 } } as GeolocationPosition),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Start from my location" }));
+      act(() => lateRead!({ coords: { latitude: 39.4, longitude: -77.4 } } as GeolocationPosition));
+      expect(currentUrlState().origin).toMatchObject({ lat: 40.1, lon: -76.9 });
+    });
+
     it("never replaces a start the user chose", async () => {
       const getCurrentPosition = stubGeolocation("granted");
       renderPlanner();

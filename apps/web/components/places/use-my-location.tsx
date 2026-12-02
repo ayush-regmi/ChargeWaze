@@ -20,7 +20,8 @@ function errorText(e: GeoError): string {
  * asks for permission when the user presses the button; once it's allowed,
  * pages also use it on load (`useAutoLocate`). The position is rounded
  * (`roundBrowserPoint`), passed to the caller and sent to our API in the
- * request; nothing stores it.
+ * request. A nearby search doesn't keep it; a planned trip stores its start
+ * like any other (ADR 0013).
  */
 export function UseMyLocation({
   onLocate,

@@ -34,7 +34,8 @@ export const GEOLOCATION_OPTIONS: PositionOptions = {
  * button stays the way in. It tries at most once per mount, the first time
  * `enabled` is true (e.g. no place chosen yet), so clearing a place later
  * doesn't snap back to the user's position. The position is rounded and
- * handed to `onLocate`; nothing stores it.
+ * handed to `onLocate`. A nearby search doesn't keep it; a planned trip stores
+ * its start like any other (ADR 0013).
  */
 export function useAutoLocate(onLocate: (point: BrowserPoint) => void, enabled: boolean) {
   const onLocateRef = useRef(onLocate);

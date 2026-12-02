@@ -37,8 +37,10 @@ export function PrivacyPanel({ privacy }: { privacy: PrivacySettings }) {
             {formatRetention(retention.unsaved_plan_days)}.
           </li>
           <li>
-            Your browser&apos;s location is used only if you allow it, to find chargers and
-            start trips near you. It&apos;s rounded to about 100 m and never stored.
+            Your browser&apos;s location is used only if you allow it, rounded to about 100 m.
+            Finding chargers near you doesn&apos;t keep it. If you plan a trip from it, that
+            start is stored with the plan like any other, so an unsaved plan keeps it for{" "}
+            {formatRetention(retention.unsaved_plan_days)}.
           </li>
           <li>Deleting your account removes everything right away.</li>
         </ul>

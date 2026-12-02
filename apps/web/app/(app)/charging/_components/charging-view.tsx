@@ -130,7 +130,15 @@ export function ChargingView({
   };
   // With no place yet, use the browser's location if the user already allowed
   // it (ADR 0013). `replace`, so Back doesn't land on the empty page first.
-  useAutoLocate((p) => setMyLocation(p, "replace"), view === "nearby" && filters.location === null);
+  // Gated on `current` (which includes a place picked whose navigation hasn't
+  // finished), not the server's `filters`: picking a place turns this off,
+  // which cancels a read still in flight. The callback re-checks too.
+  useAutoLocate(
+    (p) => {
+      if (current.location === null) setMyLocation(p, "replace");
+    },
+    view === "nearby" && current.location === null,
+  );
 
   const tabs = (
     <ChargingTabs

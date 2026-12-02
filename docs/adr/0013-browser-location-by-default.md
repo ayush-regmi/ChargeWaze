@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-12-02
 - Deciders: project lead
-- Supersedes: the "There's no default location; the user picks one" part of [phase3_plan.md](../phase3_plan.md) D12 (F6/F7). The rest of D12 (browser geolocation only, nothing stored) still holds.
+- Supersedes: the "There's no default location; the user picks one" part of [phase3_plan.md](../phase3_plan.md) D12 (F6/F7). The rest of D12 (browser geolocation only, no vehicle location) still holds. D12's "no feature stores them" stopped being true in Phase 4: a planned trip stores its start (see Decision).
 
 ## Context
 
@@ -23,7 +23,7 @@ We will use the browser's location on page load **only when the user has already
 - It tries at most once per page visit, so a page doesn't keep snapping back to the user's position.
 - **Map always on.** Both pages render the map from the start: the whole US (`map-view.tsx`'s default view) until there's a place, then that place. The planner's filters and results still wait for both ends.
 - **Rounding.** Every browser position (automatic or from the button) is rounded to 3 decimals, about 110 m, before use. It goes into page URLs, which end up in browser history and in the hosts' request logs; 110 m is plenty for "chargers near me" or a trip start.
-- **Still never stored** (D12): the position is sent to our API in the request that needs it and nothing keeps it.
+- **What's stored.** A nearby-charger search sends the position to our API in the request and nothing keeps it. A planner start from the browser is stored like any other start: `POST /routes/plan` keeps a plan's origin in `planned_trips.origin` (Phase 4), and an unsaved plan is deleted after the retention window (`PRIVACY_UNSAVED_TRIP_DAYS`, 30 days by default). The Profile privacy panel says so.
 
 ## Consequences
 
