@@ -10,6 +10,7 @@ import type { MapRoute, MapSegment, MapStation } from "@/components/map/types";
 import type { Place } from "@/components/places/actions";
 import { PlaceSearch } from "@/components/places/place-search";
 import type { Preferences } from "@/components/profile/preferences";
+import { useAutoLocate } from "@/components/places/browser-location";
 import { UseMyLocation } from "@/components/places/use-my-location";
 import { StationCard } from "@/components/stations/station-card";
 import { StationFilters } from "@/components/stations/station-filters";
@@ -338,6 +339,15 @@ export function TripPlanner({
       ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
 
+  // With no start yet, start from the browser's location if the user already
+  // allowed it (ADR 0013). Never replaces a start they chose.
+  useAutoLocate(
+    (p) => {
+      if (!trip.origin) setEndpoint("origin", { ...p, label: "My location" });
+    },
+    !trip.origin,
+  );
+
   const pointKey = (p: TripPoint | null) => (p ? `${p.lat},${p.lon},${p.label ?? ""}` : "none");
 
   return (
@@ -399,10 +409,23 @@ export function TripPlanner({
       ) : null}
 
       {!trip.origin || !trip.destination ? (
-        <StationsEmpty>
-          Choose where you&apos;re starting and where you&apos;re going to see routes and the
-          chargers along them.
-        </StationsEmpty>
+        // The map is always shown (ADR 0013): the chosen end, else the whole US.
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
+          <div className="h-80 lg:sticky lg:top-4 lg:h-[40rem]">
+            <LazyMapView
+              label="Trip map"
+              center={trip.origin ?? trip.destination}
+              className="h-full"
+            />
+          </div>
+          <div className="space-y-4">
+            <StationsEmpty>
+              Choose where you&apos;re starting and where you&apos;re going to see routes and the
+              chargers along them.
+            </StationsEmpty>
+            <DataAttribution />
+          </div>
+        </div>
       ) : (
         <>
           <div className="space-y-4">

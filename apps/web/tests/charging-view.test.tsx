@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   parseChargingView,
@@ -11,6 +11,7 @@ import { ChargingView } from "@/app/(app)/charging/_components/charging-view";
 import type { MapViewProps } from "@/components/map/types";
 import { EMPTY_FILTERS, parseFilters, type ChargingFilters } from "@/lib/stations";
 
+import { clearGeolocationStub, stubGeolocation } from "./geolocation-stub";
 import { makeStation } from "./station-fixture";
 
 const router = { push: vi.fn(), replace: vi.fn(), refresh: vi.fn() };
@@ -61,10 +62,73 @@ beforeEach(() => {
 });
 
 describe("ChargingView", () => {
-  it("asks for a location first; there is no default location", () => {
+  it("shows the map before there is a place, and asks for one", () => {
     renderView({ filters: EMPTY_FILTERS, result: null });
     expect(screen.getByText(/Search for a place or use your location/)).toBeInTheDocument();
-    expect(screen.queryByTestId("map-stub")).not.toBeInTheDocument();
+    expect(screen.getByTestId("map-stub")).toBeInTheDocument();
+    expect(mapProps).toHaveBeenLastCalledWith(expect.objectContaining({ center: null }));
+  });
+
+  describe("auto-locate (ADR 0013)", () => {
+    afterEach(clearGeolocationStub);
+
+    it("uses the location already allowed when there is no place, rounded, without a Back step", async () => {
+      stubGeolocation("granted");
+      renderView({ filters: EMPTY_FILTERS, result: null });
+      await waitFor(() => expect(router.replace).toHaveBeenCalledTimes(1));
+      expect(router.push).not.toHaveBeenCalled();
+      expect(lastNavigatedFilters().location).toEqual({
+        lat: 39.414,
+        lon: -77.411,
+        label: "My location",
+      });
+    });
+
+    it("drops a late automatic read once the user picked a place (Codex review)", async () => {
+      // The automatic read is still pending when the user picks a place; the
+      // server's `filters` still say "no place" until that navigation lands.
+      const getCurrentPosition = stubGeolocation("granted");
+      let lateRead: PositionCallback | undefined;
+      getCurrentPosition.mockImplementationOnce((ok: PositionCallback) => {
+        lateRead = ok;
+      });
+      renderView({ filters: EMPTY_FILTERS, result: null });
+      await waitFor(() => expect(lateRead).toBeDefined());
+
+      // The user's own pick ("Use my location" here, a different position).
+      getCurrentPosition.mockImplementationOnce((ok: PositionCallback) =>
+        ok({ coords: { latitude: 40.1, longitude: -76.9 } } as GeolocationPosition),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
+      expect(router.push).toHaveBeenCalledTimes(1);
+
+      act(() => lateRead!({ coords: { latitude: 39.4, longitude: -77.4 } } as GeolocationPosition));
+      expect(router.replace).not.toHaveBeenCalled();
+      expect(lastNavigatedFilters().location).toMatchObject({ lat: 40.1, lon: -76.9 });
+    });
+
+    it("never replaces a place the user chose", async () => {
+      const getCurrentPosition = stubGeolocation("granted");
+      renderView();
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      expect(getCurrentPosition).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+
+    it("doesn't prompt for permission on load", async () => {
+      const getCurrentPosition = stubGeolocation("prompt");
+      renderView({ filters: EMPTY_FILTERS, result: null });
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      expect(getCurrentPosition).not.toHaveBeenCalled();
+      expect(router.replace).not.toHaveBeenCalled();
+    });
+
+    it("doesn't run on the Favorites tab", async () => {
+      const getCurrentPosition = stubGeolocation("granted");
+      renderView({ filters: EMPTY_FILTERS, result: null, view: "favorites", favorites: [] });
+      await act(() => new Promise((r) => setTimeout(r, 0)));
+      expect(getCurrentPosition).not.toHaveBeenCalled();
+    });
   });
 
   it("lists stations nearest first with distance in the user's units", () => {

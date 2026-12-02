@@ -85,6 +85,16 @@ describe("PrivacyPanel", () => {
     expect(panel).toHaveTextContent("deleted after 30 days");
   });
 
+  it("says a trip planned from the browser's location stores its start (Codex review)", () => {
+    render(<PrivacyPanel privacy={privacy()} />);
+    const panel = screen.getByRole("region", { name: "Privacy" });
+    expect(panel).toHaveTextContent("Finding chargers near you doesn't keep it.");
+    expect(panel).toHaveTextContent(
+      "If you plan a trip from it, that start is stored with the plan like any other, so an unsaved plan keeps it for 30 days.",
+    );
+    expect(panel).not.toHaveTextContent("never stored");
+  });
+
   it("asks for acceptance and records it", async () => {
     recordPrivacyConsent.mockResolvedValue({ granted: true });
     render(<PrivacyPanel privacy={privacy()} />);

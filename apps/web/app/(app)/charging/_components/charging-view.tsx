@@ -8,6 +8,7 @@ import { DataAttribution } from "@/components/map/attribution";
 import { LazyMapView } from "@/components/map/lazy-map-view";
 import type { Place } from "@/components/places/actions";
 import { PlaceSearch } from "@/components/places/place-search";
+import { useAutoLocate } from "@/components/places/browser-location";
 import { UseMyLocation } from "@/components/places/use-my-location";
 import { StationCard } from "@/components/stations/station-card";
 import { StationFilters } from "@/components/stations/station-filters";
@@ -123,6 +124,22 @@ export function ChargingView({
     );
   };
 
+  const setMyLocation = (p: { lat: number; lon: number }, mode: "push" | "replace") => {
+    setSelectedId(null);
+    go({ ...current, location: { ...p, label: "My location" } }, mode);
+  };
+  // With no place yet, use the browser's location if the user already allowed
+  // it (ADR 0013). `replace`, so Back doesn't land on the empty page first.
+  // Gated on `current` (which includes a place picked whose navigation hasn't
+  // finished), not the server's `filters`: picking a place turns this off,
+  // which cancels a read still in flight. The callback re-checks too.
+  useAutoLocate(
+    (p) => {
+      if (current.location === null) setMyLocation(p, "replace");
+    },
+    view === "nearby" && current.location === null,
+  );
+
   const tabs = (
     <ChargingTabs
       view={view}
@@ -159,12 +176,7 @@ export function ChargingView({
           onSelect={onPlace}
           className="min-w-64 flex-1"
         />
-        <UseMyLocation
-          onLocate={(p) => {
-            setSelectedId(null);
-            go({ ...current, location: { ...p, label: "My location" } }, "push");
-          }}
-        />
+        <UseMyLocation onLocate={(p) => setMyLocation(p, "push")} />
       </div>
 
       {vehicle === null ? (
@@ -197,12 +209,8 @@ export function ChargingView({
         onChange={(next) => go(next)}
       />
 
-      {center === null ? (
-        <StationsEmpty>
-          Search for a place or use your location to find charging stations nearby.
-        </StationsEmpty>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      {/* The map is always shown (ADR 0013): the whole US until there's a place. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="h-80 lg:sticky lg:top-4 lg:h-[36rem]">
             <LazyMapView
               label="Charging stations map"
@@ -214,7 +222,11 @@ export function ChargingView({
             />
           </div>
           <section aria-label="Stations" aria-busy={pending || undefined} className="space-y-3">
-            {error ? (
+            {center === null ? (
+              <StationsEmpty>
+                Search for a place or use your location to find charging stations nearby.
+              </StationsEmpty>
+            ) : error ? (
               <StationsError
                 code={error}
                 onRetry={() => startTransition(() => router.refresh())}
@@ -260,8 +272,7 @@ export function ChargingView({
             ) : null}
             <DataAttribution />
           </section>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

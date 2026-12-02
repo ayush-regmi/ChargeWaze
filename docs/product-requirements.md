@@ -57,6 +57,7 @@ The app is organized into six areas. Each one lists the primary user stories and
 **User stories**
 - I can search for an origin and destination by city, address, landmark, or business.
 - I can use my vehicle's last known location as the origin, with explicit permission.
+- Once I've allowed browser location, the planner starts from where I am, and the map is always on screen ([ADR 0013](adr/0013-browser-location-by-default.md)).
 - I get driving directions and reasonable alternatives.
 - I see compatible charging stations near each candidate route.
 - ChargeWaze automatically inserts charging stops when needed.
@@ -76,7 +77,7 @@ The app is organized into six areas. Each one lists the primary user stories and
 **Purpose:** browse and filter charging stations outside of trip planning.
 
 **User stories**
-- I can view chargers near me or near a searched location.
+- I can view chargers near me or near a searched location. Once I've allowed browser location, the page opens on chargers near me ([ADR 0013](adr/0013-browser-location-by-default.md)).
 - I can filter by compatible connector, network/operator, and charging speed (kW).
 - I can open a station's detail page to see connector types, counts, operator, and address.
 - I can mark stations as favorites.
