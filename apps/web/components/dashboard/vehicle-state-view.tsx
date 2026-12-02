@@ -22,6 +22,8 @@ type Props = {
   vehicle: Pick<VehicleSummary, "id" | "make" | "model" | "year">;
   state: VehicleState;
   units: UnitSystem;
+  /** The shared public demo account (ADR 0012): simulated, read-only data. */
+  demo?: boolean;
 };
 
 /**
@@ -29,7 +31,7 @@ type Props = {
  * Every value shows its unit and the provider timestamp it came from; missing
  * values say so instead of showing a number (PRD §7).
  */
-export function VehicleStateView({ vehicle, state, units }: Props) {
+export function VehicleStateView({ vehicle, state, units, demo = false }: Props) {
   const { signals, signal_recorded_at: at } = state;
   const awaiting = !state.recorded_at;
 
@@ -62,7 +64,20 @@ export function VehicleStateView({ vehicle, state, units }: Props) {
         </div>
       ) : (
         <>
-          {state.is_stale ? (
+          {state.is_stale && demo ? (
+            // The demo car never reports live: its readings are re-seeded
+            // daily (.github/workflows/demo-reseed.yml). A neutral note
+            // instead of the stale warning, and no Refresh: the demo account
+            // can't call Smartcar (ADR 0012).
+            <p
+              role="status"
+              data-testid="demo-data-note"
+              className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground"
+            >
+              Simulated data, refreshed daily. Last reading{" "}
+              <TimeAgo iso={state.recorded_at as string} />.
+            </p>
+          ) : state.is_stale ? (
             <div
               data-testid="stale-banner"
               className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm"

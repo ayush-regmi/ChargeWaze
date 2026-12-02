@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { NoVehicle, VehicleStateView } from "@/components/dashboard/vehicle-state-view";
-import { requireSessionApi } from "@/lib/session-api";
+import { requireSessionApi, sessionIsDemo } from "@/lib/session-api";
 import type { UnitSystem } from "@/lib/units";
 import { pickDashboardVehicle } from "@/lib/vehicles";
 
@@ -19,9 +19,10 @@ export default function DashboardPage() {
 async function Dashboard() {
   await connection();
   const api = await requireSessionApi("/dashboard");
-  const [{ data: me }, { data: vehicles }] = await Promise.all([
+  const [{ data: me }, { data: vehicles }, demo] = await Promise.all([
     api.GET("/api/v1/me"),
     api.GET("/api/v1/vehicles"),
+    sessionIsDemo(),
   ]);
 
   if (!vehicles) return <LoadError />;
@@ -36,7 +37,7 @@ async function Dashboard() {
 
   // /me failing shouldn't hide the car; fall back to the default preference.
   const units: UnitSystem = me?.preferences.units ?? "imperial";
-  return <VehicleStateView vehicle={vehicle} state={state} units={units} />;
+  return <VehicleStateView vehicle={vehicle} state={state} units={units} demo={demo} />;
 }
 
 function LoadError() {

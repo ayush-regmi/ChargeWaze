@@ -28,8 +28,8 @@ Open the demo URL and click **Explore the demo**.
 
 ### 2. Dashboard (20 seconds)
 
-- **What you see:** the simulated bZ's battery (62 % in the local run), range, odometer and charging state. Each value has the time it was recorded, and an amber "Data may be stale" banner appears because the last reading is more than 15 minutes old.
-- **What it shows:** telemetry is stored with the provider's `recorded_at`. The Dashboard reads the cached latest state and never calls Smartcar on a page load. Stale data is labeled, not hidden ([ADR 0002](adr/0002-smartcar-v3-webhook-telemetry.md)). In live mode, **Refresh** makes one rate-limited Smartcar read to fill missed webhooks ([ADR 0010](adr/0010-on-demand-vehicle-refresh.md)). Skip it in the demo: the API refuses it as read-only, and the page then says "Couldn't reach your car's data provider" (see step 7).
+- **What you see:** the simulated bZ's battery (62 % in the local run), range, odometer and charging state. Each value has the time it was recorded. A grey note says the data is simulated and refreshed daily: the demo is re-seeded every morning, so its last reading is up to a day old.
+- **What it shows:** telemetry is stored with the provider's `recorded_at`. The Dashboard reads the cached latest state and never calls Smartcar on a page load. Stale data is labeled, not hidden ([ADR 0002](adr/0002-smartcar-v3-webhook-telemetry.md)). In live mode, **Refresh** makes one rate-limited Smartcar read to fill missed webhooks ([ADR 0010](adr/0010-on-demand-vehicle-refresh.md)). The demo doesn't offer it: the account is read-only, so the note replaces the amber "Data may be stale" banner and its **Refresh** button that a real account would see.
 
 ![Dashboard](images/dashboard.png)
 

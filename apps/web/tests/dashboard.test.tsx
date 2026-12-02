@@ -134,6 +134,30 @@ describe("VehicleStateView", () => {
     expect(within(banner).getByRole("button", { name: "Refresh" })).toBeEnabled();
   });
 
+  it("shows the demo account a neutral simulated-data note instead of the stale banner", () => {
+    render(
+      <VehicleStateView
+        vehicle={vehicle}
+        state={{ ...fresh, is_stale: true, source: "simulated" }}
+        units="metric"
+        demo
+      />,
+    );
+    const note = screen.getByTestId("demo-data-note");
+    expect(note).toHaveTextContent(/Simulated data, refreshed daily\. Last reading/);
+    expect(note.querySelector("time")).toHaveAttribute("datetime", fresh.recorded_at);
+    expect(screen.queryByTestId("stale-banner")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    // The demo account can't call Smartcar, so it isn't offered Refresh.
+    expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
+    expect(card("Battery")).toHaveTextContent("72%");
+  });
+
+  it("shows the demo account no note while its data is fresh", () => {
+    render(<VehicleStateView vehicle={vehicle} state={fresh} units="metric" demo />);
+    expect(screen.queryByTestId("demo-data-note")).not.toBeInTheDocument();
+  });
+
   it("offers no Refresh while data is fresh", () => {
     render(<VehicleStateView vehicle={vehicle} state={fresh} units="metric" />);
     expect(screen.queryByRole("button", { name: "Refresh" })).not.toBeInTheDocument();
