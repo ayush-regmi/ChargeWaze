@@ -11,10 +11,8 @@ name: Smoke (production)
 # the `production` environment, the run ends with a notice instead of failing.
 
 on:
-  workflow_run:
-    workflows: ["Deploy (production)"]
-    types: [completed]
-    branches: [main]
+  # Called by deploy.yml after a successful deploy.
+  workflow_call:
   schedule:
     # Every 6 hours. Each run wakes the free Render instance (~1 min cold start).
     - cron: "17 */6 * * *"
@@ -22,10 +20,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: smoke-production
-  cancel-in-progress: false
 
 jobs:
   smoke:
@@ -35,11 +29,12 @@ jobs:
     environment:
       name: production
       url: ${{ vars.WEB_URL }}
-    # After a deploy only when it succeeded; a skipped deploy (no secrets)
-    # still ends as "success", and the preflight below handles that case.
-    if: >-
-      github.event_name != 'workflow_run' ||
-      github.event.workflow_run.conclusion == 'success'
+    # Job-level so it also applies when deploy.yml calls this workflow. A
+    # deploy calls it only after succeeding; a skipped deploy (no secrets)
+    # still succeeds, and the preflight below handles that case.
+    concurrency:
+      group: smoke-production
+      cancel-in-progress: false
     env:
       API_BASE_URL: ${{ vars.API_BASE_URL }}
       WEB_URL: ${{ vars.WEB_URL }}

@@ -17,14 +17,16 @@ How ChargeWaze runs in production, and the one-time setup the project lead does 
 
 ## 1. How a deploy runs
 
-Every push to `main` runs CI. When CI passes, `deploy.yml` runs one job in the GitHub environment `production`, in this order:
+Every push to `main` runs CI. Its last job, **Deploy (production)**, starts only when every test job (backend, API image, web and E2E) has passed. It calls `deploy.yml`, which runs one job in the GitHub environment `production`, in this order:
 
 1. **Migrate.** `alembic upgrade head` against the production database (`PROD_DATABASE_URL`).
 2. **Deploy the API.** It calls the Render API to deploy the exact commit CI tested, then waits for the deploy to reach `live`. Auto-deploy is off in `render.yaml`, so Render never deploys on its own.
 3. **Health check.** `GET <API_BASE_URL>/health` must return `{"status": "ok", "env": "production"}`.
 4. **Build and deploy the web app.** The typed API client is generated, not committed (`packages/api-client/src/schema.d.ts` is gitignored). So the job runs `export_openapi.py` and `npm run generate`, then `vercel pull`, `vercel build --prod`, a scan of the browser bundle for server-secret names, and `vercel deploy --prebuilt --prod`.
 
-If a step fails, the later steps don't run. You can also run it by hand: **Actions → Deploy (production) → Run workflow** on `main`. That deploys the current `main` without waiting for CI.
+If a step fails, the later steps don't run. After a successful deploy, `deploy.yml` runs the smoke checks (§12.2). You can also run it by hand: **Actions → Deploy (production) → Run workflow** on `main`. That deploys the current `main` without waiting for CI.
+
+The deploy is part of the CI run on `main`, so it shows up under **Actions → CI** as the job "Deploy (production)", not as a run of its own. Until 2026-12-02 `deploy.yml` started on CI's `workflow_run` event instead, but GitHub didn't deliver that event after two merges in a row (#87, #88), so nothing deployed. CI runs on `main` now queue instead of cancelling each other, so a deploy is never stopped halfway; on pull requests a newer push still cancels the older run.
 
 Until every secret in §5 exists, the workflow ends with a notice ("Production deploy skipped …") instead of failing, so merging this before setup is harmless.
 
@@ -254,7 +256,7 @@ Architecture §9 asks for structured logs, request metrics and error reporting. 
 
 ### 12.2 Smoke workflow
 
-[`.github/workflows/smoke.yml`](../.github/workflows/smoke.yml) checks production from outside. It runs after every successful **Deploy (production)**, every 6 hours, and by hand (**Actions → Smoke (production) → Run workflow**). It uses the `production` environment's `API_BASE_URL`, `WEB_URL` and, if set, `MONITORING_METRICS_TOKEN`. Without `API_BASE_URL` it ends with a notice.
+[`.github/workflows/smoke.yml`](../.github/workflows/smoke.yml) checks production from outside. It runs right after every successful deploy (`deploy.yml` calls it, so it appears inside the CI or Deploy run), every 6 hours, and by hand (**Actions → Smoke (production) → Run workflow**). It uses the `production` environment's `API_BASE_URL`, `WEB_URL` and, if set, `MONITORING_METRICS_TOKEN`. Without `API_BASE_URL` it ends with a notice.
 
 | Check | Fails when |
 |---|---|

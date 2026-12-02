@@ -6,24 +6,22 @@ name: Deploy (production)
 #   3. /health answers from the new API
 #   4. the web app is built here (the typed API client is generated, it is
 #      not committed) and deployed to Vercel as a prebuilt production build
+# Then it runs the production smoke checks (smoke.yml).
+#
+# How it starts: CI calls it as its last job on a push to main, once every
+# test job has passed (ci.yml `deploy`), or by hand from the Actions tab on
+# main. It used to wait for CI's `workflow_run` event, but GitHub didn't
+# deliver that event after the #87 and #88 merges, so nothing deployed.
+#
 # Setup, secrets and rollback: docs/deployment.md. Until the `production`
 # environment's secrets exist, the run ends with a notice instead of failing.
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-# One production deploy at a time; never cancel one halfway (it may have
-# migrated already). A newer run waits for the current one.
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
 
 jobs:
   deploy:
@@ -33,14 +31,18 @@ jobs:
     environment:
       name: production
       url: ${{ vars.WEB_URL }}
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main')
+    # One production deploy at a time; never cancel one halfway (it may have
+    # migrated already). A newer run waits for the current one. Job-level so
+    # it also applies when CI calls this workflow.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    # Only main ever deploys: a manual run on another branch, or a call from
+    # anything but a push to main, is skipped.
+    if: github.ref == 'refs/heads/main'
     env:
-      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      # The commit CI tested (a call from CI) or the current main (by hand).
+      DEPLOY_SHA: ${{ github.sha }}
 
     steps:
       - name: Check production secrets are configured
@@ -196,3 +198,11 @@ jobs:
           url=$(npx --yes vercel@65.11.0 deploy --prebuilt --prod)
           echo "Deployed: $url"
           echo "Web deployment: $url" >> "$GITHUB_STEP_SUMMARY"
+
+  # Check the live site right after it ships (the 6-hourly schedule in
+  # smoke.yml keeps running on its own).
+  smoke:
+    name: Production smoke checks
+    needs: deploy
+    uses: ./.github/workflows/smoke.yml
+    secrets: inherit
