@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { isActive, NAV_ITEMS, type NavItem } from "@/lib/nav";
 
 /**
- * Desktop sidebar. Rendered inside `app/(app)/layout.tsx`.
+ * Desktop sidebar. The active item gets a gray pill and a brand-purple icon. Rendered inside `app/(app)/layout.tsx`.
  */
 export function SidebarNav() {
   return <SidebarNavLinks pathname={usePathname()} />;
@@ -51,7 +51,11 @@ function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
             : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
         )}
       >
-        <Icon aria-hidden className="size-4 shrink-0" strokeWidth={active ? 2.25 : 1.75} />
+        <Icon
+          aria-hidden
+          className={cn("size-4 shrink-0", active && "text-primary")}
+          strokeWidth={active ? 2.25 : 1.75}
+        />
         <span>{item.label}</span>
       </Link>
     </li>

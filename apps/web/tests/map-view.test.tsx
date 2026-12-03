@@ -6,7 +6,14 @@ vi.mock("mapbox-gl", () => ({ default: {} }));
 vi.mock("mapbox-gl/dist/mapbox-gl.css", () => ({}));
 
 import { LazyMapView } from "@/components/map/lazy-map-view";
-import { boundsOf, routeFeatures, segmentFeatures, stationFeatures } from "@/components/map/map-view";
+import {
+  basemapConfig,
+  boundsOf,
+  mapPalette,
+  routeFeatures,
+  segmentFeatures,
+  stationFeatures,
+} from "@/components/map/map-view";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -95,5 +102,23 @@ describe("map features", () => {
       [-12.02, 10],
     ]);
     expect(boundsOf([])).toBeNull();
+  });
+});
+
+describe("map theme (ADR 0014, P7-D5)", () => {
+  it("uses the faded Standard theme with day or night from the app theme", () => {
+    expect(basemapConfig(false)).toEqual({
+      theme: "faded",
+      lightPreset: "day",
+      showPointOfInterestLabels: false,
+    });
+    expect(basemapConfig(true).lightPreset).toBe("night");
+  });
+
+  it("draws the route in brand purple and compatible stations in green", () => {
+    expect(mapPalette(false).route).toBe("#7c3aed");
+    expect(mapPalette(true).route).toBe("#a78bfa");
+    expect(mapPalette(false).compatible).toBe("#16a34a");
+    expect(mapPalette(true).halo).not.toBe(mapPalette(false).halo);
   });
 });

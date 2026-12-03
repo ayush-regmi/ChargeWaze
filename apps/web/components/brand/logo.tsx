@@ -2,13 +2,16 @@ import { Zap } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-/** Monochrome ChargeWaze mark: a bolt in a small rounded square. */
+/**
+ * ChargeWaze mark: a white bolt in a small brand-purple rounded square. Same
+ * drawing as the site icon (app/icon.svg).
+ */
 export function LogoMark({ className }: { className?: string }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground",
+        "inline-flex size-6 items-center justify-center rounded-md bg-brand text-brand-foreground",
         className,
       )}
     >

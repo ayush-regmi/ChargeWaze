@@ -12,23 +12,43 @@ import { decodePolyline, toLngLat, PolylineDecodeError } from "@/lib/polyline";
 import { mapboxPublicToken } from "./token";
 import type { MapPoint, MapRoute, MapSegment, MapStation, MapViewProps } from "./types";
 
-// Monochrome base maps, so the route and station colors are the only color
-// on the map (app/globals.css). Picked once at start from the OS theme.
-const STYLE_URL = {
-  light: "mapbox://styles/mapbox/light-v11",
-  dark: "mapbox://styles/mapbox/dark-v11",
-} as const;
-const INK = {
-  light: { text: "#111827", halo: "#ffffff" },
-  dark: { text: "#f5f5f5", halo: "#0a0a0a" },
-} as const;
+// Mapbox Standard with the `faded` theme, so the base map sits quietly under
+// the app's own colors (ADR 0014, P7-D5). Day or night follows the app theme
+// (the `dark` class on <html>), not the OS, and switches live. Mapbox's own
+// points of interest are hidden so they don't compete with station markers.
+// Our layers set `*-emissive-strength: 1` so the night preset's lighting
+// doesn't darken them: they keep exactly the colors in `mapPalette`.
+const STYLE_URL = "mapbox://styles/mapbox/standard";
 
-function colorScheme(): "light" | "dark" {
-  return typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
+/** Runtime config for the Standard style's `basemap` import. */
+export function basemapConfig(dark: boolean) {
+  return {
+    theme: "faded",
+    lightPreset: dark ? "night" : "day",
+    showPointOfInterestLabels: false,
+  } as const;
 }
+
+/**
+ * Colors drawn on top of the base map. Hex, because Mapbox can't read the
+ * CSS tokens; they mirror app/globals.css. The selected route and plan stops
+ * are brand purple, compatible stations green (live/good), highlighted
+ * segments red.
+ */
+export function mapPalette(dark: boolean) {
+  return {
+    text: dark ? "#f5f5f5" : "#111827",
+    halo: dark ? "#0a0a0a" : "#ffffff",
+    route: dark ? "#a78bfa" : "#7c3aed",
+    routeInfeasible: "#9ca3af",
+    routeAlternative: dark ? "#64748b" : "#94a3b8",
+    compatible: "#16a34a",
+    incompatible: "#9ca3af",
+    unknownCompat: "#0ea5e9",
+    segment: "#dc2626",
+  } as const;
+}
+
 const ROUTES_SOURCE = "cw-routes";
 const STATIONS_SOURCE = "cw-stations";
 const CENTER_SOURCE = "cw-center";
@@ -38,8 +58,39 @@ const ROUTE_SELECTED_LAYER = "cw-route-selected";
 const STATION_LAYER = "cw-stations";
 const STATION_LABEL_LAYER = "cw-station-labels";
 const SEGMENT_LAYER = "cw-segments";
+const CENTER_LAYER = "cw-center";
 
-const SELECTED_ROUTE_COLOR = { default: "#2563eb", infeasible: "#9ca3af" } as const;
+type Palette = ReturnType<typeof mapPalette>;
+
+function selectedRouteColor(palette: Palette, tone: "default" | "infeasible"): string {
+  return tone === "infeasible" ? palette.routeInfeasible : palette.route;
+}
+
+function isDark(): boolean {
+  return document.documentElement.classList.contains("dark");
+}
+
+/** Repaints the theme-dependent layers; used when the app theme changes. */
+function paintTheme(map: mapboxgl.Map, palette: Palette, tone: "default" | "infeasible") {
+  if (!map.getLayer(STATION_LAYER)) return;
+  map.setPaintProperty(ROUTE_LAYER, "line-color", palette.routeAlternative);
+  map.setPaintProperty(ROUTE_SELECTED_LAYER, "line-color", selectedRouteColor(palette, tone));
+  map.setPaintProperty(CENTER_LAYER, "circle-color", palette.text);
+  map.setPaintProperty(CENTER_LAYER, "circle-stroke-color", palette.halo);
+  map.setPaintProperty(STATION_LAYER, "circle-color", stationColor(palette));
+  map.setPaintProperty(STATION_LAYER, "circle-stroke-color", ["case", ["get", "selected"], palette.text, palette.halo]);
+  map.setPaintProperty(STATION_LABEL_LAYER, "text-color", palette.text);
+  map.setPaintProperty(STATION_LABEL_LAYER, "text-halo-color", palette.halo);
+}
+
+function stationColor(palette: Palette): mapboxgl.ExpressionSpecification {
+  return [
+    "case",
+    ["get", "stop"],
+    palette.route,
+    ["match", ["get", "compat"], "yes", palette.compatible, "no", palette.incompatible, palette.unknownCompat],
+  ];
+}
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry, Record<string, unknown>>;
 
@@ -126,9 +177,10 @@ export function boundsOf(features: readonly Feature[]): [[number, number], [numb
 /**
  * The Mapbox GL map. Client-only: load it through `LazyMapView`, which adds
  * the missing-token panel and the error boundary. Draws routes (selected one
- * on top; greyed and dashed when its tone is `infeasible`), station markers
- * coloured by compatibility (plan stops larger, in the route colour, with an
- * optional text label), highlighted segments in red, and a centre marker.
+ * on top in brand purple; greyed and dashed when its tone is `infeasible`),
+ * station markers coloured by compatibility (plan stops larger, in the route
+ * colour, with an optional text label), highlighted segments in red, and a
+ * centre marker. Follows the app theme while open.
  */
 export function MapView({
   routes = [],
@@ -149,23 +201,27 @@ export function MapView({
   // Latest callbacks, so the click handlers bound once at load stay current.
   const onSelectRef = useRef(onSelect);
   const onSelectRouteRef = useRef(onSelectRoute);
+  // Latest tone, so a theme switch repaints the selected route correctly.
+  const toneRef = useRef(selectedRouteTone);
   useEffect(() => {
     onSelectRef.current = onSelect;
     onSelectRouteRef.current = onSelectRoute;
+    toneRef.current = selectedRouteTone;
   });
 
   useEffect(() => {
     const container = containerRef.current;
     const token = mapboxPublicToken();
     if (!container || !token) return;
-    const scheme = colorScheme();
-    const ink = INK[scheme];
+    let dark = isDark();
+    const palette = mapPalette(dark);
     let map: mapboxgl.Map;
     try {
       map = new mapboxgl.Map({
         container,
         accessToken: token,
-        style: STYLE_URL[scheme],
+        style: STYLE_URL,
+        config: { basemap: basemapConfig(dark) },
         center: [-98.5, 39.8],
         zoom: 3,
         attributionControl: true,
@@ -189,7 +245,7 @@ export function MapView({
         source: ROUTES_SOURCE,
         filter: ["!", ["get", "selected"]],
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#94a3b8", "line-width": 4, "line-opacity": 0.8 },
+        paint: { "line-color": palette.routeAlternative, "line-width": 4, "line-opacity": 0.8, "line-emissive-strength": 1 },
       });
       map.addLayer({
         id: ROUTE_SELECTED_LAYER,
@@ -197,24 +253,25 @@ export function MapView({
         source: ROUTES_SOURCE,
         filter: ["get", "selected"],
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": SELECTED_ROUTE_COLOR.default, "line-width": 6 },
+        paint: { "line-color": palette.route, "line-width": 6, "line-emissive-strength": 1 },
       });
       map.addLayer({
         id: SEGMENT_LAYER,
         type: "line",
         source: SEGMENTS_SOURCE,
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#dc2626", "line-width": 7 },
+        paint: { "line-color": palette.segment, "line-width": 7, "line-emissive-strength": 1 },
       });
       map.addLayer({
-        id: "cw-center",
+        id: CENTER_LAYER,
         type: "circle",
         source: CENTER_SOURCE,
         paint: {
           "circle-radius": 7,
-          "circle-color": ink.text,
-          "circle-stroke-color": ink.halo,
+          "circle-color": palette.text,
+          "circle-stroke-color": palette.halo,
           "circle-stroke-width": 2,
+          "circle-emissive-strength": 1,
         },
       });
       map.addLayer({
@@ -223,22 +280,10 @@ export function MapView({
         source: STATIONS_SOURCE,
         paint: {
           "circle-radius": ["case", ["get", "selected"], 9, ["get", "stop"], 8, 6],
-          "circle-color": [
-            "case",
-            ["get", "stop"],
-            SELECTED_ROUTE_COLOR.default,
-            [
-              "match",
-              ["get", "compat"],
-              "yes",
-              "#16a34a",
-              "no",
-              "#9ca3af",
-              "#0ea5e9",
-            ],
-          ],
-          "circle-stroke-color": ["case", ["get", "selected"], ink.text, ink.halo],
+          "circle-color": stationColor(palette),
+          "circle-stroke-color": ["case", ["get", "selected"], palette.text, palette.halo],
           "circle-stroke-width": ["case", ["get", "selected"], 3, 1.5],
+          "circle-emissive-strength": 1,
         },
       });
 
@@ -254,7 +299,12 @@ export function MapView({
           "text-anchor": "top",
           "text-allow-overlap": true,
         },
-        paint: { "text-color": ink.text, "text-halo-color": ink.halo, "text-halo-width": 1.5 },
+        paint: {
+          "text-color": palette.text,
+          "text-halo-color": palette.halo,
+          "text-halo-width": 1.5,
+          "text-emissive-strength": 1,
+        },
       });
 
       map.on("click", STATION_LAYER, (e) => {
@@ -276,7 +326,18 @@ export function MapView({
       setLoaded(true);
     });
 
+    // Follow the app theme (the picker toggles the `dark` class on <html>).
+    const observer = new MutationObserver(() => {
+      const next = isDark();
+      if (next === dark) return;
+      dark = next;
+      map.setConfigProperty("basemap", "lightPreset", basemapConfig(dark).lightPreset);
+      paintTheme(map, mapPalette(dark), toneRef.current);
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
     return () => {
+      observer.disconnect();
       mapRef.current = null;
       setLoaded(false);
       map.remove();
@@ -305,7 +366,11 @@ export function MapView({
     (map.getSource(CENTER_SOURCE) as mapboxgl.GeoJSONSource | undefined)?.setData(collection(c));
     (map.getSource(SEGMENTS_SOURCE) as mapboxgl.GeoJSONSource | undefined)?.setData(collection(g));
     if (map.getLayer(ROUTE_SELECTED_LAYER)) {
-      map.setPaintProperty(ROUTE_SELECTED_LAYER, "line-color", SELECTED_ROUTE_COLOR[selectedRouteTone]);
+      map.setPaintProperty(
+        ROUTE_SELECTED_LAYER,
+        "line-color",
+        selectedRouteColor(mapPalette(isDark()), selectedRouteTone),
+      );
       map.setPaintProperty(
         ROUTE_SELECTED_LAYER,
         "line-dasharray",

@@ -7,7 +7,8 @@ import { cn } from "@/lib/utils";
 import { isActive, NAV_ITEMS } from "@/lib/nav";
 
 /**
- * Mobile bottom tab bar. Shows a condensed version of the primary nav.
+ * Mobile bottom tab bar. Shows a condensed version of the primary nav; the
+ * active tab is brand purple.
  */
 export function MobileNav() {
   return <MobileNavLinks pathname={usePathname()} />;
@@ -34,7 +35,7 @@ export function MobileNavLinks({ pathname }: { pathname: string | null }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex flex-1 flex-col items-center gap-1 pt-2 pb-1.5 text-[10px] font-medium transition-colors",
-              active ? "text-foreground" : "text-muted-foreground",
+              active ? "text-primary" : "text-muted-foreground",
             )}
           >
             <Icon aria-hidden className="size-5" strokeWidth={active ? 2.25 : 1.75} />
