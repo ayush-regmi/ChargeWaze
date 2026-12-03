@@ -21,6 +21,13 @@ notes in the phase plan):
 * A charging session with no "not charging" reading ends at the first moving
   odometer pair after it started (at that pair's later reading, an upper
   bound), so one lost event can't spoil every later leg.
+
+Amended in P7-F10 (ADR 0015, phase5_plan D8): providers stamp every signal on
+its own, so the SoC that came with an odometer reading can be seconds or
+minutes off it. Each odometer reading may claim one nearby SoC reading as its
+own (``soc_match_tolerance_minutes``), and leg endpoints use it first. SoC age
+is measured against the leg's own odometer readings, and time the car provably
+sat parked (stationary, not charging) doesn't count.
 """
 
 from __future__ import annotations
@@ -67,6 +74,9 @@ class InferenceSettings:
     medium_max_soc_age_minutes: float = 360
     soc_resolution_points: float = 1
     soc_increase_tolerance_points: float = 1
+    # P7-F10: how far a SoC reading may be from the odometer reading it came with.
+    # Below half the ~10 min driving cadence and a quarter of stop_split_minutes.
+    soc_match_tolerance_minutes: float = 5
 
 
 @dataclass(frozen=True)
@@ -318,9 +328,86 @@ def _soc_series(readings: Sequence[Reading]) -> _Soc:
     return _Soc(times, values)
 
 
+def _own_soc(
+    points: Sequence[_Point], soc: _Soc, sessions: Sequence[_Interval], tolerance: timedelta
+) -> dict[datetime, int]:
+    """P7-F10: odometer reading time → index of the SoC reading that came with it.
+
+    A SoC reading belongs to its nearest odometer reading (the earlier one on a
+    tie) if it is within ``tolerance`` of it and no charging session starts or
+    ends between the two. Each odometer reading keeps the nearest of its SoC
+    readings (the earlier one on a tie). So a reading is never claimed across
+    another odometer reading or a charging boundary, and two odometer readings
+    never share one.
+    """
+
+    if not points:
+        return {}
+    times = [p.t for p in points]
+    best: dict[datetime, tuple[timedelta, int]] = {}
+    for k, t in enumerate(soc.times):
+        i = bisect_left(times, t)
+        candidates = [times[j] for j in (i - 1, i) if 0 <= j < len(times)]
+        anchor = min(candidates, key=lambda a: (abs(t - a), a))
+        gap = abs(t - anchor)
+        if gap > tolerance or _overlaps(sessions, min(t, anchor), max(t, anchor)):
+            continue
+        if anchor not in best or gap < best[anchor][0]:
+            best[anchor] = (gap, k)
+    return {anchor: k for anchor, (_, k) in best.items()}
+
+
+def _parked_since(
+    points: Sequence[_Point],
+    times: Sequence[datetime],
+    sessions: Sequence[_Interval],
+    t: datetime,
+    min_move_km: float,
+) -> datetime:
+    """First reading of the stationary, not-charging run of odometer readings ending at ``t``.
+
+    ``times`` is ``[p.t for p in points]``, built once per run.
+    """
+
+    i = bisect_right(times, t) - 1
+    if i < 0:
+        return t
+    while (
+        i > 0
+        and points[i].v - points[i - 1].v < min_move_km
+        and not _overlaps(sessions, points[i - 1].t, points[i].t)
+    ):
+        i -= 1
+    return min(points[i].t, t)
+
+
+def _parked_until(
+    points: Sequence[_Point],
+    times: Sequence[datetime],
+    sessions: Sequence[_Interval],
+    t: datetime,
+    min_move_km: float,
+) -> datetime:
+    """Last reading of the stationary, not-charging run of odometer readings starting at ``t``."""
+
+    i = bisect_left(times, t)
+    if i >= len(points):
+        return t
+    while (
+        i + 1 < len(points)
+        and points[i + 1].v - points[i].v < min_move_km
+        and not _overlaps(sessions, points[i].t, points[i + 1].t)
+    ):
+        i += 1
+    return max(points[i].t, t)
+
+
 def _finish_leg(
     leg: _OpenLeg,
     soc: _Soc,
+    own_soc: dict[datetime, int],
+    points: Sequence[_Point],
+    point_times: Sequence[datetime],
     sessions: Sequence[_Interval],
     regressions: Sequence[datetime],
     usable_capacity_kwh: float | None,
@@ -329,28 +416,45 @@ def _finish_leg(
     soc_not_before: datetime | None,
     soc_not_after: datetime | None,
 ) -> InferredLeg:
-    """Step 7: SoC, energy and quality (D8).
+    """Step 7: SoC, energy and quality (D8, amended in P7-F10).
 
-    ``soc_not_before`` / ``soc_not_after`` bound the SoC endpoints so the window
-    from the start reading to the end reading never reaches into another driving
-    leg or a charging session (the previous leg's end or last charge end; the next
-    leg's start or next charge start). A reading outside the bounds counts as
-    missing (``soc_missing``).
+    A leg's start and end use the SoC reading that came with their odometer
+    reading (``own_soc``) when there is one. Otherwise ``soc_not_before`` /
+    ``soc_not_after`` bound the SoC endpoints so the window from the start
+    reading to the end reading never reaches into another driving leg or a
+    charging session (the previous leg's end or last charge end; the next leg's
+    start or next charge start). A reading outside the bounds counts as missing
+    (``soc_missing``).
     """
 
     reasons: set[QualityReason] = set()
 
-    i_start = soc.latest_at_or_before(leg.start_time)
-    if i_start is not None and soc_not_before is not None and soc.times[i_start] < soc_not_before:
-        i_start = None
-    i_end = soc.earliest_at_or_after(leg.end_time)
-    if i_end is not None and soc_not_after is not None and soc.times[i_end] > soc_not_after:
+    i_start = own_soc.get(leg.start_time)
+    if i_start is None:
+        i_start = soc.latest_at_or_before(leg.start_time)
+        if (
+            i_start is not None
+            and soc_not_before is not None
+            and soc.times[i_start] < soc_not_before
+        ):
+            i_start = None
+    i_end = own_soc.get(leg.end_time)
+    if i_end is None:
+        i_end = soc.earliest_at_or_after(leg.end_time)
+        if i_end is not None and soc_not_after is not None and soc.times[i_end] > soc_not_after:
+            i_end = None
+    if i_end is not None and i_start is not None and i_end <= i_start:
         i_end = None
     if i_end is None:
         # Nothing usable at or after the end: the latest reading inside the leg that
-        # is later than every reading before start_time_latest.
+        # is later than every reading before start_time_latest (and than the start
+        # SoC, which since P7-F10 can be stamped just after start_time).
         j = soc.latest_at_or_before(leg.end_time)
-        if j is not None and soc.times[j] > leg.start_time_latest:
+        if (
+            j is not None
+            and soc.times[j] > leg.start_time_latest
+            and (i_start is None or j > i_start)
+        ):
             i_end = j
 
     increased = _overlaps(sessions, leg.start_time, leg.end_time)
@@ -371,8 +475,23 @@ def _finish_leg(
         reasons.add("soc_missing")
     else:
         delta = soc.values[i_start] - soc.values[i_end]
-        start_age = leg.start_time_latest - soc.times[i_start]
-        end_age = abs(soc.times[i_end] - leg.end_time)
+        # P7-F10: ages are measured against the leg's own odometer readings, and
+        # time the car sat parked (stationary, not charging) is not staleness.
+        t_start, t_end = soc.times[i_start], soc.times[i_end]
+        if t_start >= leg.start_time:
+            start_age = t_start - leg.start_time
+        else:
+            parked = _parked_since(
+                points, point_times, sessions, leg.start_time, settings.min_move_km
+            )
+            start_age = max(parked - t_start, timedelta(0))
+        if t_end <= leg.end_time:
+            end_age = leg.end_time - t_end
+        else:
+            parked = _parked_until(
+                points, point_times, sessions, leg.end_time, settings.min_move_km
+            )
+            end_age = max(t_end - parked, timedelta(0))
         if delta < settings.high_min_soc_delta:
             reasons.add("soc_delta_small")
         if max(start_age, end_age) > timedelta(minutes=settings.high_max_soc_age_minutes):
@@ -452,6 +571,10 @@ def infer_legs(
     intervals = _charging_intervals(cleaned, pairs)
     split = timedelta(minutes=settings.stop_split_minutes)
     soc = _soc_series(cleaned)
+    point_times = [p.t for p in points]
+    own_soc = _own_soc(
+        points, soc, intervals, timedelta(minutes=settings.soc_match_tolerance_minutes)
+    )
 
     legs: list[InferredLeg] = []
     dropped_short = 0
@@ -469,6 +592,9 @@ def infer_legs(
             _finish_leg(
                 raw,
                 soc,
+                own_soc,
+                points,
+                point_times,
                 intervals,
                 regressions,
                 usable_capacity_kwh,

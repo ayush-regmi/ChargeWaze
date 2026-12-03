@@ -129,6 +129,9 @@ class Settings(BaseSettings):
     trips_medium_max_soc_age_minutes: float = Field(default=360.0, ge=0)
     trips_soc_resolution_points: float = Field(default=1.0, gt=0, le=10)
     trips_soc_increase_tolerance_points: float = Field(default=1.0, ge=0, le=10)
+    # P7-F10 (ADR 0015): how far a SoC reading may be from the odometer reading it came
+    # with. Keep it under half the driving report cadence (~10 min on the bZ).
+    trips_soc_match_tolerance_minutes: float = Field(default=5.0, ge=0, le=30)
 
     # ---- Analytics (Phase 5 F5) ----
     # phase5_plan.md D13: most buckets one /analytics/consumption call returns.

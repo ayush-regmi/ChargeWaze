@@ -530,10 +530,216 @@ def test_uncertainty_uses_resolution_setting() -> None:
     assert leg.energy_kwh_uncertainty == 1.42
 
 
+# ------------------------------------------------------------------ P7-F10 sparse Toyota feed
+#
+# The 2026 bZ reports about every 10 minutes while driving and nothing while parked, and
+# stamps each signal on its own, so the SoC of one delivery is seconds or minutes off its
+# odometer. Production (2026-12-02) gave these six odometer readings; before P7-F10 every
+# leg came out ``soc_missing`` (any skew) or ``soc_reading_stale`` (no skew) and ``low``.
+
+BZ_USABLE_KWH = 71.4
+TOYOTA_DAY = datetime(2026, 12, 2, tzinfo=UTC)
+TOYOTA_ODOMETER = [
+    ("05:22:44", 25696.4), ("14:12:20", 25699.61), ("14:22:20", 25715.71),
+    ("14:32:20", 25738.24), ("14:52:20", 25760.77), ("16:41:44", 25762.38),
+]  # fmt: skip
+TOYOTA_SOC = [80.0, 79.0, 74.0, 69.0, 64.0, 63.0]
+
+
+def _at(day: datetime, hms: str) -> datetime:
+    h, m, s = (int(x) for x in hms.split(":"))
+    return day.replace(hour=h, minute=m, second=s)
+
+
+def _toyota(soc_skew_s: int) -> list[Reading]:
+    out: list[Reading] = []
+    for (hms, km), soc in zip(TOYOTA_ODOMETER, TOYOTA_SOC, strict=True):
+        t = _at(TOYOTA_DAY, hms)
+        out += [
+            Reading(t, "odometer_km", km, False),
+            Reading(t + timedelta(seconds=soc_skew_s), "soc_percent", soc, False),
+            Reading(t, "is_charging", 0.0, False),
+        ]
+    return out
+
+
+def _deliveries(
+    day: datetime, rows: list[tuple[str, float | None, float | None]], soc_skew_s: int = 13
+) -> list[Reading]:
+    """``(time, odometer, soc)`` deliveries; SoC stamped ``soc_skew_s`` after the odometer."""
+
+    out: list[Reading] = []
+    for hms, odo, soc in rows:
+        t = _at(day, hms)
+        if odo is not None:
+            out.append(Reading(t, "odometer_km", odo, False))
+        if soc is not None:
+            out.append(Reading(t + timedelta(seconds=soc_skew_s), "soc_percent", soc, False))
+    return out
+
+
+@pytest.mark.parametrize("skew_s", [13, -160, 0])
+def test_toyota_boundary_soc_counts_despite_skew(skew_s: int) -> None:
+    result = _infer(_toyota(skew_s), capacity=BZ_USABLE_KWH)
+    drive, tail = result.legs
+    skew = timedelta(seconds=skew_s)
+
+    assert (drive.start_time, drive.start_time_latest, drive.end_time) == (
+        _at(TOYOTA_DAY, "05:22:44"),
+        _at(TOYOTA_DAY, "14:12:20"),
+        _at(TOYOTA_DAY, "14:52:20"),
+    )
+    assert drive.distance_km == 64.37
+    assert (drive.soc_start_percent, drive.soc_end_percent) == (80.0, 64.0)
+    assert drive.soc_start_recorded_at == _at(TOYOTA_DAY, "05:22:44") + skew
+    assert drive.soc_end_recorded_at == _at(TOYOTA_DAY, "14:52:20") + skew
+    assert drive.energy_kwh == 11.424
+    # The 9 h parked before 14:12 isn't SoC staleness; the start is still only bounded.
+    assert drive.quality_reasons == ("start_time_bounded",)
+    assert drive.quality_flag == "medium"
+
+    # The tail shares the 14:52 reading, and its SoC, with the drive: windows touch.
+    assert tail.start_time == drive.end_time
+    assert tail.soc_start_recorded_at == drive.soc_end_recorded_at
+    assert (tail.soc_start_percent, tail.soc_end_percent) == (64.0, 63.0)
+    assert tail.distance_km == 1.61
+    assert tail.quality_reasons == ("soc_delta_small", "start_time_bounded")
+    assert tail.quality_flag == "low"
+
+
+def test_toyota_soc_beyond_the_tolerance_is_not_claimed() -> None:
+    readings = _toyota(6 * 60)  # 6 min > soc_match_tolerance_minutes (5)
+    _, tail = _infer(readings, capacity=BZ_USABLE_KWH).legs
+    assert tail.soc_start_percent is None
+    assert "soc_missing" in tail.quality_reasons
+
+    wider = InferenceSettings(soc_match_tolerance_minutes=7)
+    drive, tail = _infer(readings, capacity=BZ_USABLE_KWH, settings=wider).legs
+    assert (drive.soc_start_percent, drive.soc_end_percent) == (80.0, 64.0)
+    assert (tail.soc_start_percent, tail.soc_end_percent) == (64.0, 63.0)
+
+
+def test_overnight_park_is_not_soc_staleness() -> None:
+    # Evening drive, parked overnight with two stationary odometer reports and no new SoC
+    # (unchanged values carry no new timestamp), then a morning commute.
+    evening = TOYOTA_DAY.replace(day=1)
+    rows = _deliveries(
+        evening,
+        [("17:00:00", 100.0, 70.0), ("17:10:00", 110.0, 68.0), ("17:20:00", 120.0, 66.0),
+         ("23:00:00", 120.0, None)],
+    ) + _deliveries(
+        TOYOTA_DAY,
+        [("07:50:00", 120.0, None), ("08:00:00", 128.0, 64.0), ("08:10:00", 140.0, 60.0),
+         ("08:20:00", 152.0, 55.0), ("09:00:00", 152.0, None)],
+    )  # fmt: skip
+    evening_leg, commute = _infer(rows, capacity=BZ_USABLE_KWH).legs
+
+    assert evening_leg.end_time == _at(evening, "17:20:00")
+    assert commute.start_time == commute.start_time_latest == _at(TOYOTA_DAY, "07:50:00")
+    assert commute.soc_start_recorded_at == _at(evening, "17:20:13")
+    assert (commute.soc_start_percent, commute.soc_end_percent) == (66.0, 55.0)
+    assert commute.energy_kwh == round(11 / 100 * BZ_USABLE_KWH, 3)
+    assert commute.quality_reasons == ()
+    assert commute.quality_flag == "high"
+
+
+def test_overnight_park_with_no_reports_gives_a_bounded_medium_leg() -> None:
+    evening = TOYOTA_DAY.replace(day=1)
+    rows = _deliveries(evening, [("17:10:00", 110.0, 68.0), ("17:20:00", 120.0, 66.0)])
+    rows += _deliveries(
+        TOYOTA_DAY,
+        [("08:00:00", 128.0, 64.0), ("08:10:00", 140.0, 60.0), ("08:20:00", 152.0, 55.0)],
+    )
+    _, commute = _infer(rows, capacity=BZ_USABLE_KWH).legs
+    assert (commute.start_time, commute.start_time_latest) == (
+        _at(evening, "17:20:00"),
+        _at(TOYOTA_DAY, "08:00:00"),
+    )
+    assert (commute.soc_start_percent, commute.soc_end_percent) == (66.0, 55.0)
+    assert commute.quality_reasons == ("start_time_bounded",)
+    assert commute.quality_flag == "medium"
+
+
+def test_charge_while_parked_overnight() -> None:
+    # Home at 18:00, plugged in at 18:05, charged to 90 % by 23:00, commute at 07:30.
+    # Each delivery carries a stationary odometer reading; is_charging is stamped a few
+    # seconds before the odometer, SoC 13 s after.
+    evening = TOYOTA_DAY.replace(day=1)
+    rows = _deliveries(
+        evening,
+        [("17:40:00", 180.0, 45.0), ("17:50:00", 190.0, 43.0), ("18:00:00", 200.0, 40.0),
+         ("18:05:00", 200.0, 40.0), ("23:00:00", 200.0, 90.0)],
+    ) + _deliveries(
+        TOYOTA_DAY,
+        [("07:30:00", 210.0, 87.0), ("07:40:00", 225.0, 82.0), ("07:50:00", 236.0, 78.0),
+         ("08:30:00", 236.0, None)],
+    )  # fmt: skip
+    rows += [
+        Reading(_at(evening, "17:39:55"), "is_charging", 0.0, False),
+        Reading(_at(evening, "18:04:55"), "is_charging", 1.0, False),
+        Reading(_at(evening, "22:59:50"), "is_charging", 0.0, False),
+    ]
+    result = _infer(rows, capacity=BZ_USABLE_KWH)
+    (session,) = result.charging_sessions
+    assert (session.start, session.end) == (_at(evening, "18:04:55"), _at(evening, "22:59:50"))
+    home, commute = result.legs
+
+    assert home.end_time == _at(evening, "18:00:00")
+    assert (home.soc_start_percent, home.soc_end_percent) == (45.0, 40.0)
+    assert home.soc_end_recorded_at == _at(evening, "18:00:13")
+    assert home.quality_flag == "medium"
+
+    # The leg after the charge starts from the post-charge SoC, never the 40 % before it.
+    assert (commute.start_time, commute.start_time_latest) == (
+        _at(evening, "23:00:00"),
+        _at(TOYOTA_DAY, "07:30:00"),
+    )
+    assert commute.soc_start_recorded_at == _at(evening, "23:00:13")
+    assert (commute.soc_start_percent, commute.soc_end_percent) == (90.0, 78.0)
+    assert commute.energy_kwh == round(12 / 100 * BZ_USABLE_KWH, 3)
+    assert commute.quality_reasons == ("start_time_bounded",)
+    assert commute.quality_flag == "medium"
+    for leg in result.legs:
+        assert "soc_increased" not in leg.quality_reasons
+
+
+def test_one_skewed_soc_reading_is_never_both_start_and_end() -> None:
+    # PR #93 review (Codex P2): the only SoC reading is 13 s after the start odometer
+    # reading. It is the start SoC; the end fallback must not reuse it (0 kWh measured).
+    rows = _deliveries(
+        TOYOTA_DAY,
+        [("08:00:00", 100.0, 80.0), ("08:10:00", 110.0, None), ("08:40:00", 110.0, None)],
+    )
+    (leg,) = _infer(rows, capacity=BZ_USABLE_KWH).legs
+    assert leg.soc_start_recorded_at == _at(TOYOTA_DAY, "08:00:13")
+    assert leg.soc_end_percent is None
+    assert leg.energy_kwh is None
+    assert leg.quality_reasons == ("soc_missing",)
+
+
+def test_soc_across_a_charge_boundary_is_never_claimed() -> None:
+    # The drive ends at 18:00:00; charging starts at 18:00:05 and the SoC stamped 18:00:10
+    # is after it. It must not become the leg's end SoC.
+    rows = _deliveries(
+        TOYOTA_DAY,
+        [("17:40:00", 180.0, 45.0), ("17:50:00", 190.0, 43.0), ("18:00:00", 200.0, None),
+         ("18:30:00", 200.0, None)],
+    )  # fmt: skip
+    rows += [
+        Reading(_at(TOYOTA_DAY, "18:00:05"), "is_charging", 1.0, False),
+        Reading(_at(TOYOTA_DAY, "18:00:10"), "soc_percent", 41.0, False),
+    ]
+    (leg,) = _infer(rows, capacity=BZ_USABLE_KWH).legs
+    assert leg.end_time == _at(TOYOTA_DAY, "18:00:00")
+    assert leg.soc_end_recorded_at != _at(TOYOTA_DAY, "18:00:10")
+    assert leg.soc_end_percent == 43.0  # the in-leg fallback
+    assert leg.soc_end_recorded_at == _at(TOYOTA_DAY, "17:50:13")
+
+
 # --------------------------------------------------------------------------- properties
 
 
-def _random_series(rng: random.Random) -> list[Reading]:
+def _random_series(rng: random.Random, *, soc_skew_s: int = 0) -> list[Reading]:
     t = T0
     odo = 10_000.0
     soc = 90.0
@@ -557,14 +763,17 @@ def _random_series(rng: random.Random) -> list[Reading]:
         if rng.random() < 0.9:
             out.append(Reading(t, "odometer_km", odo, False))
         if rng.random() < 0.7:
-            out.append(Reading(t, "soc_percent", soc, False))
+            skew = timedelta(seconds=rng.randint(-soc_skew_s, soc_skew_s))
+            out.append(Reading(t + skew, "soc_percent", soc, False))
     return out
 
 
+@pytest.mark.parametrize("soc_skew_s", [0, 300])
 @pytest.mark.parametrize("seed", range(200))
-def test_generated_series_invariants(seed: int) -> None:
+def test_generated_series_invariants(seed: int, soc_skew_s: int) -> None:
+    # soc_skew_s = 300: every SoC reading stamped up to 5 min either side of its delivery.
     rng = random.Random(seed)
-    readings = _random_series(rng)
+    readings = _random_series(rng, soc_skew_s=soc_skew_s)
     result = _infer(readings, now=T0 + timedelta(days=30))
     legs = result.legs
 

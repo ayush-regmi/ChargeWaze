@@ -190,6 +190,7 @@ def inference_settings(settings: Settings) -> InferenceSettings:
         medium_max_soc_age_minutes=settings.trips_medium_max_soc_age_minutes,
         soc_resolution_points=settings.trips_soc_resolution_points,
         soc_increase_tolerance_points=settings.trips_soc_increase_tolerance_points,
+        soc_match_tolerance_minutes=settings.trips_soc_match_tolerance_minutes,
     )
 
 

@@ -5,7 +5,7 @@ Inputs and expected outputs for the trip inference engine (`services/api/app/mod
 | File | Worked example in [`docs/phase5_plan.md`](../../docs/phase5_plan.md) §5 |
 |---|---|
 | `example1_dense_commute.json` | 1: dense feed, one commute leg (high) |
-| `example2_key_off_only.json` | 2: key-off-only feed, two bounded legs (low) |
+| `example2_key_off_only.json` | 2: key-off-only feed, two bounded legs (medium since P7-F10, ADR 0015) |
 | `example3_road_trip_dc_stop.json` | 3: road trip with one DC stop (two high legs, one charging session) |
 | `example4_gaps_out_of_order.json` | 4: gap, out-of-order delivery, duplicate, odometer regression, short leg |
 | `example5_simulated_no_capacity.json` | 5: simulated rows dropped, unknown capacity |

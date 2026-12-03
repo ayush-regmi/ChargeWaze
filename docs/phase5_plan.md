@@ -59,6 +59,12 @@ These facts drive most of the decisions below:
 | **D13** | Buckets and time zone | `group_by = day | week | month` in the IANA time zone given by `tz` (default `UTC`; an unknown zone → `VALIDATION_ERROR`). A leg is bucketed by its `end_time` (always a real reading). Weeks are ISO weeks (Monday start, label `2026-W45`). Every bucket in `[from, to]` is returned, empty ones with zeros and `null` ratios, so charts have a continuous x-axis. At most 366 buckets; more → `VALIDATION_ERROR`, `details.reason = "RANGE_TOO_LARGE"`. |
 | **D14** | In-progress legs | The newest leg can still grow. A leg is `in_progress` while nothing has closed it yet (no split condition seen after it) **and** `now − end_time < stop_split_minutes`. It's stored with `closed = false` and upserted on its start odometer by later runs. In-progress legs are listed (labelled "in progress") but are never matched, backtested or aggregated. |
 
+**D8 amended in P7-F10 (2026-12-03, [ADR 0015](adr/0015-trip-inference-for-sparse-skewed-telemetry.md)).** The real bZ reports about every 10 min while driving and nothing while parked, and stamps each signal on its own, so a delivery's SoC can be minutes off its odometer. With the rules above, all 28 production legs were `low`. Changes:
+- **Own SoC.** Each odometer reading may claim the nearest SoC reading within `soc_match_tolerance_minutes` (new engine setting, default 5) whose nearest odometer reading is this one, and with no charging session starting or ending between them. A leg's start and end use that reading first. It is configurable as `TRIPS_SOC_MATCH_TOLERANCE_MINUTES`. Otherwise the §4.1 step 7 rule and the F2 neighbour/charge bounds apply as before. Two legs that share a boundary reading now share its SoC (their windows touch, as before).
+- **Ages.** Start age = `start_time − soc_start_recorded_at` (no longer `start_time_latest`), or `soc_start_recorded_at − start_time` if the reading is just after. End age = `|soc_end_recorded_at − end_time|`. Time inside a run of stationary, not-charging odometer readings next to the leg doesn't count. The 15/360 min thresholds are unchanged.
+- **`start_time_bounded` still blocks `high`**, so a bounded leg with good SoC is `medium` (`auto`).
+- D1 is unchanged. §5 examples 2 and 4 are updated to match (example 2's legs become `medium`).
+
 ---
 
 ## 3. Features
@@ -168,6 +174,7 @@ Constraints and indexes: `CHECK ((kind = 'plan') = (planned_trip_id IS NOT NULL)
 | `trips_medium_max_soc_age_minutes` | 360 | D8 |
 | `trips_soc_resolution_points` | 1 | D8 |
 | `trips_soc_increase_tolerance_points` | 1 | A rise of more than this inside a leg → `soc_increased`. |
+| `trips_soc_match_tolerance_minutes` | 5 | Added in P7-F10 (D8 note, ADR 0015): how far a SoC reading may be from the odometer reading it came with. |
 
 **Fixtures:** `fixtures/telemetry/*.json`, one file per §5 example, each a list of `{recorded_at, signal, value, is_simulated}` plus the expected legs.
 
@@ -492,6 +499,7 @@ def infer_legs(
    - If either is missing → `soc_missing`. If, walking the SoC readings in `[start_time, end_time]` in time order from `soc_start`, any reading is more than `tolerance` above the **lowest reading before it** (not only above `soc_start`: 80 → 20 → 60 → 50 is caught at 60), **or** a charging session (step 2) overlaps `[start_time, end_time]` → `soc_increased`. If capacity is `None` → `capacity_unknown`. Any of these → `energy_kwh = None`.
    - Otherwise `energy_kwh = (soc_start − soc_end) / 100 × capacity`, rounded to 3 decimals, and `energy_kwh_uncertainty = capacity × soc_resolution_points / 100`.
    - Quality and reasons by D8.
+   - *Amended in P7-F10 (see D8):* `soc_start` / `soc_end` are first the SoC reading that came with the start / end odometer reading (within `soc_match_tolerance_minutes`), and ages don't count parked time.
 
 ### 4.2 `app/modules/trips/matching.py` (F4)
 
@@ -588,7 +596,7 @@ All use the bZ (§2.3 of phase4_plan): usable capacity **71.0 kWh**, baseline **
 | Observed rate | 9.940 / 62.00 | 0.160 kWh/km |
 | Backtest (D9) | 62.00 × 0.20 = 12.400; error 9.940 − 12.400 | **−2.460 kWh** (the highway baseline over-predicts a mild commute) |
 
-### Example 2 — Key-off-only feed (low)
+### Example 2 — Key-off-only feed (medium since P7-F10)
 
 The car reports only when parked. Times: Monday evening, then Tuesday 2026-11-10.
 
@@ -600,10 +608,10 @@ The car reports only when parked. Times: Monday evening, then Tuesday 2026-11-10
 
 | Leg | Start bound | End | km | ΔSoC | Energy | Start age | Quality |
 |---|---|---|---|---|---|---|---|
-| A | Mon 18:12 … Tue 08:41 | 08:41 | **28.60** | 5 | **3.550** | 14 h 29 min | **low**: `soc_delta_small`, `soc_reading_stale`, `start_time_bounded` → `needs_review` |
-| B | Tue 08:41 … 17:55 | 17:55 | **28.70** | 5 | **3.550** | 9 h 14 min | **low**, same reasons; `closed = false` until another reading arrives (it is not `in_progress`: 17:55 is more than 20 min ago at the next run) |
+| A | Mon 18:12 … Tue 08:41 | 08:41 | **28.60** | 5 | **3.550** | 0 (P7-F10; was 14 h 29 min) | **medium**: `soc_delta_small`, `start_time_bounded` → `auto` |
+| B | Tue 08:41 … 17:55 | 17:55 | **28.70** | 5 | **3.550** | 0 (was 9 h 14 min) | **medium**, same reasons; `closed = false` until another reading arrives (it is not `in_progress`: 17:55 is more than 20 min ago at the next run) |
 
-Leg A's energy includes any overnight drain; with a SoC age of 14 h it can't be called a measurement of the drive, which is exactly what `low` says. If P2-R2 finds the bZ only reports at key-off, most legs will look like this, and F8 records it (§3 F8).
+Leg A's energy includes any overnight drain. Before P7-F10 the 14 h between the SoC reading and `start_time_latest` counted as SoC age and made both legs `low`. Since P7-F10, age is measured from the leg's own start reading, so the parked time doesn't count; the drain (well under 1 point overnight) is accepted as part of the ±1-point uncertainty ([ADR 0015](adr/0015-trip-inference-for-sparse-skewed-telemetry.md)).
 
 ### Example 3 — Road trip with one DC stop, matched to a plan
 
@@ -680,7 +688,7 @@ Received in this order: #3, #1, #2, #5, #4, #6, #7, #2 again (a redelivery with 
 | Leg | Start bound | End | km | ΔSoC | Energy | Quality and reasons |
 |---|---|---|---|---|---|---|
 | X | 12:00 (exact) | 12:10 | **12.00** | 75 → 73 = 2 | **1.420** | **low**: `soc_delta_small` → `needs_review` |
-| Y | 12:10 … 12:45 | 12:55 | **50.00** | 73 → 64 = 9 | **6.390** | **medium**: `soc_delta_small`, `soc_reading_stale` (35 min from the 12:10 reading to 12:45), `start_time_bounded`, `odometer_regression` → `auto` |
+| Y | 12:10 … 12:45 | 12:55 | **50.00** | 73 → 64 = 9 | **6.390** | **medium**: `soc_delta_small`, `start_time_bounded`, `odometer_regression` → `auto` (P7-F10 dropped `soc_reading_stale`: the 12:10 SoC is the start reading's own) |
 
 Counters: `dropped_duplicates = 1`, `dropped_odometer_regressions = 1`, `dropped_short_legs = 1`. Feeding the readings in any order gives the same result. X and Y are separate legs, but a plan's chain (D4) can still join them (gap 0).
 
