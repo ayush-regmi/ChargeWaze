@@ -703,6 +703,20 @@ def test_charge_while_parked_overnight() -> None:
         assert "soc_increased" not in leg.quality_reasons
 
 
+def test_one_skewed_soc_reading_is_never_both_start_and_end() -> None:
+    # PR #93 review (Codex P2): the only SoC reading is 13 s after the start odometer
+    # reading. It is the start SoC; the end fallback must not reuse it (0 kWh measured).
+    rows = _deliveries(
+        TOYOTA_DAY,
+        [("08:00:00", 100.0, 80.0), ("08:10:00", 110.0, None), ("08:40:00", 110.0, None)],
+    )
+    (leg,) = _infer(rows, capacity=BZ_USABLE_KWH).legs
+    assert leg.soc_start_recorded_at == _at(TOYOTA_DAY, "08:00:13")
+    assert leg.soc_end_percent is None
+    assert leg.energy_kwh is None
+    assert leg.quality_reasons == ("soc_missing",)
+
+
 def test_soc_across_a_charge_boundary_is_never_claimed() -> None:
     # The drive ends at 18:00:00; charging starts at 18:00:05 and the SoC stamped 18:00:10
     # is after it. It must not become the leg's end SoC.

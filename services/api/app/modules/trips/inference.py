@@ -447,9 +447,14 @@ def _finish_leg(
         i_end = None
     if i_end is None:
         # Nothing usable at or after the end: the latest reading inside the leg that
-        # is later than every reading before start_time_latest.
+        # is later than every reading before start_time_latest (and than the start
+        # SoC, which since P7-F10 can be stamped just after start_time).
         j = soc.latest_at_or_before(leg.end_time)
-        if j is not None and soc.times[j] > leg.start_time_latest:
+        if (
+            j is not None
+            and soc.times[j] > leg.start_time_latest
+            and (i_start is None or j > i_start)
+        ):
             i_end = j
 
     increased = _overlaps(sessions, leg.start_time, leg.end_time)

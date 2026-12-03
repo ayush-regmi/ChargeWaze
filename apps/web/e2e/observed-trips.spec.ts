@@ -10,8 +10,10 @@ import { seedConnectedVehicle } from "./support/seed";
  * Observed drives (phase5_plan F7) fed by the real pipeline: signed
  * `VEHICLE_STATE` webhooks with odometer and SoC readings go through the API,
  * the post-ingest hook infers the legs (P5-F3), and the UI lists them for
- * review. The readings are sparse (key-off only), so both legs are
- * low-quality with a bounded start and land in "Needs review".
+ * review. The readings are sparse (key-off only), so both legs have a bounded
+ * start, and each uses only 3 SoC points (< 4), so both are low-quality and
+ * land in "Needs review". (Since P7-F10 parked time no longer counts as SoC
+ * age, so a key-off-only drive with ≥ 4 points would be medium and "auto".)
  *
  * The planned-vs-actual panel isn't covered here: `observation` stays null
  * until P5-F4's matching lands, so it's tested with fixtures in Vitest.
@@ -77,7 +79,7 @@ test.beforeAll(async () => {
   seedConnectedVehicle({ staleSoc: true });
   // Two key-off-only drives, a day and a half ago and a day ago. Each pair of
   // readings is hours apart, so the start time is only known as a range.
-  await sendReading({ at: hoursAgo(48), odometerKm: 24712.3, socPercent: 66 });
+  await sendReading({ at: hoursAgo(48), odometerKm: 24712.3, socPercent: 64 });
   await sendReading({ at: hoursAgo(33.5), odometerKm: 24740.9, socPercent: 61 });
   await sendReading({ at: hoursAgo(26), odometerKm: 24740.9, socPercent: 61 });
   await sendReading({ at: hoursAgo(24), odometerKm: 24770.9, socPercent: 58 });
@@ -115,7 +117,7 @@ test("lists inferred drives for review and confirms or rejects them", async ({ p
   const newest = drives.nth(0);
   const older = drives.nth(1);
   await expect(newest.getByTestId("drive-soc")).toHaveText("61% → 58%");
-  await expect(older.getByTestId("drive-soc")).toHaveText("66% → 61%");
+  await expect(older.getByTestId("drive-soc")).toHaveText("64% → 61%");
   const olderId = await older.getAttribute("data-id");
   const newestId = await newest.getAttribute("data-id");
 
