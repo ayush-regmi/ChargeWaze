@@ -34,6 +34,25 @@ function storage(): Storage | null {
   }
 }
 
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null;
+}
+
+/** A `PlanEndpointOut`: the list and trip page read its `label` and coordinates. */
+function isEndpoint(v: unknown): boolean {
+  return (
+    isRecord(v) &&
+    Number.isFinite(v.lat) &&
+    Number.isFinite(v.lon) &&
+    (v.label === null || typeof v.label === "string")
+  );
+}
+
+/** A `PlanStopOut` far enough to render: the trip page reads `stop.station.*`. */
+function isStop(v: unknown): boolean {
+  return isRecord(v) && isRecord(v.station);
+}
+
 function isTrip(v: unknown): v is BrowserTrip {
   if (typeof v !== "object" || v === null) return false;
   const t = v as Record<string, unknown>;
@@ -48,7 +67,10 @@ function isTrip(v: unknown): v is BrowserTrip {
     plan.trip_id === t.id &&
     (plan.status === "feasible" || plan.status === "infeasible") &&
     typeof plan.created_at === "string" &&
-    Array.isArray(plan.stops)
+    isEndpoint(plan.origin) &&
+    isEndpoint(plan.destination) &&
+    Array.isArray(plan.stops) &&
+    plan.stops.every(isStop)
   );
 }
 

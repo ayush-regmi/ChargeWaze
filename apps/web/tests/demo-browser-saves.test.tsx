@@ -91,8 +91,24 @@ describe("browser trip store", () => {
       { ...good, savedAt: "yesterday" },
       { ...good, plan: { ...plan(uuid(1)), status: "maybe" } },
       { ...good, plan: null },
+      { ...good, plan: { ...plan(uuid(1)), origin: null } },
+      { ...good, plan: { ...plan(uuid(1)), destination: undefined } },
+      { ...good, plan: { ...plan(uuid(1)), origin: { lat: "x", lon: 0, label: null } } },
+      { ...good, plan: { ...plan(uuid(1)), destination: { lat: 0, lon: 0, label: 7 } } },
+      { ...good, plan: { ...plan(uuid(1)), stops: [null] } },
+      { ...good, plan: { ...plan(uuid(1)), stops: [{ sequence: 1 }] } },
     ];
     expect(parseBrowserTrips(JSON.stringify([...bad, good])).map((t) => t.id)).toEqual([uuid(1)]);
+  });
+
+  it("still renders the list and trip page when one stored entry is malformed", () => {
+    const good = { id: uuid(1), savedAt: "2026-12-01T10:00:00Z", plan: plan(uuid(1)) };
+    const broken = { id: uuid(2), savedAt: "2026-12-01T11:00:00Z", plan: { ...plan(uuid(2)), origin: null } };
+    window.localStorage.setItem(BROWSER_TRIPS_KEY, JSON.stringify([broken, good]));
+    render(<BrowserSavedTrips units="metric" />);
+    expect(screen.getAllByRole("link", { name: /Frederick, MD → Toronto, ON/ })).toHaveLength(1);
+    render(<BrowserTripView id={uuid(2)} units="metric" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("This trip isn't saved in this browser.");
   });
 
   it("returns null when the browser won't store it", () => {
