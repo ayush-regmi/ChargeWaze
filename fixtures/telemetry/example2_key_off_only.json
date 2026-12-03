@@ -1,5 +1,5 @@
 {
-  "description": "Example 2: key-off-only feed, two bounded legs (low).",
+  "description": "Example 2: key-off-only feed, two bounded legs (medium since P7-F10).",
   "source": "docs/phase5_plan.md §5 (synthetic)",
   "inputs": {
     "vehicle_is_simulated": false,
@@ -59,10 +59,9 @@
         "soc_end_recorded_at": "2026-11-10T08:41:00Z",
         "energy_kwh": 3.55,
         "energy_kwh_uncertainty": 0.71,
-        "quality_flag": "low",
+        "quality_flag": "medium",
         "quality_reasons": [
           "soc_delta_small",
-          "soc_reading_stale",
           "start_time_bounded"
         ],
         "closed": true
@@ -80,10 +79,9 @@
         "soc_end_recorded_at": "2026-11-10T17:55:00Z",
         "energy_kwh": 3.55,
         "energy_kwh_uncertainty": 0.71,
-        "quality_flag": "low",
+        "quality_flag": "medium",
         "quality_reasons": [
           "soc_delta_small",
-          "soc_reading_stale",
           "start_time_bounded"
         ],
         "closed": false

@@ -6,7 +6,7 @@ Checks that automated tests can't cover: they need the real Toyota bZ, real Mapb
 - **Where results go:** a check's result row here, plus wherever its "Record in" says (PR, roadmap, phase plan). Screenshots go in the named PR or close-out PR, not in the repo.
 - **Status values:** `open`, `blocked (<what>)`, `pass`, `fail (<issue/PR>)`.
 
-Last updated 2026-12-02 (M-18: the public demo account is live on `chargewaze.vercel.app`; M-14 checked except the car and alerts).
+Last updated 2026-12-03 (M-19: rebuild the bZ legs after P7-F10. M-18: the public demo account is live on `chargewaze.vercel.app`; M-14 checked except the car and alerts).
 
 ---
 
@@ -32,6 +32,7 @@ Last updated 2026-12-02 (M-18: the public demo account is live on `chargewaze.ve
 | M-16 | Retention workflow runs daily against production (P6-F5) | M-14, retention secrets in GitHub `production` | Retention promises in the privacy notice | open |
 | M-17 | Per-vehicle baseline on the real bZ changes the plan (P4-F8) | Real keys, connected vehicle | Nothing (confidence) | open |
 | M-18 | Public demo account seeded and reachable on production (P6-F2, ADR 0012) | M-14, production Supabase, Render, Vercel | P6-F6 demo script | pass (own-account check left) |
+| M-19 | After P7-F10 deploys: full recompute of the bZ's legs; bounded legs after a park become `medium` with energy (ADR 0015) | M-14, owner signed in on production | Analytics showing the owner's real drives | open |
 
 
 ---
@@ -446,3 +447,22 @@ Follow [`deployment.md`](deployment.md) §13.2 steps 1–4: create the demo user
 | Date | Seeded | "Explore the demo" works | Writes blocked except planning | Notes |
 |---|---|---|---|---|
 | 2026-12-01/02 | Yes: 3,239 telemetry rows, 63 observed legs, Frederick → Toronto plan (1 matched); auth guard installed. Took about 8 minutes over the network. | Yes. Dashboard shows the simulated bZ (62 %, stale-data warning) and the "Public demo" banner; Frederick → Toronto shows planned vs actual for all four legs; Analytics shows 1,741 mi over 54 trips with simulated data included by default. | Yes. Frederick → Philadelphia planned live (one stop, PA Turnpike – Lawn, arrive 16 %, after the starting-SoC prompt). **Save trip** was refused, and Saved trips still lists only the seeded trip. | The refusal shows the generic "Couldn't save this trip. Try again." (fix in progress on `fix/web-demo-read-only-message`). Still to do by the owner: sign in with your own account and confirm no banner and writable pages. |
+
+### M-19 · Rebuild the bZ's legs after P7-F10 (ADR 0015)
+
+Legs keep their old quality until they are rebuilt. After the P7-F10 PR is deployed to Render:
+
+1. Sign in on production as the owner. In the browser dev tools, copy the access token (or use the app's own session), then call the recompute once:
+
+```bash
+curl -X POST "$API_BASE/api/v1/observed-trips/recompute" \
+  -H "Authorization: Bearer $OWNER_TOKEN" -H "Content-Type: application/json" \
+  -d '{"vehicle_id": "<bZ vehicle id>", "full": true}'
+```
+
+2. Re-run the M-11 legs query. Expected: the long drives that start after a park have `soc_start_percent`/`soc_end_percent` and `energy_kwh` set and are `medium` (`start_time_bounded`) or `high`. Short drives with ΔSoC < 4 stay `low` (`soc_delta_small`). Legs whose odometer gap holds both driving and a charge stay `low` with `soc_increased`. Confirmed and rejected legs are unchanged.
+3. Open `/analytics` (last 30 days): totals and charts now show the `medium`/`high` drives.
+
+| Date | Legs before (high / medium / low) | Legs after | Analytics shows drives | Notes |
+|---|---|---|---|---|
+| | | | | |
