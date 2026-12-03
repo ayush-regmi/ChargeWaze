@@ -80,8 +80,7 @@ Click **Analytics**.
 
 Back on the saved trip, click **Delete** and confirm.
 
-- **What happens:** the trip stays. The API answers `403` with "The public demo is read-only. You can still plan trips." (`details.reason = DEMO_READ_ONLY`), because every visitor shares one account.
-- **Known gap:** the web app doesn't show that message yet. Delete shows its generic "Couldn't delete the trip. Please try again.", and Dashboard **Refresh** shows "Couldn't reach your car's data provider. Please try again later." The fix is a follow-up to P6-F2: map `DEMO_READ_ONLY` to the API's message in the web write actions. Until then, say out loud that the demo is read-only.
+- **What happens:** the trip stays, and the dialog shows "The public demo is read-only. You can still plan trips." The API refuses the write with `403` (`details.reason = DEMO_READ_ONLY`) because every visitor shares one account, and the web app shows the API's message. Other writes (preferences, favorites, reviewing drives, connecting a car) say the same.
 
 ## Talking points
 
@@ -96,4 +95,3 @@ Back on the saved trip, click **Delete** and confirm.
 | Item | Closes with |
 |---|---|
 | Real-car data, which only production shows | M-01, M-02, M-11 in [`manual-test-log.md`](manual-test-log.md) |
-| "The public demo is read-only" message in the web app (Delete, Refresh and other writes show generic errors today) | Follow-up to P6-F2 (web write actions) |

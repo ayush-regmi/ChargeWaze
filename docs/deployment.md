@@ -342,7 +342,7 @@ Setup, all by hand:
    - Analytics shows about four weeks.
    - Planning a new trip works.
    - **Save trip** says "Saved in this browser", and the trip appears under Saved trips → Saved in this browser.
-   - Any other action (for example deleting a trip) is refused (the API answers `403 DEMO_READ_ONLY`; the web app shows a generic error for now).
+   - Any other action (for example deleting a trip) is refused: the API answers `403 DEMO_READ_ONLY` and the page shows "The public demo is read-only. You can still plan trips."
    - Sign out and sign in with your own account: no banner, your real car, everything writable.
 
 To turn the demo off, unset `DEMO_USER_ID` on Render (the demo account then gets `403 LIVE_ACCESS_RESTRICTED`) and the two `NEXT_PUBLIC_DEMO_*` variables on Vercel.

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { demoReadOnlyMessage } from "@/lib/demo-read-only";
 import { requireSessionApi } from "@/lib/session-api";
 
 import type { ReviewStatus } from "./observation-format";
@@ -20,17 +21,21 @@ async function review(id: string, action: keyof typeof PATHS): Promise<ReviewRes
   const api = await requireSessionApi("/trips/saved?view=observed");
   let status = 0;
   let leg: { review_status: ReviewStatus; planned_trip_id: string | null } | undefined;
+  let errorBody: unknown;
   try {
     const res = await api.POST(PATHS[action], { params: { path: { trip_id: id } } });
     status = res.response.status;
     leg = res.data;
+    errorBody = res.error;
   } catch {
     status = 0;
   }
   if (status === 404) return { error: "This drive no longer exists. Refresh the list." };
   if (status !== 200 || !leg) {
     return {
-      error: `Couldn't ${action} this drive. Please try again.`,
+      error:
+        demoReadOnlyMessage(status, errorBody) ??
+        `Couldn't ${action} this drive. Please try again.`,
     };
   }
   revalidatePath("/trips/saved");

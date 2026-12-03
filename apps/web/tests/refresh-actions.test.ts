@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { refreshVehicle } from "@/components/dashboard/refresh-actions";
 
+import { demoReadOnlyResponse } from "./demo-read-only-fixture";
+
 const post = vi.fn();
 vi.mock("@/lib/session-api", () => ({
   requireSessionApi: async () => ({ POST: post }),
@@ -77,6 +79,7 @@ describe("refreshVehicle", () => {
     [failure(404, "NOT_FOUND"), "This vehicle couldn't be found."],
     [failure(502, "SMARTCAR_ERROR"), "Couldn't reach your car's data provider. Please try again later."],
     [failure(504, "SMARTCAR_UNREACHABLE"), "Couldn't reach your car's data provider. Please try again later."],
+    [demoReadOnlyResponse(), "The public demo is read-only. You can still plan trips."],
   ])("explains %# without revalidating", async (response, message) => {
     post.mockResolvedValue(response);
     expect(await refreshVehicle(ID)).toEqual({ ok: false, error: message });

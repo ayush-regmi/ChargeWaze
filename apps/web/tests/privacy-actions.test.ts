@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deleteAccount, recordPrivacyConsent } from "@/components/profile/privacy-actions";
 
+import { demoReadOnlyResponse } from "./demo-read-only-fixture";
+
 const del = vi.fn();
 const post = vi.fn();
 vi.mock("@/lib/session-api", () => ({
@@ -55,6 +57,13 @@ describe("deleteAccount", () => {
     expect(signOut).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
   });
+
+  it("shows the API's message when the demo account is read-only", async () => {
+    del.mockResolvedValue(demoReadOnlyResponse());
+    expect(await deleteAccount("DELETE")).toEqual({ error: "The public demo is read-only. You can still plan trips." });
+    expect(signOut).not.toHaveBeenCalled();
+    expect(redirect).not.toHaveBeenCalled();
+  });
 });
 
 describe("recordPrivacyConsent", () => {
@@ -81,6 +90,12 @@ describe("recordPrivacyConsent", () => {
     expect(await recordPrivacyConsent("2026-11-19", false)).toEqual({
       error: "Couldn't save your answer. Please try again.",
     });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("shows the API's message when the demo account is read-only", async () => {
+    post.mockResolvedValue(demoReadOnlyResponse());
+    expect(await recordPrivacyConsent("2026-11-19", true)).toEqual({ error: "The public demo is read-only. You can still plan trips." });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

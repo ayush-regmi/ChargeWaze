@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { createApi } from "@/lib/api";
+import { demoReadOnlyMessage } from "@/lib/demo-read-only";
 import { requireSessionApi } from "@/lib/session-api";
 import type { VehicleSpecsUpdate } from "@/lib/vehicle-specs";
 import { createClient as createSupabaseClient } from "@/lib/supabase/server";
@@ -26,12 +27,13 @@ export async function startVehicleConnect(): Promise<never> {
   }
 
   const api = createApi({ accessToken: session.access_token });
-  const { data } = await api.POST("/api/v1/vehicles/connect", {
+  const { data, error, response } = await api.POST("/api/v1/vehicles/connect", {
     body: { redirect_after: "/garage" },
   });
 
   if (!data) {
-    redirect("/garage?connect=error");
+    const flag = demoReadOnlyMessage(response.status, error) ? "demo_read_only" : "error";
+    redirect(`/garage?connect=${flag}`);
   }
   redirect(data.authorization_url);
 }
@@ -48,22 +50,24 @@ export async function disconnectVehicle(vehicleId: string): Promise<DisconnectRe
     return { error: "That vehicle couldn't be found." };
   }
   const api = await requireSessionApi("/garage");
-  let ok = false;
-  let notFound = false;
+  let status = 0;
+  let errorBody: unknown;
   try {
-    const { response } = await api.DELETE("/api/v1/vehicles/{vehicle_id}", {
+    const { response, error } = await api.DELETE("/api/v1/vehicles/{vehicle_id}", {
       params: { path: { vehicle_id: vehicleId } },
     });
-    ok = response.ok;
-    notFound = response.status === 404;
+    status = response.status;
+    errorBody = error;
   } catch {
-    ok = false;
+    status = 0;
   }
-  if (!ok) {
+  if (status < 200 || status >= 300) {
     return {
-      error: notFound
-        ? "That vehicle couldn't be found."
-        : "Couldn't disconnect the vehicle. Please try again.",
+      error:
+        demoReadOnlyMessage(status, errorBody) ??
+        (status === 404
+          ? "That vehicle couldn't be found."
+          : "Couldn't disconnect the vehicle. Please try again."),
     };
   }
   revalidatePath("/garage");
@@ -82,20 +86,23 @@ export async function setPrimaryVehicle(vehicleId: string): Promise<ActionResult
   }
   const api = await requireSessionApi("/garage");
   let status = 0;
+  let errorBody: unknown;
   try {
-    const { response } = await api.PATCH("/api/v1/me/preferences", {
+    const { response, error } = await api.PATCH("/api/v1/me/preferences", {
       body: { primary_vehicle_id: vehicleId },
     });
     status = response.status;
+    errorBody = error;
   } catch {
     status = 0;
   }
   if (status !== 200) {
     return {
       error:
-        status === 404
+        demoReadOnlyMessage(status, errorBody) ??
+        (status === 404
           ? "That vehicle couldn't be found. It may have been disconnected."
-          : "Couldn't set the primary vehicle. Please try again.",
+          : "Couldn't set the primary vehicle. Please try again."),
     };
   }
   revalidatePath("/garage");
@@ -119,16 +126,20 @@ export async function updateVehicleSpecs(
   }
   const api = await requireSessionApi(`/garage/${vehicleId}`);
   let status = 0;
+  let errorBody: unknown;
   try {
-    const { response } = await api.PATCH("/api/v1/vehicles/{vehicle_id}/specs", {
+    const { response, error } = await api.PATCH("/api/v1/vehicles/{vehicle_id}/specs", {
       params: { path: { vehicle_id: vehicleId } },
       body,
     });
     status = response.status;
+    errorBody = error;
   } catch {
     status = 0;
   }
   if (status !== 200) {
+    const demo = demoReadOnlyMessage(status, errorBody);
+    if (demo) return { error: demo };
     const messages: Record<number, string> = {
       404: "That vehicle couldn't be found.",
       422: "Some values weren't accepted. Check them and try again.",

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deleteTrip } from "@/components/trips/actions";
 
+import { demoReadOnlyResponse } from "./demo-read-only-fixture";
 import { TRIP_ID } from "./trip-fixture";
 
 const del = vi.fn();
@@ -45,6 +46,13 @@ describe("deleteTrip", () => {
     expect(await deleteTrip(TRIP_ID)).toEqual({
       error: "Couldn't delete the trip. Please try again.",
     });
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("shows the API's message when the demo account is read-only", async () => {
+    del.mockResolvedValue(demoReadOnlyResponse());
+    expect(await deleteTrip(TRIP_ID)).toEqual({ error: "The public demo is read-only. You can still plan trips." });
+    expect(revalidatePath).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
   });
 });

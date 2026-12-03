@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createApi } from "@/lib/api";
+import { demoReadOnlyMessage } from "@/lib/demo-read-only";
 import { GARAGE_PATH, connectResultUrl } from "@/lib/connect";
 import { createClient as createSupabaseClient } from "@/lib/supabase/server";
 
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
   }
 
   const api = createApi({ accessToken: session.access_token });
-  const { data } = await api.POST("/api/v1/vehicles/connect/complete", {
+  const { data, error, response } = await api.POST("/api/v1/vehicles/connect/complete", {
     body: {
       state,
       user_id: params.get("user_id"),
@@ -43,7 +44,8 @@ export async function GET(request: NextRequest) {
   });
 
   if (!data) {
-    return NextResponse.redirect(connectResultUrl(GARAGE_PATH, "error", url.origin));
+    const flag = demoReadOnlyMessage(response.status, error) ? "demo_read_only" : "error";
+    return NextResponse.redirect(connectResultUrl(GARAGE_PATH, flag, url.origin));
   }
   return NextResponse.redirect(
     connectResultUrl(data.redirect_after, data.result, url.origin),

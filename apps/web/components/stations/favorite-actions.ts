@@ -1,5 +1,6 @@
 "use server";
 
+import { demoReadOnlyMessage } from "@/lib/demo-read-only";
 import { requireSessionApi } from "@/lib/session-api";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,19 +24,21 @@ export async function setStationFavorite(
   const api = await requireSessionApi(`/charging/${stationId}`);
   const params = { params: { path: { station_id: stationId } } };
   let status = 0;
-  let code: string | undefined;
+  let errorBody: unknown;
   try {
     const { response, error } = favorite
       ? await api.PUT("/api/v1/stations/{station_id}/favorite", params)
       : await api.DELETE("/api/v1/stations/{station_id}/favorite", params);
     status = response.status;
-    code = (error as { error?: { code?: string } } | undefined)?.error?.code;
+    errorBody = error;
   } catch {
     status = 0;
   }
   if (status === 204) return undefined;
   if (status === 404) return { error: "That station couldn't be found." };
-  if (code === "FAVORITES_LIMIT") {
+  const demo = demoReadOnlyMessage(status, errorBody);
+  if (demo) return { error: demo };
+  if ((errorBody as { error?: { code?: string } } | undefined)?.error?.code === "FAVORITES_LIMIT") {
     return { error: "You've reached the limit of 500 favorite stations. Remove one first." };
   }
   return {
