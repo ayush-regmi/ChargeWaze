@@ -42,9 +42,12 @@ export function TripList({
   units,
   nextHref,
   firstHref,
+  hrefBase = "/trips/",
 }: {
   items: readonly TripListItem[];
   units: UnitSystem;
+  /** Where a row links, before its ID (browser-saved demo trips use `/trips/local/`). */
+  hrefBase?: string;
   /** Link to the next page, or null on the last page. */
   nextHref: string | null;
   /** Link back to the first page, or null when already on it. */
@@ -76,7 +79,7 @@ export function TripList({
           {items.map((trip) => (
             <li key={trip.id}>
               <Link
-                href={`/trips/${trip.id}`}
+                href={`${hrefBase}${trip.id}`}
                 className="block space-y-1 p-4 hover:bg-accent"
               >
                 <div className="flex flex-wrap items-center gap-2">

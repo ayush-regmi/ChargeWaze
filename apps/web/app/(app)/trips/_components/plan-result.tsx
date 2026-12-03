@@ -8,10 +8,12 @@ import { OpenInMaps } from "@/components/trips/open-in-maps";
 import { formatMinutes, formatSoc, INFEASIBLE_TITLES } from "@/components/trips/plan-payload";
 import { Button } from "@/components/ui/button";
 import { formatDistanceText } from "@/lib/geo-format";
+import { saveBrowserTrip } from "@/lib/demo-saved-trips";
 import { navTripFromPlan } from "@/lib/navigation-links";
 import { networkLabel } from "@/lib/networks";
 import { stopSocLabel, type PlanResponse, type PlanStop } from "@/lib/plan-format";
 import type { UnitSystem } from "@/lib/units";
+import { useIsDemoAccount } from "@/lib/use-demo-account";
 
 import { saveTrip, type SaveTripResult } from "./plan-actions";
 import { PlanAssumptions } from "./plan-assumptions";
@@ -109,7 +111,55 @@ const SAVE_ERRORS: Record<Exclude<SaveTripResult, { ok: true }>["error"], string
   UNKNOWN: "Couldn't save this trip. Try again.",
 };
 
-function SaveTrip({ tripId }: { tripId: string }) {
+/**
+ * The shared demo account can't save to the database (ADR 0012), so its
+ * "Save trip" keeps the plan in this browser instead (`lib/demo-saved-trips`).
+ */
+function SaveTripInBrowser({ plan }: { plan: PlanResponse }) {
+  const [saved, setSaved] = useState<"saved" | "failed" | null>(null);
+  if (saved === "saved") {
+    return (
+      <p role="status" className="text-sm text-success">
+        Saved in this browser.{" "}
+        <Link
+          href={`/trips/local/${plan.trip_id}`}
+          className="font-medium underline-offset-2 hover:underline"
+        >
+          View trip
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => setSaved(saveBrowserTrip(plan) ? "saved" : "failed")}
+        >
+          Save trip
+        </Button>
+        {saved === "failed" ? (
+          <p role="alert" className="text-sm text-destructive">
+            This browser won&apos;t store the trip. Check that site data isn&apos;t blocked.
+          </p>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Demo trips are saved only in this browser, not on our servers.
+      </p>
+    </div>
+  );
+}
+
+function SaveTrip({ plan }: { plan: PlanResponse }) {
+  const demo = useIsDemoAccount();
+  if (demo) return <SaveTripInBrowser plan={plan} />;
+  return <SaveTripToAccount tripId={plan.trip_id} ready={demo === false} />;
+}
+
+function SaveTripToAccount({ tripId, ready }: { tripId: string; ready: boolean }) {
   const [state, setState] = useState<SaveTripResult | null>(null);
   const [pending, startTransition] = useTransition();
   if (state?.ok) {
@@ -127,7 +177,7 @@ function SaveTrip({ tripId }: { tripId: string }) {
       <Button
         type="button"
         size="sm"
-        disabled={pending}
+        disabled={pending || !ready}
         onClick={() => startTransition(async () => setState(await saveTrip(tripId)))}
       >
         {pending ? "Saving…" : "Save trip"}
@@ -186,7 +236,7 @@ export function PlanResult({ plan, units }: { plan: PlanResponse; units: UnitSys
       )}
       <StartingCharge plan={plan} />
       <PlanAssumptions plan={plan} units={units} />
-      <SaveTrip key={plan.trip_id} tripId={plan.trip_id} />
+      <SaveTrip key={plan.trip_id} plan={plan} />
     </div>
   );
 }
