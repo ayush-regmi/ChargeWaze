@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { confirmObservedTrip, rejectObservedTrip } from "@/components/trips/observation-actions";
 
+import { demoReadOnlyResponse } from "./demo-read-only-fixture";
 import { LEG_1, TRIP_ID } from "./observation-fixture";
 
 const post = vi.fn();
@@ -60,6 +61,13 @@ describe("observed-trip review actions", () => {
     expect(await rejectObservedTrip(LEG_1)).toEqual({
       error: "Couldn't reject this drive. Please try again.",
     });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("shows the API's message when the demo account is read-only", async () => {
+    post.mockResolvedValue(demoReadOnlyResponse());
+    expect(await confirmObservedTrip(LEG_1)).toEqual({ error: "The public demo is read-only. You can still plan trips." });
+    expect(await rejectObservedTrip(LEG_1)).toEqual({ error: "The public demo is read-only. You can still plan trips." });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

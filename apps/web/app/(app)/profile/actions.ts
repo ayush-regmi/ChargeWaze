@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import type { Preferences, PreferencesBody } from "@/components/profile/preferences";
+import { demoReadOnlyMessage } from "@/lib/demo-read-only";
 import { requireSessionApi } from "@/lib/session-api";
 
 export type UpdatePreferencesResult = { preferences: Preferences } | { error: string };
@@ -19,8 +20,9 @@ export async function updatePreferences(
   const api = await requireSessionApi("/profile");
   let status = 0;
   let preferences: Preferences | undefined;
+  let errorBody: unknown;
   try {
-    const { data, response } = await api.PATCH("/api/v1/me/preferences", {
+    const { data, error, response } = await api.PATCH("/api/v1/me/preferences", {
       body: {
         units: body.units,
         reserve_soc: body.reserve_soc,
@@ -31,15 +33,17 @@ export async function updatePreferences(
     });
     status = response.status;
     preferences = data;
+    errorBody = error;
   } catch {
     status = 0;
   }
   if (status !== 200 || !preferences) {
     return {
       error:
-        status === 422
+        demoReadOnlyMessage(status, errorBody) ??
+        (status === 422
           ? "Some values weren't accepted. Check them and try again."
-          : "Couldn't save your preferences. Please try again.",
+          : "Couldn't save your preferences. Please try again."),
     };
   }
   revalidatePath("/profile");

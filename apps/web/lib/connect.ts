@@ -7,6 +7,7 @@ export type ConnectFlag =
   | "already_connected"
   | "owned_elsewhere"
   | "denied"
+  | "demo_read_only"
   | "error";
 
 /**

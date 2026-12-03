@@ -130,7 +130,6 @@ Status: **code complete; public demo account live on production (M-18, 2026-12-0
 
 - **Second completion criterion (smoke tests in production): met.** Production is live at `https://chargewaze.vercel.app`; the deploy run and the smoke run were green on 2026-11-21 ([M-14](manual-test-log.md#m-14--production-setup-and-first-deploy-p6-f3-p6-f4)). M-14 still lists connecting the car and setting up alerts.
 - **First completion criterion (a recruiter runs the demo without a car): met.** **Explore the demo** on `https://chargewaze.vercel.app/sign-in` opens the seeded demo account; checked on production on 2026-12-02 ([M-18](manual-test-log.md#m-18--public-demo-account-on-production-p6-f2-adr-0012)).
-- **Known gap for the demo:** the web app shows generic errors for the demo's read-only `403` (`DEMO_READ_ONLY`), for example on Delete and Refresh. It's a P6-F2 follow-up in the web write actions.
 
 **Scope**
 

@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 
 import type { ConnectFlag } from "@/lib/connect";
+import { DEMO_READ_ONLY_MESSAGE } from "@/lib/demo-read-only";
 
 /**
  * Banner for the ``?connect=`` flag that ``/garage/connect/callback`` adds when
@@ -34,6 +35,11 @@ const BANNERS: Record<ConnectFlag, Banner> = {
     tone: "info",
     title: "Connection cancelled",
     body: "You didn't grant access in Smartcar, so no vehicle was added.",
+  },
+  demo_read_only: {
+    tone: "info",
+    title: "No cars can be connected to the demo",
+    body: DEMO_READ_ONLY_MESSAGE,
   },
   error: {
     tone: "error",

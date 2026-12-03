@@ -19,6 +19,7 @@ describe("ConnectBanner", () => {
     ["already_connected", /already connected/i, "status"],
     ["owned_elsewhere", /connected to another account/i, "alert"],
     ["denied", /connection cancelled/i, "status"],
+    ["demo_read_only", /the public demo is read-only/i, "status"],
     ["error", /couldn't connect your vehicle/i, "alert"],
   ])("renders the %s banner", (flag, text, role) => {
     search = `connect=${flag}`;

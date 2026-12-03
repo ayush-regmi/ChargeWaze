@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { demoReadOnlyMessage } from "@/lib/demo-read-only";
 import { requireSessionApi } from "@/lib/session-api";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -60,6 +61,8 @@ export async function refreshVehicle(vehicleId: string): Promise<RefreshResult> 
 }
 
 function errorMessage(status: number, body: ErrorBody | undefined): string {
+  const demo = demoReadOnlyMessage(status, body);
+  if (demo) return demo;
   const code = body?.error?.code;
   const wait = waitText(body?.error?.details?.retry_after_seconds);
   if (code === "RATE_LIMITED") {
