@@ -16,7 +16,8 @@ function errorText(e: GeoError): string {
 }
 
 /**
- * Browser geolocation on request (Phase 3 D12, ADR 0013). The browser only
+ * Browser geolocation on request (Phase 3 D12, ADR 0013). Green, because
+ * "my location" is live data (ADR 0014). The browser only
  * asks for permission when the user presses the button; once it's allowed,
  * pages also use it on load (`useAutoLocate`). The position is rounded
  * (`roundBrowserPoint`), passed to the caller and sent to our API in the
@@ -55,7 +56,13 @@ export function UseMyLocation({
 
   return (
     <div className="space-y-1">
-      <Button type="button" variant="outline" onClick={locate} disabled={busy}>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={locate}
+        disabled={busy}
+        className="border-success/40 text-success hover:bg-success/10 hover:text-success"
+      >
         <LocateFixed aria-hidden />
         {busy ? "Locating…" : label}
       </Button>

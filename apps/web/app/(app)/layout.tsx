@@ -10,7 +10,8 @@ import { TopBar } from "@/components/nav/top-bar";
 /**
  * Chrome shared by every signed-in app route: a full-height sidebar on medium
  * screens and up; a slim top bar and a bottom tab bar on narrow screens. The
- * auth guard lives in `proxy.ts`. The navs read the URL, so they sit in
+ * auth guard lives in `proxy.ts`. The content column carries the faint grid
+ * background (`bg-grid`, ADR 0014). The navs read the URL, so they sit in
  * Suspense: dynamic routes like `/garage/[id]` can't prerender them.
  */
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -26,7 +27,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <SidebarNav />
         </Suspense>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="bg-grid flex min-w-0 flex-1 flex-col">
         <TopBar />
         <Suspense fallback={null}>
           <DemoAccountBanner />

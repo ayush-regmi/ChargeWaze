@@ -3,20 +3,28 @@
 
 /*
  * Design tokens. Names follow shadcn/ui (components/ui/*) so its components
- * work unmodified. Dark mode follows the OS (prefers-color-scheme), so there
- * is deliberately no `.dark` class variant here.
- *
- * The palette is monochrome on purpose: surfaces, text, borders and the
- * primary action are black, white and grays. Color is reserved for meaning:
- *   - success / warning / destructive / info: status and feedback only;
- *   - chart-1 / chart-2: the two data series a chart compares;
- *   - the map's route and station markers (components/map/map-view.tsx).
+ * work unmodified. Palette roles are in ADR 0014:
+ *   - purple (`primary`) is the brand: primary buttons, links, logo, saved
+ *     items, the map route, Refresh;
+ *   - green (`success`) means live or good: my location, charging, up to
+ *     date, Accept;
+ *   - red (`destructive`) is for destructive actions and errors;
+ *   - `warning` and `info` are status only; `chart-1` / `chart-2` are the two
+ *     data series a chart compares;
+ *   - black, white and grays for surfaces, text and borders.
  * Use the tokens (`text-muted-foreground`, `bg-success/10`, …), never raw
  * palette classes such as `text-neutral-500` or `bg-emerald-600`.
+ *
+ * Theme: light by default. Dark is the `.dark` class on <html>, set by the
+ * root layout from the theme cookie (components/theme/theme.ts), never by
+ * the OS media query directly. Tokens switch with the class, so components
+ * need no `dark:` color overrides.
  */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   /* Native controls (date pickers, select menus, scrollbars) follow the theme. */
-  color-scheme: light dark;
+  color-scheme: light;
   --radius: 0.5rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -24,57 +32,72 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.145 0 0);
+  /* Fixed brand purple for the logo and site icon: the same in both themes. */
+  --brand: oklch(0.541 0.247 293);
+  --brand-foreground: oklch(1 0 0);
+  /* Brand purple (about violet-600); white text is 5.7:1. */
+  --primary: oklch(0.541 0.247 293);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.145 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.48 0 0);
-  --accent: oklch(0.955 0 0);
+  --accent: oklch(0.96 0 0);
   --accent-foreground: oklch(0.145 0 0);
   --border: oklch(0.92 0 0);
   --input: oklch(0.89 0 0);
-  --ring: oklch(0.145 0 0 / 35%);
+  --ring: oklch(0.541 0.247 293 / 35%);
   --sidebar: oklch(0.985 0 0);
 
   --destructive: oklch(0.55 0.21 27);
+  --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.52 0.13 152);
+  --success-foreground: oklch(0.985 0 0);
   --warning: oklch(0.6 0.14 65);
   --info: oklch(0.52 0.17 255);
 
   --chart-1: oklch(0.145 0 0);
   --chart-2: oklch(0.58 0.19 255);
+
+  /* Page background (`bg-grid`): faint grid lines and a soft brand glow. */
+  --grid-line: oklch(0.145 0 0 / 5%);
+  --glow: oklch(0.7 0.16 293 / 14%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.13 0 0);
-    --foreground: oklch(0.97 0 0);
-    --card: oklch(0.13 0 0);
-    --card-foreground: oklch(0.97 0 0);
-    --popover: oklch(0.17 0 0);
-    --popover-foreground: oklch(0.97 0 0);
-    --primary: oklch(0.97 0 0);
-    --primary-foreground: oklch(0.145 0 0);
-    --secondary: oklch(0.21 0 0);
-    --secondary-foreground: oklch(0.97 0 0);
-    --muted: oklch(0.18 0 0);
-    --muted-foreground: oklch(0.7 0 0);
-    --accent: oklch(0.22 0 0);
-    --accent-foreground: oklch(0.97 0 0);
-    --border: oklch(1 0 0 / 11%);
-    --input: oklch(1 0 0 / 16%);
-    --ring: oklch(0.97 0 0 / 40%);
-    --sidebar: oklch(0.15 0 0);
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.13 0 0);
+  --foreground: oklch(0.97 0 0);
+  --card: oklch(0.13 0 0);
+  --card-foreground: oklch(0.97 0 0);
+  --popover: oklch(0.17 0 0);
+  --popover-foreground: oklch(0.97 0 0);
+  /* Lighter purple (about violet-400) so links stay readable on dark; dark text on it. */
+  --primary: oklch(0.72 0.16 293);
+  --primary-foreground: oklch(0.145 0 0);
+  --secondary: oklch(0.21 0 0);
+  --secondary-foreground: oklch(0.97 0 0);
+  --muted: oklch(0.18 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.22 0 0);
+  --accent-foreground: oklch(0.97 0 0);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.72 0.16 293 / 45%);
+  --sidebar: oklch(0.15 0 0);
 
-    --destructive: oklch(0.7 0.18 24);
-    --success: oklch(0.74 0.14 155);
-    --warning: oklch(0.8 0.14 75);
-    --info: oklch(0.72 0.13 250);
+  --destructive: oklch(0.7 0.18 24);
+  --destructive-foreground: oklch(0.145 0 0);
+  --success: oklch(0.74 0.14 155);
+  --success-foreground: oklch(0.145 0 0);
+  --warning: oklch(0.8 0.14 75);
+  --info: oklch(0.72 0.13 250);
 
-    --chart-1: oklch(0.97 0 0);
-    --chart-2: oklch(0.7 0.15 250);
-  }
+  --chart-1: oklch(0.97 0 0);
+  --chart-2: oklch(0.7 0.15 250);
+
+  --grid-line: oklch(1 0 0 / 5%);
+  --glow: oklch(0.6 0.2 293 / 16%);
 }
 
 @theme inline {
@@ -86,6 +109,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -95,7 +120,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-info: var(--info);
   --color-chart-1: var(--chart-1);
@@ -110,15 +137,47 @@
   --radius-xl: calc(var(--radius) * 1.5);
 }
 
-/* Inline text link: monochrome, underlined, darker underline on hover. */
+/* Inline text link: brand purple, underlined, stronger underline on hover. */
 @utility link {
-  color: var(--foreground);
+  color: var(--primary);
   text-decoration-line: underline;
-  text-decoration-color: color-mix(in oklab, var(--foreground) 30%, transparent);
+  text-decoration-color: color-mix(in oklab, var(--primary) 35%, transparent);
   text-underline-offset: 3px;
   transition: text-decoration-color 150ms;
   &:hover {
-    text-decoration-color: var(--foreground);
+    text-decoration-color: var(--primary);
+  }
+}
+
+/*
+ * Page background: a faint grid that fades out down the page and a soft
+ * brand glow along the top (ADR 0014). Drawn on a pseudo-element behind the
+ * content, so the content itself is never masked. Put it on a page-level
+ * container; it adds `position: relative` and `isolation: isolate`.
+ */
+@utility bg-grid {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: min(100%, 36rem);
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(ellipse 60% 10rem at 50% 0, var(--glow), transparent 70%),
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      3rem 3rem,
+      3rem 3rem;
+    background-position:
+      0 0,
+      -1px -1px,
+      -1px -1px;
+    mask-image: linear-gradient(to bottom, black 30%, transparent);
   }
 }
 
@@ -141,6 +200,6 @@ body {
     letter-spacing: -0.015em;
   }
   ::selection {
-    background: color-mix(in oklab, var(--foreground) 15%, transparent);
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
   }
 }

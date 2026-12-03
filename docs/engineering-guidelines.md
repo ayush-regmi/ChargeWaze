@@ -70,12 +70,25 @@ If the docs contradict each other, flag it in your PR and propose a fix before w
 
 ## UI design
 
-The web app is monochrome and minimal: black, white and grays, hairline borders, no decorative shadows or gradients. Color carries meaning only.
+Light, minimal and branded: white surfaces on a faint grid, hairline borders, no decorative shadows. Each color has one job ([ADR 0014](adr/0014-brand-palette-and-light-default-theme.md)):
 
-- Use the design tokens in `apps/web/app/globals.css` (`bg-background`, `text-muted-foreground`, `border-border`, `bg-primary`, …), never raw palette classes such as `text-neutral-500` or `bg-emerald-600`. Tokens already switch for dark mode, so no `dark:` color overrides are needed.
-- Color is for status and data only: `success`, `warning`, `destructive` and `info` for feedback and badges; `chart-1` / `chart-2` for compared data series; the map's route and station markers. Buttons, navigation, tabs, links and selection stay black and white.
-- One primary (filled) button per view; other actions use `outline` or `ghost`. Build buttons with `Button` / `buttonVariants`, inputs and selects with `fieldClass`, page titles with `PageHeader`, and status pills with `Badge` (all in `components/ui/`). Inline links use the `link` utility.
+- **Purple is the brand** (`primary`): primary buttons, links, the logo, the user's saved things, the map route, Refresh, the active nav item.
+- **Green means live or good** (`success`): my location, charging, data up to date, Accept.
+- **Red is destructive** (`destructive`): Disconnect, Sign out, Delete, errors.
+- `warning` and `info` are status only; `chart-1` / `chart-2` are the two data series a chart compares.
+- Black, white and grays for everything else: surfaces, text, borders, secondary actions.
+
+Rules:
+
+- Use the design tokens in `apps/web/app/globals.css` (`bg-background`, `text-muted-foreground`, `border-border`, `bg-primary`, `text-success`, …), never raw palette classes such as `text-neutral-500` or `bg-emerald-600`, and never arbitrary colors (`bg-[#…]`). If you need a token that doesn't exist, add it to `globals.css` for both themes.
+- Theme: light by default. Dark mode is the `.dark` class on `<html>`, set from the `cw-theme` cookie (`components/theme/`). Tokens switch with the class, so no `dark:` color overrides. Don't use `prefers-color-scheme` directly. The picker is `ThemePicker`; pass it `initial={await getTheme()}`.
+- Buttons come from `Button` / `buttonVariants`: `default` (purple, one per view), `success` (green, for confirming something good), `destructive` (solid red), and `outline`, `secondary`, `ghost`, `link` for everything else.
+- Status pills come from `Badge`: `tone="brand"` for the user's own things (a saved trip), `success` / `warning` / `destructive` / `info` for status, `neutral` / `outline` otherwise.
+- Inputs and selects use `fieldClass`, page titles `PageHeader` (all in `components/ui/`). Inline links use the `link` utility (purple, underlined).
+- Page backgrounds use the `bg-grid` utility (faint grid + soft top glow). The app shell and the auth layout already have it; a new standalone layout (such as a landing page) adds it to its outermost container.
+- Maps: `LazyMapView` for the map itself, `MapPane` for the list-beside-a-sticky-map layout. Map colors live in `mapPalette` (`components/map/map-view.tsx`) and mirror the tokens.
 - Icons come from `lucide-react`, sized by the component (`size-4` by default), and are `aria-hidden` when a text label is present.
+- Text on a colored fill meets 4.5:1 contrast; use the matching `*-foreground` token.
 - Third-party brand marks keep their own colors where the brand requires it, such as the Google "G" on **Continue with Google** (`components/auth/google-icon.tsx`). lucide-react has no brand icons, so these are inline SVG.
 
 ## Commands

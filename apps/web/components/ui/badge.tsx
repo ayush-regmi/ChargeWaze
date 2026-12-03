@@ -4,8 +4,9 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Small status pill. `neutral` and `outline` are the defaults; the colored
- * tones are for status only (success, warning, destructive, info).
+ * Small status pill. `neutral` and `outline` are the defaults. `brand`
+ * (purple) marks the user's own things, such as a saved trip; the other
+ * colored tones are status (success = live/good, warning, destructive, info).
  */
 export const badgeVariants = cva(
   "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap",
@@ -14,6 +15,7 @@ export const badgeVariants = cva(
       tone: {
         neutral: "bg-muted text-foreground",
         outline: "border border-border text-muted-foreground",
+        brand: "bg-primary/10 text-primary",
         success: "bg-success/10 text-success",
         warning: "bg-warning/10 text-warning",
         destructive: "bg-destructive/10 text-destructive",

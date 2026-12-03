@@ -8,16 +8,21 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // Brand purple (ADR 0014). One per view.
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        // Green: confirm something live or good (Accept, Start charging).
+        success:
+          "bg-success text-success-foreground hover:bg-success/90 focus-visible:ring-success/30",
+        // Solid red: Disconnect, Sign out, Delete.
         destructive:
-          "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/30",
+          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/30",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
           "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-        link: "h-auto px-0 text-foreground underline decoration-foreground/30 underline-offset-[3px] hover:decoration-foreground has-[>svg]:px-0",
+        link: "h-auto px-0 text-primary underline decoration-primary/35 underline-offset-[3px] hover:decoration-primary has-[>svg]:px-0",
       },
       size: {
         default: "h-9 px-3.5 py-2 has-[>svg]:px-3",
