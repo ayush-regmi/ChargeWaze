@@ -38,7 +38,7 @@ Why parked time isn't staleness: energy is SoC at the leg's first reading minus 
 - §5 example 4 leg Y loses `soc_reading_stale` and stays `medium`.
 - Legs whose odometer gap contains both driving and a charge (five of the 28 production legs) stay sealed with `soc_increased` and no energy. The readings can't separate the two, so this is correct.
 - **Known limitation:** if `is_charging` is stamped a few seconds *after* the odometer reading of the same delivery, the charge still overlaps the next leg's first pair, and that leg is sealed. The production legs don't show this today. Fixing it would need the same tolerance on charging boundaries in the leg-cutting step.
-- `soc_match_tolerance_minutes` is an engine setting with a default. It is not yet a `trips_*` environment setting in `config.py` (follow-up).
+- The tolerance is configurable like the other trip settings: `TRIPS_SOC_MATCH_TOLERANCE_MINUTES` (`trips_soc_match_tolerance_minutes` in `config.py`, default 5, at most 30).
 - Existing legs keep their old flags until they are rebuilt: `POST /api/v1/observed-trips/recompute {"vehicle_id": …, "full": true}` while signed in as the owner. Confirmed and rejected legs stay frozen.
 
 ## Alternatives considered

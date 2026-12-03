@@ -16,6 +16,7 @@ import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings
 from app.core.errors import ApiError
 from app.modules.trips import observed_service
 from app.modules.trips.observed_models import ObservedTrip, PredictionResult
@@ -631,3 +632,13 @@ def test_hooks_running_behind_the_deliveries_still_build_the_whole_drive(
     windowed = _leg_rows(db, vehicle)
     assert run(db, vehicle, full=True).legs_updated == 0
     assert _leg_rows(db, vehicle) == windowed
+
+
+def test_soc_match_tolerance_reaches_the_engine() -> None:
+    # P7-F10: TRIPS_SOC_MATCH_TOLERANCE_MINUTES is passed to the inference engine.
+    default = Settings(_env_file=None, app_env="test")  # type: ignore[call-arg]
+    assert observed_service.inference_settings(default).soc_match_tolerance_minutes == 5.0
+    custom = Settings(  # type: ignore[call-arg]
+        _env_file=None, app_env="test", trips_soc_match_tolerance_minutes=2.5
+    )
+    assert observed_service.inference_settings(custom).soc_match_tolerance_minutes == 2.5

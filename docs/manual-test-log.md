@@ -450,18 +450,52 @@ Follow [`deployment.md`](deployment.md) §13.2 steps 1–4: create the demo user
 
 ### M-19 · Rebuild the bZ's legs after P7-F10 (ADR 0015)
 
-Legs keep their old quality until they are rebuilt. After the P7-F10 PR is deployed to Render:
+Existing legs keep their old quality until they are rebuilt. Do this once, after the P7-F10 PR is merged and deployed. Nothing else changes in production: no migration, and no new environment variable is needed (`TRIPS_SOC_MATCH_TOLERANCE_MINUTES` defaults to 5).
 
-1. Sign in on production as the owner. In the browser dev tools, copy the access token (or use the app's own session), then call the recompute once:
+1. **Record the "before" mix.** In the production Supabase SQL editor:
 
-```bash
-curl -X POST "$API_BASE/api/v1/observed-trips/recompute" \
-  -H "Authorization: Bearer $OWNER_TOKEN" -H "Content-Type: application/json" \
-  -d '{"vehicle_id": "<bZ vehicle id>", "full": true}'
+```sql
+select quality_flag, review_status, count(*) from observed_trips
+where not is_simulated group by 1, 2 order by 1, 2;
 ```
 
-2. Re-run the M-11 legs query. Expected: the long drives that start after a park have `soc_start_percent`/`soc_end_percent` and `energy_kwh` set and are `medium` (`start_time_bounded`) or `high`. Short drives with ΔSoC < 4 stay `low` (`soc_delta_small`). Legs whose odometer gap holds both driving and a charge stay `low` with `soc_increased`. Confirmed and rejected legs are unchanged.
-3. Open `/analytics` (last 30 days): totals and charts now show the `medium`/`high` drives.
+2. **Merge and wait for the deploy.** Merge the PR on GitHub. In **Actions**, the **CI** run on `main` ends by calling **Deploy (production)**; wait until it is green (migrations step is a no-op, Render reaches `live`, smoke checks pass). Check `https://chargewise-api.onrender.com/health` returns `{"status": "ok", "env": "production"}` (the first request can take about a minute on the free plan).
+3. **Copy your access token.** Sign in as yourself (not the demo account) on `https://chargewaze.vercel.app`, open DevTools → **Console** on that tab, and paste the snippet from Setup step 4 above. It copies the token. In a terminal:
+
+```bash
+export CW_AUTH="Bearer $(pbpaste)"
+```
+
+```bash
+export CW_API="https://chargewise-api.onrender.com"
+```
+
+4. **Find the bZ's vehicle id:**
+
+```bash
+curl -s -H "Authorization: $CW_AUTH" "$CW_API/api/v1/vehicles" | python3 -m json.tool
+```
+
+   Copy the `id` of the Toyota bZ (the SQL `select id from vehicles where not is_simulated;` gives the same).
+5. **Run the full recompute once** (replace the id):
+
+```bash
+curl -s -X POST "$CW_API/api/v1/observed-trips/recompute" -H "Authorization: $CW_AUTH" -H "Content-Type: application/json" -d '{"vehicle_id": "<bZ vehicle id>", "full": true}' | python3 -m json.tool
+```
+
+   Expected: `200` with `legs_updated` (and maybe `legs_created` / `legs_deleted`) above 0. `UNAUTHENTICATED` means the token expired: repeat step 3. It only rewrites your own derived legs; confirmed and rejected legs are frozen and stay as they are. Running it twice is harmless.
+6. **Check the legs.** Re-run the step 1 query, and look at the newest ones:
+
+```sql
+select start_time, end_time, distance_km, soc_start_percent, soc_end_percent,
+       energy_kwh, quality_flag, quality_reasons, review_status
+from observed_trips where not is_simulated order by end_time desc limit 30;
+```
+
+   Expected: longer drives (ΔSoC ≥ 4) now have both SoC values and `energy_kwh`, and are `medium` (`start_time_bounded`) or `high`, with `review_status = auto`. Short drives (ΔSoC < 4) stay `low` with `soc_delta_small`. Legs whose gap holds both driving and a charge stay `low` with `soc_increased`.
+7. **Check the app.** Open `/analytics` on the production site (last 30 days, your bZ selected): totals and charts now show the `medium`/`high` drives, and `low` ones are listed as "Not in totals".
+
+Afterwards, new drives are classified with the new rules automatically after each webhook; the recompute is a one-off.
 
 | Date | Legs before (high / medium / low) | Legs after | Analytics shows drives | Notes |
 |---|---|---|---|---|

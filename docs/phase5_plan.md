@@ -60,7 +60,7 @@ These facts drive most of the decisions below:
 | **D14** | In-progress legs | The newest leg can still grow. A leg is `in_progress` while nothing has closed it yet (no split condition seen after it) **and** `now − end_time < stop_split_minutes`. It's stored with `closed = false` and upserted on its start odometer by later runs. In-progress legs are listed (labelled "in progress") but are never matched, backtested or aggregated. |
 
 **D8 amended in P7-F10 (2026-12-03, [ADR 0015](adr/0015-trip-inference-for-sparse-skewed-telemetry.md)).** The real bZ reports about every 10 min while driving and nothing while parked, and stamps each signal on its own, so a delivery's SoC can be minutes off its odometer. With the rules above, all 28 production legs were `low`. Changes:
-- **Own SoC.** Each odometer reading may claim the nearest SoC reading within `soc_match_tolerance_minutes` (new engine setting, default 5) whose nearest odometer reading is this one, and with no charging session starting or ending between them. A leg's start and end use that reading first. Otherwise the §4.1 step 7 rule and the F2 neighbour/charge bounds apply as before. Two legs that share a boundary reading now share its SoC (their windows touch, as before).
+- **Own SoC.** Each odometer reading may claim the nearest SoC reading within `soc_match_tolerance_minutes` (new engine setting, default 5) whose nearest odometer reading is this one, and with no charging session starting or ending between them. A leg's start and end use that reading first. It is configurable as `TRIPS_SOC_MATCH_TOLERANCE_MINUTES`. Otherwise the §4.1 step 7 rule and the F2 neighbour/charge bounds apply as before. Two legs that share a boundary reading now share its SoC (their windows touch, as before).
 - **Ages.** Start age = `start_time − soc_start_recorded_at` (no longer `start_time_latest`), or `soc_start_recorded_at − start_time` if the reading is just after. End age = `|soc_end_recorded_at − end_time|`. Time inside a run of stationary, not-charging odometer readings next to the leg doesn't count. The 15/360 min thresholds are unchanged.
 - **`start_time_bounded` still blocks `high`**, so a bounded leg with good SoC is `medium` (`auto`).
 - D1 is unchanged. §5 examples 2 and 4 are updated to match (example 2's legs become `medium`).
@@ -174,6 +174,7 @@ Constraints and indexes: `CHECK ((kind = 'plan') = (planned_trip_id IS NOT NULL)
 | `trips_medium_max_soc_age_minutes` | 360 | D8 |
 | `trips_soc_resolution_points` | 1 | D8 |
 | `trips_soc_increase_tolerance_points` | 1 | A rise of more than this inside a leg → `soc_increased`. |
+| `trips_soc_match_tolerance_minutes` | 5 | Added in P7-F10 (D8 note, ADR 0015): how far a SoC reading may be from the odometer reading it came with. |
 
 **Fixtures:** `fixtures/telemetry/*.json`, one file per §5 example, each a list of `{recorded_at, signal, value, is_simulated}` plus the expected legs.
 
