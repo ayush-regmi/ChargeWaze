@@ -60,11 +60,14 @@ test("the map stays in view at full height while the list scrolls", async ({ pag
   await expect(map).toBeVisible();
   await expect(page.getByTestId("map-pane").getByRole("region", { name: "Stations" })).toBeVisible();
 
-  // Make the page long enough to scroll, as a long station list does.
-  await page.evaluate(() => {
-    const spacer = document.createElement("div");
-    spacer.style.height = "2000px";
-    document.querySelector('[aria-label="Stations"]')!.append(spacer);
+  // Make the page long enough to scroll, as a long station list does. Use a
+  // stylesheet, not an element added to the list. The server-rendered page is
+  // visible before React hydrates it, and an extra element in React's tree at
+  // that point is a hydration mismatch: React re-renders the tree without it,
+  // the page shrinks back and the scroll clamps (the CI flake). React leaves
+  // <style> tags in <head> alone, so this holds whenever hydration lands.
+  await page.addStyleTag({
+    content: '[data-testid="map-pane"] [aria-label="Stations"] { min-height: 2000px; }',
   });
   await page.mouse.wheel(0, 1500);
   await expect
