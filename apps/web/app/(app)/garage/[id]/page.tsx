@@ -93,6 +93,7 @@ async function VehicleDetails({ params }: { params: Promise<{ id: string }> }) {
         className="grid gap-6 rounded-xl border border-border bg-card p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"
       >
         <VehicleIllustration
+          sizes="(min-width: 768px) 384px, 100vw"
           className={cn(
             "mx-auto max-w-sm md:self-center",
             data.connection_status !== "connected" && "opacity-50",

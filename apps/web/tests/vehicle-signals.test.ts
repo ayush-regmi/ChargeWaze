@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   chargingDetailLabel,
   isLowBattery,
+  currentChargingDetail,
   latestReadings,
-  signalProvided,
+  listsSignal,
 } from "@/components/dashboard/vehicle-signals";
 
 describe("chargingDetailLabel", () => {
@@ -22,15 +23,37 @@ describe("chargingDetailLabel", () => {
   });
 });
 
-describe("signalProvided", () => {
-  it("is unknown for an empty list or one with no ChargeWaze codes", () => {
-    expect(signalProvided([], "charging_power")).toBe("unknown");
-    expect(signalProvided(["charge-ischarging"], "charging_power")).toBe("unknown");
+describe("listsSignal", () => {
+  it("only says yes; absence from the list proves nothing", () => {
+    expect(listsSignal(["soc", "charging_power"], "charging_power")).toBe(true);
+    expect(listsSignal(["soc"], "charging_power")).toBe(false);
+    expect(listsSignal([], "soc")).toBe(false);
+  });
+});
+
+describe("currentChargingDetail", () => {
+  const base = {
+    detail: "FULLY_CHARGED",
+    detailAt: "2026-11-06T18:50:00Z",
+    isCharging: false,
+    statusAt: "2026-11-06T18:52:00Z",
+  };
+
+  it("keeps a detail read within a few minutes of the status", () => {
+    expect(currentChargingDetail(base)).toBe("Fully charged");
+    // Newer than the status is fine too.
+    expect(currentChargingDetail({ ...base, detailAt: "2026-11-06T18:55:00Z" })).toBe(
+      "Fully charged",
+    );
   });
 
-  it("says yes or no once the car lists its signals", () => {
-    expect(signalProvided(["soc", "charging_power"], "charging_power")).toBe("yes");
-    expect(signalProvided(["soc", "range"], "charging_power")).toBe("no");
+  it("drops a detail more than five minutes older than the status", () => {
+    expect(currentChargingDetail({ ...base, detailAt: "2026-11-06T18:46:59Z" })).toBeNull();
+  });
+
+  it("drops a detail that repeats the status or has no timestamp", () => {
+    expect(currentChargingDetail({ ...base, detail: "NOT_CHARGING" })).toBeNull();
+    expect(currentChargingDetail({ ...base, detailAt: undefined })).toBeNull();
   });
 });
 
@@ -55,6 +78,7 @@ describe("latestReadings", () => {
           cable_connected: false,
           charging_status_detail: null,
         },
+        signal_recorded_at: {},
       },
       ["soc", "range", "charging_status", "cable_connected"],
       "imperial",
@@ -79,14 +103,19 @@ describe("latestReadings detail", () => {
     charging_status_detail: "FULLY_CHARGED",
   };
 
+  const signal_recorded_at = {
+    is_charging: "2026-11-06T18:52:00Z",
+    charging_status_detail: "2026-11-06T18:51:00Z",
+  };
+
   it("shows the charging detail when it says more than the status", () => {
-    const readings = latestReadings({ signals }, [], "metric");
+    const readings = latestReadings({ signals, signal_recorded_at }, [], "metric");
     expect(readings.map((r) => r.value)).toEqual(["Not charging", "Plugged in", "Fully charged"]);
   });
 
   it("drops the detail when it repeats the status", () => {
     const readings = latestReadings(
-      { signals: { ...signals, charging_status_detail: "NOT_CHARGING" } },
+      { signals: { ...signals, charging_status_detail: "NOT_CHARGING" }, signal_recorded_at },
       [],
       "metric",
     );

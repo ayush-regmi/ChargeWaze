@@ -27,7 +27,7 @@ export function ReadingList({
   supported,
   units,
 }: {
-  state: Pick<VehicleState, "signals"> | null | undefined;
+  state: Pick<VehicleState, "signals" | "signal_recorded_at"> | null | undefined;
   supported: readonly string[];
   units: UnitSystem;
 }) {
@@ -90,7 +90,8 @@ export function VehicleCard({
     >
       <VehicleIllustration
         glow={false}
-        className={cn("max-w-40 shrink-0 sm:w-44 sm:max-w-52", !connected && "opacity-50")}
+        sizes="(min-width: 640px) 208px, 160px"
+        className={cn("max-w-40 shrink-0 sm:w-52 sm:max-w-52", !connected && "opacity-50")}
       />
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">

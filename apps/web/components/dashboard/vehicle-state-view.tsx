@@ -18,11 +18,10 @@ import { vehicleTitle, type VehicleState, type VehicleSummary } from "@/lib/vehi
 import { RefreshButton } from "./refresh-button";
 import { TimeAgo } from "./time-ago";
 import { VehicleIllustration } from "./vehicle-illustration";
-import { chargingDetailLabel, isLowBattery, signalProvided } from "./vehicle-signals";
+import { currentChargingDetail, isLowBattery } from "./vehicle-signals";
 
 type Props = {
-  vehicle: Pick<VehicleSummary, "id" | "make" | "model" | "year"> &
-    Partial<Pick<VehicleSummary, "supported_signals">>;
+  vehicle: Pick<VehicleSummary, "id" | "make" | "model" | "year">;
   state: VehicleState;
   units: UnitSystem;
   /** The shared public demo account (ADR 0012): simulated, read-only data. */
@@ -39,7 +38,6 @@ type Props = {
  */
 export function VehicleStateView({ vehicle, state, units, demo = false }: Props) {
   const { signals, signal_recorded_at: at } = state;
-  const supported = vehicle.supported_signals ?? [];
   const awaiting = !state.recorded_at;
   const charging = signals.is_charging ?? null;
 
@@ -110,7 +108,7 @@ export function VehicleStateView({ vehicle, state, units, demo = false }: Props)
                 demo={demo}
                 showTime={false}
               />
-              <VehicleIllustration className="mx-auto max-w-md" />
+              <VehicleIllustration className="mx-auto max-w-md" priority />
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-1">
               <BatteryStat
@@ -134,14 +132,13 @@ export function VehicleStateView({ vehicle, state, units, demo = false }: Props)
             <ChargingCard
               isCharging={charging}
               detail={signals.charging_status_detail ?? null}
+              detailRecordedAt={at.charging_status_detail}
               powerKw={signals.charging_power_kw ?? null}
-              powerProvided={signalProvided(supported, "charging_power")}
               recordedAt={at.is_charging}
               powerRecordedAt={at.charging_power_kw}
             />
             <CableCard
               connected={signals.cable_connected ?? null}
-              provided={signalProvided(supported, "cable_connected")}
               recordedAt={at.cable_connected}
             />
           </div>
@@ -305,27 +302,34 @@ function Dot({ live, on = live }: { live: boolean; on?: boolean }) {
 /**
  * Charging status and power are separate signals that update independently,
  * so the power reading carries its own timestamp: a power value cached from an
- * earlier session must not look as fresh as the current status. Cars that
- * don't offer charging power at all (the 2026 bZ) say so calmly.
+ * earlier session must not look as fresh as the current status. The same
+ * goes for the detail: it shows its own time, and is hidden when it's older
+ * than the status (currentChargingDetail). A missing power reading only says
+ * "not reported": `supported_signals` can't prove a car doesn't offer it.
  */
 function ChargingCard({
   isCharging,
   detail,
+  detailRecordedAt,
   powerKw,
-  powerProvided,
   recordedAt,
   powerRecordedAt,
 }: {
   isCharging: boolean | null;
   detail: string | null;
+  detailRecordedAt?: string;
   powerKw: number | null;
-  powerProvided: "yes" | "no" | "unknown";
   recordedAt?: string;
   powerRecordedAt?: string;
 }) {
   const power = formatPowerKw(powerKw);
   const status = isCharging === null ? null : isCharging ? "Charging" : "Not charging";
-  const detailLabel = chargingDetailLabel(detail);
+  const detailLabel = currentChargingDetail({
+    detail,
+    detailAt: detailRecordedAt,
+    isCharging,
+    statusAt: recordedAt,
+  });
   return (
     <Card
       title="Charging"
@@ -345,9 +349,15 @@ function ChargingCard({
           {status}
         </p>
       )}
-      {detailLabel && detailLabel !== status ? (
+      {detailLabel ? (
         <p data-testid="charging-detail" className="text-sm text-muted-foreground">
           {detailLabel}
+          {detailRecordedAt && detailRecordedAt !== recordedAt ? (
+            <span className="text-xs">
+              {" "}
+              · as of <LocalTime iso={detailRecordedAt} />
+            </span>
+          ) : null}
         </p>
       ) : null}
       {isCharging ? (
@@ -362,10 +372,8 @@ function ChargingCard({
                 </span>
               ) : null}
             </>
-          ) : powerProvided === "no" ? (
-            "Charging power: not provided by this car"
           ) : (
-            "Charging power unavailable"
+            "Charging power not reported"
           )}
         </p>
       ) : null}
@@ -376,11 +384,9 @@ function ChargingCard({
 /** Charging cable: green while plugged in. */
 function CableCard({
   connected,
-  provided,
   recordedAt,
 }: {
   connected: boolean | null;
-  provided: "yes" | "no" | "unknown";
   recordedAt?: string;
 }) {
   return (
@@ -390,9 +396,7 @@ function CableCard({
       recordedAt={connected === null ? undefined : recordedAt}
     >
       {connected === null ? (
-        <p className="pt-1 text-sm text-muted-foreground">
-          {provided === "no" ? "Not provided by this car" : "Not reported"}
-        </p>
+        <p className="pt-1 text-sm text-muted-foreground">Not reported</p>
       ) : (
         <p
           className={cn(
@@ -436,7 +440,7 @@ export function NoVehicle() {
       data-testid="no-vehicle"
       className="mx-auto flex max-w-xl flex-col items-center gap-3 rounded-lg border border-dashed border-border px-6 py-10 text-center"
     >
-      <VehicleIllustration className="max-w-60 opacity-60" glow={false} />
+      <VehicleIllustration className="max-w-60 opacity-70" glow={false} sizes="240px" />
       <h1 className="text-lg font-semibold tracking-tight">No vehicle connected</h1>
       <p className="max-w-sm text-sm text-muted-foreground">
         Connect your EV in the Garage to see its battery level, range and charging status here.

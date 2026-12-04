@@ -9,31 +9,14 @@ export function isLowBattery(percent: number | null | undefined): boolean {
 }
 
 /**
- * ChargeWaze signal codes (SIGNAL_MAP in
- * services/api/app/integrations/smartcar/schemas.py) that the vehicle state
- * API returns as values.
+ * Whether `supported_signals` (api §3.2) lists a signal. Only a "yes" means
+ * anything: the list is a best-effort capability read at connect time (often
+ * empty) unioned with every code the car has reported since, so it can be
+ * incomplete. A missing code is unknown, never "this car doesn't offer it"
+ * (Codex review on #96).
  */
-const KNOWN_SIGNAL_CODES = new Set([
-  "soc",
-  "range",
-  "odometer",
-  "charging_status",
-  "charging_status_detail",
-  "charging_power",
-  "charge_limit",
-  "cable_connected",
-]);
-
-export type Provided = "yes" | "no" | "unknown";
-
-/**
- * Whether the car offers a signal at all, from `supported_signals` (api §3.2).
- * An empty list (right after connecting) or one with no ChargeWaze codes in it
- * says nothing, so it's "unknown", never "no".
- */
-export function signalProvided(supported: readonly string[], code: string): Provided {
-  if (!supported.some((c) => KNOWN_SIGNAL_CODES.has(c))) return "unknown";
-  return supported.includes(code) ? "yes" : "no";
+export function listsSignal(supported: readonly string[], code: string): boolean {
+  return supported.includes(code);
 }
 
 const DETAIL_LABELS: Record<string, string> = {
@@ -59,6 +42,41 @@ export function chargingDetailLabel(detail: string | null | undefined): string |
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/**
+ * How much older than the charging status a detail reading may be and still
+ * describe the same moment. Toyota stamps each signal separately, seconds to
+ * minutes apart (P7-R1), so they rarely match exactly.
+ */
+export const DETAIL_MAX_LAG_MS = 5 * 60 * 1000;
+
+/**
+ * The charging detail's label, or null when it adds nothing: no reading, it
+ * repeats the status ("Charging" twice), or it's older than the status by
+ * more than DETAIL_MAX_LAG_MS, so it may describe an earlier session (an old
+ * "Fully charged" under a new "Charging"; Codex review on #96).
+ */
+export function currentChargingDetail({
+  detail,
+  detailAt,
+  isCharging,
+  statusAt,
+}: {
+  detail: string | null | undefined;
+  detailAt: string | null | undefined;
+  isCharging: boolean | null | undefined;
+  statusAt: string | null | undefined;
+}): string | null {
+  const label = chargingDetailLabel(detail);
+  if (!label || !detailAt) return null;
+  const status = isCharging == null ? null : isCharging ? "Charging" : "Not charging";
+  if (label === status) return null;
+  if (statusAt) {
+    const lag = Date.parse(statusAt) - Date.parse(detailAt);
+    if (Number.isNaN(lag) || lag > DETAIL_MAX_LAG_MS) return null;
+  }
+  return label;
+}
+
 export type Tone = "success" | "destructive" | "neutral";
 
 export type Reading = {
@@ -73,10 +91,10 @@ export type Reading = {
 /**
  * The latest value of each signal, for the Garage's "Latest readings" chips.
  * A signal shows when it has a value, or when the car lists it as supported
- * but hasn't reported it yet. Signals the car doesn't offer are left out.
+ * but hasn't reported it yet. Anything else is left out (absence is unknown).
  */
 export function latestReadings(
-  state: Pick<VehicleState, "signals"> | null | undefined,
+  state: Pick<VehicleState, "signals" | "signal_recorded_at"> | null | undefined,
   supported: readonly string[],
   units: UnitSystem,
 ): Reading[] {
@@ -86,7 +104,13 @@ export function latestReadings(
   const odometer = formatDistance(s?.odometer_km, units);
   const charging = s?.is_charging;
   const cable = s?.cable_connected;
-  const detail = chargingDetailLabel(s?.charging_status_detail);
+  const at = state?.signal_recorded_at ?? {};
+  const detail = currentChargingDetail({
+    detail: s?.charging_status_detail,
+    detailAt: at.charging_status_detail,
+    isCharging: charging,
+    statusAt: at.is_charging,
+  });
 
   const all: Reading[] = [
     {
@@ -126,13 +150,9 @@ export function latestReadings(
       tone: s?.charging_status_detail?.toUpperCase() === "CHARGING" ? "success" : "neutral",
     },
   ];
-  const status = all.find((r) => r.code === "charging_status")?.value;
   return all.filter((r) => {
-    // The detail only adds something when it says more than the status
-    // ("Fully charged"), not "Charging" twice.
-    if (r.code === "charging_status_detail" && r.value !== null && r.value === status) {
-      return false;
-    }
-    return r.value !== null || signalProvided(supported, r.code) === "yes";
+    // The detail shows only when currentChargingDetail says it adds something.
+    if (r.code === "charging_status_detail") return r.value !== null;
+    return r.value !== null || listsSignal(supported, r.code);
   });
 }
