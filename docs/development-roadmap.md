@@ -1,6 +1,6 @@
 # ChargeWaze — Development Roadmap
 
-Status: **MVP code complete (Phases 1–6); production live; real-car checks pending; public demo account live (M-18)** · Last updated: 2026-12-02
+Status: **MVP code complete (Phases 1–6); Phase 7 (brand, theme and page polish) merged and deployed; production live; real-car checks pending; public demo account live (M-18)** · Last updated: 2026-12-04
 
 Delivery plan for ChargeWaze. Estimates assume part-time development with Claude Code / Cursor and real testing. They are planning estimates, not deadlines.
 
@@ -145,6 +145,35 @@ Status: **code complete; public demo account live on production (M-18, 2026-12-0
 
 - A recruiter can visit the public URL, run the demo flow, and understand the architecture without needing to connect a real vehicle.
 - All smoke tests pass in production.
+
+### Phase 7 — Brand, theme and page polish (post-MVP)
+
+Status: **merged and deployed 2026-12-04; one item left (P7-D6, waits on M-02)**. Source: the 13 items on the ChargeWaze **Backlog** board in Notion. Plan, decisions and status board: [`phase7_plan.md`](phase7_plan.md).
+
+**Shipped**
+
+- Design foundation: brand palette (purple brand, green live/good, red destructive), light theme by default with an in-app light/dark/system picker, faint-grid background, new site icon, Mapbox Standard map that follows the theme ([ADR 0014](adr/0014-brand-palette-and-light-default-theme.md)) — [#92](https://github.com/ayush-regmi/ChargeWaze/pull/92).
+- Trip inference for sparse, per-signal-stamped Toyota telemetry, so Analytics shows real drives ([ADR 0015](adr/0015-trip-inference-for-sparse-skewed-telemetry.md)) — [#93](https://github.com/ayush-regmi/ChargeWaze/pull/93).
+- Trip planner: sticky map beside the list, green start, purple saved trips, readable warnings, Google/Apple Maps buttons — [#94](https://github.com/ayush-regmi/ChargeWaze/pull/94).
+- Charging: same map layout, default filters (DC fast, 150 kW+, 10 mi on top of the car's connectors) — [#95](https://github.com/ayush-regmi/ChargeWaze/pull/95), E2E flake fix [#103](https://github.com/ayush-regmi/ChargeWaze/pull/103).
+- Dashboard and Garage: car illustration, freshness badge, Refresh that stays in place, cable-connected and charging-detail readings, Garage chips with values — [#96](https://github.com/ayush-regmi/ChargeWaze/pull/96), specs note [#105](https://github.com/ayush-regmi/ChargeWaze/pull/105).
+- Sign-in / sign-up: two columns with a Charging screenshot, **Explore the demo** under the form — [#99](https://github.com/ayush-regmi/ChargeWaze/pull/99).
+- Profile: editable display name (`PATCH /api/v1/me`), theme picker, Sign out and Delete account in red — [#100](https://github.com/ayush-regmi/ChargeWaze/pull/100), `GET /me` race fix [#104](https://github.com/ayush-regmi/ChargeWaze/pull/104).
+- Landing page at `/` with Planner / Charging / Analytics screenshots — [#101](https://github.com/ayush-regmi/ChargeWaze/pull/101).
+- Demo data: ChargeWaze signal codes, cable/charging-detail readings, a second demo car (Tesla Model Y) — [#102](https://github.com/ayush-regmi/ChargeWaze/pull/102).
+- Close-out: this section, [`phase7_plan.md`](phase7_plan.md) in the repo, light-theme screenshots in [`images/`](images/) (P7-F9).
+
+**Left**
+
+- **P7-D6 freshness threshold**: one config value (`telemetry_stale_after_minutes`, with `high_max_soc_age_minutes`) plus a Render env change, once [M-02](manual-test-log.md#m-02--event-cadence-over-a-few-days-p2-r2) measures the bZ's real reporting cadence.
+- **P3-F9** (Phase 3 close-out) still waits on M-03 → M-06; it now runs on the Phase 7 UI.
+- Your review of the 13 Notion items (all "In progress", to-do lists checked against the merged code).
+
+**Completion criteria**
+
+- Every page renders light by default in the new palette, and the theme can be switched without a flash. Met ([#92](https://github.com/ayush-regmi/ChargeWaze/pull/92), [#100](https://github.com/ayush-regmi/ChargeWaze/pull/100)).
+- Analytics shows real drives for the connected car. Met after the [#93](https://github.com/ayush-regmi/ChargeWaze/pull/93) recompute (M-19, 2026-12-03).
+- Each Notion item's requests are checked against merged code. Done in P7-F9; you move items to Done.
 
 ## 2. Vertical slices
 

@@ -2,6 +2,8 @@
 
 Status: **Approved 2026-11-18** (P4/P5 decision tables stay recommendations until P4-F0 / P5-F0) · Baseline: `main` at `314ae9e` (Phase 3 F0–F4 merged) · Owner: project lead
 
+**Update 2026-12-04:** every feature in this plan is merged except P3-F9 (waits on your manual checks). Work since then (#77–#105) is summarized in §6; Phase 7 (brand, theme and page polish from the Notion backlog) has its own plan in [`phase7_plan.md`](phase7_plan.md).
+
 This plan covers everything left after Phase 3 F4: the rest of Phase 3, Phases 4–6, and the Phase 2 carry-over. It does two things:
 
 1. Splits the remaining work into **sub-sessions** (one feature = one branch = one PR = one Claude Code session), each with its dependencies and the files it owns.
@@ -18,10 +20,11 @@ Feature IDs are `P<phase>-F<n>`. Phase 3 keeps its existing numbers (F5–F9).
 | Phase | Done | Left |
 |---|---|---|
 | 2 | F0–F8 code | Manual real-car checks only (P2-R1, P2-R2). Not agent work. |
-| 3 | F0–F4 | F5 stations API, F6 charging page, F7 trip-planner map, F8 favorites, F9 close-out. Plus F4's real-key `curl` check. |
-| 4 | — | Design, trips schema, energy model, optimizer, `/routes/plan`, planner UI, trip history UI, preferences editor, close-out. |
-| 5 | — | Design, observed-trips schema, trip inference, ingestion, plan↔observation matching, analytics API, analytics UI, close-out. |
-| 6 | — | Sentry, deployment, demo mode, monitoring, account deletion and privacy, portfolio close-out. |
+| 3 | F0–F8 | F9 close-out (blocked on M-03…M-06). Plus F4's real-key `curl` check. |
+| 4 | All (P4-F0…F9) | Manual M-07, M-10 for "complete". |
+| 5 | All (P5-F0…F8) | Manual M-11 (needs M-02) for "complete". |
+| 6 | All (P6-F1…F6) | Nothing in code. Manual checks in [`manual-test-log.md`](manual-test-log.md). |
+| 7 | All (P7-F0…F8, F10) | P7-D6 freshness threshold (waits on M-02); close-out P7-F9 in review. See [`phase7_plan.md`](phase7_plan.md). |
 | ML | — | Post-MVP (roadmap §3). Not scheduled here; gets its own plan after Phase 5 has real trips. |
 
 ---
@@ -486,10 +489,18 @@ Phase 6 has no design session of its own; each feature's session proposes its pl
 | Fixes | merged 2026-11-20/21 | #62, #66, #70, #71, #72, #76 | Outside the plan: `owned_elsewhere` Connect result (#62); on-demand Smartcar refresh, ADR 0010 (#66); late backlog built whole (#70, P5-F3 follow-up); planner place-search hydration flake (#71); "try again in N minutes" for `RATE_LIMITED` (#72, P6-F4 follow-up); favorite-star `viewBox` and a message for failed OAuth sign-ins (#76, found in the M-14 check). |
 | P6-F2 | merged 2026-11-20 | `feature/phase6-demo-mode` / #73 | Live allowlist (`LIVE_ALLOWED_USER_IDS`), read-only public demo mode, `seed_demo.py`. Codex fix: the seed locks the shared demo account's credentials with an `auth.users` trigger. The demo deployment itself is your M-18. |
 | Rename | merged 2026-11-21 | `chore/rename-chargewaze` / #74 | ChargeWaze everywhere, repository `ayush-regmi/ChargeWaze` ([ADR 0011](adr/0011-rename-to-chargewaze.md)). The Render service keeps the name `chargewise-api`. |
-| P6-F6 | in progress | `feature/phase6-closeout` | Started 2026-11-21. Plans first and waits for approval. Its demo script marks what needs the demo URL (M-18) as pending. |
-| M-16 workflow | in progress | — | Started 2026-11-21, outside the plan: a scheduled GitHub Actions run of `scripts/retention.py` against production. Owns `.github/workflows/`, `docs/deployment.md` and M-16 in `docs/manual-test-log.md`. |
+| P6-F6 | merged 2026-11-21 | `feature/phase6-closeout` / #79 | README, architecture diagram, screenshots, demo script. MVP code complete. |
+| M-16 workflow | merged 2026-11-21 | `feature/phase6-retention-workflow` / #78 | Outside the plan: a scheduled GitHub Actions run of `scripts/retention.py` against production. |
+| Docs | merged 2026-11-21 | #75, #77 | Plan status after W9/W10 and the M-14 production check. |
+| Post-MVP fixes | merged 2026-11-21 → 2026-12-03 | #80, #82, #83–#91 | Privacy consent transition (#80); public demo as an account on production, ADR 0012 (#82) and M-18 passed (#83); Network filter lists every network (#84); Google mark on sign-in (#85); daily demo reseed (#86); browser location once allowed (#87); open a trip in Google/Apple Maps (#88); deploy as the last CI job (#89); demo saves trips in the browser (#90); demo read-only message (#91). |
+| Phase 7 | merged 2026-12-03 → 2026-12-04 | #92–#96, #99–#105 | Brand, theme and page polish from the Notion backlog: design foundation, ADR 0014 (#92); trip inference for sparse Toyota data, ADR 0015 (#93); planner (#94); charging (#95); Dashboard/Garage (#96); sign-in/up (#99); profile (#100); landing page (#101); demo data (#102); fixes #103–#105. Board in [`phase7_plan.md`](phase7_plan.md) §6. Close-out P7-F9 in review; P7-D6 waits on M-02. |
 | P2-R1, P2-R2, P3-R1 | manual (you) | — | Every open manual check is listed in [`manual-test-log.md`](manual-test-log.md). |
 
 ## 7. Next step
 
-W9 is merged (P5-F8 #68, P6-F2 #73) along with W8, six fixes outside the plan (#62, #66, #70–#72, #76) and the rename to ChargeWaze (#74, ADR 0011). In flight (W10): **P6-F6** and the M-16 retention workflow, which don't share files. Production is live at `https://chargewaze.vercel.app` (`chargetrip.vercel.app` redirects there) with the API at `https://chargewise-api.onrender.com`. Checked on 2026-11-21: deploy and smoke runs green, Google sign-in, Dashboard, Garage, Charging, Trip Planner and the start of Smartcar Connect work; the record is M-14 in [`manual-test-log.md`](manual-test-log.md). **P6-F6** (portfolio close-out) is the last feature and finishes the MVP. Its measured numbers and screenshots come from production, and its demo script from the public demo (M-18), so set up M-18 first or in parallel. Phase 4 becomes "complete" once you pass M-07 and M-10, and Phase 5 once you pass M-11. P3-F9 starts once you've passed M-03 (P3-R1) and can't close until M-04, M-05 and M-06 pass too.
+Everything in this plan is merged except **P3-F9**, and Phase 7 is merged and deployed (production `https://chargewaze.vercel.app`, API `https://chargewise-api.onrender.com`). What's left is yours:
+
+- **Manual checks** in [`manual-test-log.md`](manual-test-log.md). **M-02** (measured telemetry cadence) unblocks Phase 7's freshness threshold (P7-D6, a one-line config + Render env change) and M-11, which makes Phase 5 "complete". M-07 and M-10 make Phase 4 "complete".
+- **P3-F9** (last planned feature) starts after M-03 and closes after M-04, M-05 and M-06. Its screenshots now show the Phase 7 UI.
+- **Notion backlog:** the 13 Phase 7 items are "In progress" with their requests as to-do checkboxes; review each and move it to Done or add follow-ups.
+- Dependabot: #97, #98 open; #64 (ESLint 10) is being replaced by `chore/eslint-10`.
