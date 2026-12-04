@@ -23,8 +23,8 @@ export function DemoBanner({ enabled }: { enabled: boolean }) {
       <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden />
       <p>
         <span className="font-semibold">Public demo.</span> Everything here is
-        simulated: a 2026 Toyota bZ with made-up drives and charging. You can
-        plan new trips; everything else is read-only.
+        simulated: a 2026 Tesla Model Y and a Toyota bZ with made-up drives
+        and charging. You can plan new trips; everything else is read-only.
       </p>
     </div>
   );

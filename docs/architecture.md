@@ -275,7 +275,7 @@ As built (P6-F2):
   - **Save trip** on the demo account stays in the visitor's browser: the web app keeps the whole plan in localStorage (`apps/web/lib/demo-saved-trips.ts`, at most 20 per browser) and shows it under Saved trips and at `/trips/local/[id]`. The API still refuses the save, so nothing is written server-side, and the saves survive the daily demo reseed.
   - It is refused (503) if it ever owns a real vehicle itself.
   - The web app shows the demo banner and includes simulated analytics by default only while it is signed in.
-- **Seed data.** `scripts/seed_demo.py` fills the demo account with a simulated 2026 Toyota bZ:
+- **Seed data.** `scripts/seed_demo.py` fills the demo account with a simulated 2026 Tesla Model Y (the primary car) and a simulated 2026 Toyota bZ (the second car, with a week of telemetry only). The Model Y has:
   - About four weeks of telemetry.
   - A Frederick → Toronto plan, made by the real planner from recorded fixtures.
   - The legs, plan match and backtests, produced by the real Phase 5 pipeline.

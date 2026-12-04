@@ -1,7 +1,7 @@
 import { CAR_HEIGHT, CAR_WIDTH, screenSrc, screenSrcSet } from "./screens";
 
 const ALT =
-  "The dashboard's car card from the demo: a simulated Toyota bZ at 62 % battery with 137 mi of range.";
+  "The dashboard's car card from the demo: a simulated Tesla Model Y at 65 % battery with 179 mi of range.";
 
 /**
  * The Dashboard's car card (P7-F5) under the hero, as a screenshot from the
