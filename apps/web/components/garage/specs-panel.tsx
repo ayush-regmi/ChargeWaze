@@ -101,10 +101,20 @@ export function SpecsPanel({
           <p className="mt-1 text-sm">Not set</p>
         )}
       </div>
+      {/* Only a car with a catalog entry had its specs pre-filled from the
+          catalog at connect time; the response shows the entry through its
+          consumption estimate, which every entry has. Other cars (e.g. the
+          demo's Model Y, P7-F8) get a neutral line. */}
       {capacity != null || connectors.length > 0 || curve.length > 0 ? (
         <p data-testid="specs-source-note" className="text-xs text-muted-foreground">
-          Capacity, connectors and charging curve were pre-filled from the manufacturer catalog
-          when you connected this car. Use Edit specs to set your own values.
+          {specs?.catalog_baseline_kwh_per_km != null ? (
+            <>
+              Capacity, connectors and charging curve were pre-filled from the manufacturer
+              catalog when you connected this car. Use Edit specs to set your own values.
+            </>
+          ) : (
+            "These specs were set for this car. Use Edit specs to change them."
+          )}
         </p>
       ) : null}
       {capacity == null ? (
