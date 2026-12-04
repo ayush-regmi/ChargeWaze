@@ -112,7 +112,7 @@ function NoticeConsent({ notice }: { notice: ConsentStatus }) {
             {pending ? "Saving…" : "Withdraw"}
           </Button>
         ) : (
-          <Button variant="outline" size="sm" disabled={pending} onClick={() => answer(true)}>
+          <Button variant="success" size="sm" disabled={pending} onClick={() => answer(true)}>
             {pending ? "Saving…" : "Accept"}
           </Button>
         )}

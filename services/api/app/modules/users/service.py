@@ -81,6 +81,18 @@ def get_or_create_profile(
     return profile
 
 
+def update_display_name(db: Session, *, user_id: uuid.UUID, display_name: str) -> Profile:
+    """Set the caller's display name (api §3.1e). Caller commits.
+
+    ``display_name`` is already trimmed and length-checked by ``MeUpdate``.
+    """
+
+    profile = get_or_create_profile(db, user_id=user_id)
+    profile.display_name = display_name
+    db.flush()
+    return profile
+
+
 def update_preferences(
     db: Session,
     *,
@@ -147,5 +159,6 @@ __all__ = [
     "get_or_create_profile",
     "is_account_deleted",
     "lock_account",
+    "update_display_name",
     "update_preferences",
 ]

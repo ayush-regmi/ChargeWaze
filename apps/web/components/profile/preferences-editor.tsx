@@ -67,7 +67,7 @@ export function PreferencesEditor({ preferences }: { preferences: Preferences })
           Edit preferences
         </Button>
       </div>
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Units" value={UNIT_LABELS[current.units]} />
         <Field label="Reserve at destination" value={`${fractionToPercent(current.reserve_soc)}%`} />
         <Field
@@ -92,7 +92,7 @@ export function PreferencesEditor({ preferences }: { preferences: Preferences })
 
 function Field({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
-    <div className={wide ? "sm:col-span-2" : undefined}>
+    <div className={wide ? "sm:col-span-2 lg:col-span-4" : undefined}>
       <dt className="text-xs font-medium text-muted-foreground">
         {label}
       </dt>
@@ -189,31 +189,33 @@ function PreferencesForm({
         </div>
       </fieldset>
 
-      <NumberField
-        id={`${ids}-reserve`}
-        label="Reserve at destination (%)"
-        help="Lowest battery level you want to arrive with."
-        value={values.reservePercent}
-        error={errors.reservePercent}
-        onChange={(v) => update({ reservePercent: v })}
-      />
-      <NumberField
-        id={`${ids}-charge-to`}
-        label="Charge to (%)"
-        help="Battery level to charge up to at each stop."
-        value={values.chargeToPercent}
-        error={errors.chargeToPercent}
-        onChange={(v) => update({ chargeToPercent: v })}
-      />
-      <NumberField
-        id={`${ids}-detour`}
-        label="Max charging detour (minutes)"
-        help={`0 to ${MAX_DETOUR_MINUTES} minutes off the route to reach a charger.`}
-        value={values.maxDetourMinutes}
-        error={errors.maxDetourMinutes}
-        onChange={(v) => update({ maxDetourMinutes: v })}
-        inputMode="numeric"
-      />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <NumberField
+          id={`${ids}-reserve`}
+          label="Reserve at destination (%)"
+          help="Lowest battery level you want to arrive with."
+          value={values.reservePercent}
+          error={errors.reservePercent}
+          onChange={(v) => update({ reservePercent: v })}
+        />
+        <NumberField
+          id={`${ids}-charge-to`}
+          label="Charge to (%)"
+          help="Battery level to charge up to at each stop."
+          value={values.chargeToPercent}
+          error={errors.chargeToPercent}
+          onChange={(v) => update({ chargeToPercent: v })}
+        />
+        <NumberField
+          id={`${ids}-detour`}
+          label="Max charging detour (minutes)"
+          help={`0 to ${MAX_DETOUR_MINUTES} minutes off the route to reach a charger.`}
+          value={values.maxDetourMinutes}
+          error={errors.maxDetourMinutes}
+          onChange={(v) => update({ maxDetourMinutes: v })}
+          inputMode="numeric"
+        />
+      </div>
 
       <fieldset className="space-y-2">
         <legend className="text-sm">Preferred networks</legend>

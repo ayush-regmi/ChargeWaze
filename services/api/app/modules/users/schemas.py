@@ -11,6 +11,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 MAX_PREFERRED_NETWORKS = 20
 MAX_NETWORK_NAME_LENGTH = 100
 MAX_DETOUR_MINUTES = 240
+# profiles.display_name is varchar(128).
+MAX_DISPLAY_NAME_LENGTH = 128
 # user_preferences.reserve_soc / preferred_charge_to are numeric(4, 3).
 SOC_DECIMAL_PLACES = 3
 
@@ -92,6 +94,23 @@ class MeResponse(BaseModel):
     preferences: UserPreferencesOut
 
 
+class MeUpdate(BaseModel):
+    """Body for ``PATCH /api/v1/me`` (api §3.1e). Only the display name is editable.
+
+    The name is trimmed first, then must be 1-128 characters. ``null`` and
+    unknown keys are rejected.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    display_name: str = Field(min_length=1, max_length=MAX_DISPLAY_NAME_LENGTH)
+
+    @field_validator("display_name", mode="before")
+    @classmethod
+    def _trim(cls, value: object) -> object:
+        return value.strip() if isinstance(value, str) else value
+
+
 ConsentKind = Literal["privacy_notice"]
 
 
@@ -140,6 +159,7 @@ __all__ = [
     "ConsentKind",
     "ConsentStatus",
     "MeResponse",
+    "MeUpdate",
     "PrivacyResponse",
     "RetentionOut",
     "UserPreferencesOut",

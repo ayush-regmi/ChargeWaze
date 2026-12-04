@@ -68,6 +68,7 @@ Reserved codes (grow this list as the API grows):
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/v1/me` | Authenticated profile and preferences. |
+| `PATCH` | `/api/v1/me` | Change the display name. |
 | `PATCH` | `/api/v1/me/preferences` | Partially update preferences, including the primary vehicle. |
 | `DELETE` | `/api/v1/me` | Delete the account and all of its data; disconnect its cars. |
 | `GET` | `/api/v1/me/privacy` | Consent state and data-retention windows. |
@@ -171,6 +172,23 @@ After the commit it deletes the Supabase auth user (admin API, service-role key)
 - The response never says which external steps are still owed; logs carry counts only.
 
 **Errors:** `UNAUTHENTICATED`.
+
+### 3.1e `PATCH /api/v1/me`
+
+Changes the caller's display name (P7-D8). Only `display_name` is editable; email and sign-in stay with Supabase.
+
+**Request**
+```json
+{ "display_name": "Ayush" }
+```
+
+**Response 200** — the full profile, same shape as §3.1.
+
+- `display_name` is required. It is trimmed, then must be 1–128 characters. `null`, other types and unknown keys are rejected.
+- `GET /me` takes the sign-in provider's name (Google `full_name` / `name`) only when it creates the profile, so a name saved here is never overwritten.
+- Creates the profile first if this is the caller's first request, like §3.1.
+
+**Errors:** `UNAUTHENTICATED`; `VALIDATION_ERROR` for an empty, blank or too-long name, `null`, or unknown keys; `FORBIDDEN` with `details.reason = "DEMO_READ_ONLY"` for the public demo account (§1 "Access gate").
 
 ### 3.1c `GET /api/v1/me/privacy`
 
