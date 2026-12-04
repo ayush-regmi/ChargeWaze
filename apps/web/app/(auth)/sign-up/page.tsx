@@ -2,15 +2,18 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AuthForm } from "@/components/auth/auth-form";
+import { DemoSignIn } from "@/components/demo/demo-sign-in";
 import { env } from "@/lib/env";
 
 export default function SignUpPage() {
+  const demo = env.demoCredentials;
   return (
     <div className="space-y-8">
-      <div className="space-y-1">
+      <div className="space-y-1 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Create your ChargeWaze account</h1>
         <p className="text-sm text-muted-foreground">
-          You will receive a confirmation email if required by your project.
+          Plan trips, find chargers your car can use and see what each drive
+          really costs in battery.
         </p>
       </div>
       <Suspense>
@@ -20,12 +23,13 @@ export default function SignUpPage() {
           appleEnabled={env.appleAuthEnabled}
         />
       </Suspense>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
         <Link href="/sign-in" className="font-medium link">
           Sign in
         </Link>
       </p>
+      {demo && <DemoSignIn email={demo.email} password={demo.password} />}
     </div>
   );
 }

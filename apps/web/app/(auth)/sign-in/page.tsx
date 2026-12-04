@@ -9,13 +9,12 @@ export default function SignInPage() {
   const demo = env.demoCredentials;
   return (
     <div className="space-y-8">
-      <div className="space-y-1">
+      <div className="space-y-1 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Sign in to ChargeWaze</h1>
         <p className="text-sm text-muted-foreground">
           Use your email and password or a social provider.
         </p>
       </div>
-      {demo && <DemoSignIn email={demo.email} password={demo.password} />}
       <Suspense>
         <AuthForm
           mode="sign-in"
@@ -23,12 +22,13 @@ export default function SignInPage() {
           appleEnabled={env.appleAuthEnabled}
         />
       </Suspense>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-center text-sm text-muted-foreground">
         No account?{" "}
         <Link href="/sign-up" className="font-medium link">
           Create one
         </Link>
       </p>
+      {demo && <DemoSignIn email={demo.email} password={demo.password} />}
     </div>
   );
 }
