@@ -40,18 +40,22 @@ test.describe("landing page", () => {
   test("the tabs swap the app screenshot", async ({ page }) => {
     await page.goto("/");
     const shot = page.getByRole("tabpanel").getByRole("img");
-    await expect(shot).toHaveAttribute("src", "/landing/planner-light-1440.webp");
+    // Analytics is the first tab and selected by default.
+    await expect(page.getByRole("tab").first()).toHaveText("Analytics");
+    await expect(page.getByRole("tab", { name: "Analytics" })).toHaveAttribute("aria-selected", "true");
+    await expect(shot).toHaveAttribute("src", "/landing/analytics-light-1440.webp");
     // The screenshot file is served (proxy matcher skips images).
     await expect
       .poll(() => shot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
       .toBeGreaterThan(0);
 
+    await page.getByRole("tab", { name: "Trip planner" }).click();
+    await expect(page.getByRole("tab", { name: "Trip planner" })).toHaveAttribute("aria-selected", "true");
+    await expect(shot).toHaveAttribute("src", "/landing/planner-light-1440.webp");
+
     await page.getByRole("tab", { name: "Charging" }).click();
     await expect(page.getByRole("tab", { name: "Charging" })).toHaveAttribute("aria-selected", "true");
     await expect(shot).toHaveAttribute("src", "/landing/charging-light-1440.webp");
-
-    await page.getByRole("tab", { name: "Analytics" }).click();
-    await expect(shot).toHaveAttribute("src", "/landing/analytics-light-1440.webp");
   });
 
   test("Start for free opens sign-up", async ({ page }) => {

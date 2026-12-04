@@ -27,7 +27,18 @@ export type Screen = {
   tone: string;
 };
 
+/** In tab order; the first tab is selected by default. */
 export const SCREENS: readonly Screen[] = [
+  {
+    id: "analytics",
+    label: "Analytics",
+    title: "See what your drives really used",
+    description:
+      "Energy use by day, week or month, and planned against actual for every drive your car reports, with quality flags and a CSV export.",
+    alt: "The analytics page: energy use over time and a table of recent drives.",
+    icon: ChartColumn,
+    tone: "bg-info/10 text-info",
+  },
   {
     id: "planner",
     label: "Trip planner",
@@ -47,16 +58,6 @@ export const SCREENS: readonly Screen[] = [
     alt: "The charging page: fast chargers near a place, on a map beside the list.",
     icon: PlugZap,
     tone: "bg-success/10 text-success",
-  },
-  {
-    id: "analytics",
-    label: "Analytics",
-    title: "See what your drives really used",
-    description:
-      "Energy use by day, week or month, and planned against actual for every drive your car reports, with quality flags and a CSV export.",
-    alt: "The analytics page: energy use over time and a table of recent drives.",
-    icon: ChartColumn,
-    tone: "bg-info/10 text-info",
   },
 ];
 
