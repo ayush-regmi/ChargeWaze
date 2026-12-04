@@ -54,6 +54,8 @@ def _bz_state(recorded_at: datetime, received_at: datetime | None = None) -> dic
             "range": _entry(296, "km", recorded_at - timedelta(minutes=1)),
             "odometer": _entry(20082.5, "km", recorded_at - timedelta(minutes=2)),
             "charging_status": _entry(False, "bool", recorded_at),
+            "charging_status_detail": _entry("NOT_CHARGING", None, recorded_at),
+            "cable_connected": _entry(False, "bool", recorded_at - timedelta(minutes=3)),
         },
     }
 
@@ -85,12 +87,16 @@ def test_fresh_state_maps_signals_and_is_not_stale() -> None:
         "is_charging": False,
         # The bZ has no charge-wattage signal (F0): missing, not zero.
         "charging_power_kw": None,
+        "cable_connected": False,
+        "charging_status_detail": "NOT_CHARGING",
     }
     assert body["signal_recorded_at"] == {
         "soc_percent": _iso(recorded),
         "range_km": _iso(recorded - timedelta(minutes=1)),
         "odometer_km": _iso(recorded - timedelta(minutes=2)),
         "is_charging": _iso(recorded),
+        "cable_connected": _iso(recorded - timedelta(minutes=3)),
+        "charging_status_detail": _iso(recorded),
     }
 
 
@@ -119,6 +125,8 @@ def test_no_telemetry_is_empty_and_stale(latest_state: Any) -> None:
             "odometer_km": None,
             "is_charging": None,
             "charging_power_kw": None,
+            "cable_connected": None,
+            "charging_status_detail": None,
         },
         "signal_recorded_at": {},
     }
@@ -164,6 +172,10 @@ def test_charging_power_watts_converted_to_kw() -> None:
         ("soc", {"value": 72, "unit": "fraction"}, "soc_percent"),
         ("soc", {"value": True, "unit": "percent"}, "soc_percent"),
         ("charging_status", {"value": 1, "unit": "bool"}, "is_charging"),
+        ("cable_connected", {"value": "true", "unit": "bool"}, "cable_connected"),
+        ("cable_connected", {"value": 1, "unit": "bool"}, "cable_connected"),
+        ("charging_status_detail", {"value": 3, "unit": None}, "charging_status_detail"),
+        ("charging_status_detail", {"value": "  ", "unit": None}, "charging_status_detail"),
     ],
 )
 def test_unrecognised_units_or_values_are_null_not_guessed(
@@ -173,6 +185,23 @@ def test_unrecognised_units_or_values_are_null_not_guessed(
     body = _build({"recorded_at": _iso(ts), "signals": {code: {**entry, "recorded_at": _iso(ts)}}})
     assert body["signals"][field] is None
     assert field not in body["signal_recorded_at"]
+
+
+def test_cable_and_charging_detail_while_charging() -> None:
+    ts = NOW - timedelta(minutes=1)
+    body = _build(
+        {
+            "recorded_at": _iso(ts),
+            "signals": {
+                "charging_status": _entry(True, "bool", ts),
+                "cable_connected": _entry(True, "bool", ts - timedelta(minutes=4)),
+                "charging_status_detail": _entry("CHARGING", None, ts),
+            },
+        }
+    )
+    assert body["signals"]["cable_connected"] is True
+    assert body["signals"]["charging_status_detail"] == "CHARGING"
+    assert body["signal_recorded_at"]["cable_connected"] == _iso(ts - timedelta(minutes=4))
 
 
 def test_unmapped_signals_are_ignored() -> None:

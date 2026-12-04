@@ -64,4 +64,23 @@ describe("RefreshButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
   });
+
+  it("keeps the button in its own fixed-width grid cell and puts messages on the row below", async () => {
+    refreshVehicle.mockResolvedValue({ ok: true, inserted: 0, isStale: true, recordedAt: null });
+    render(
+      <div className="grid grid-cols-[1fr_auto]">
+        <p>Data may be stale</p>
+        <RefreshButton vehicleId={ID} align="end" />
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Refresh" });
+    // Purple outline, a fixed width, pinned to the cell's edge (Notion: Dashboard).
+    expect(button).toHaveClass("w-32", "text-primary", "justify-self-end");
+    fireEvent.click(button);
+    const message = await screen.findByRole("status");
+    expect(message).toHaveClass("col-span-full");
+    // The wrapper takes no box of its own, so the message can't push the button.
+    expect(screen.getByTestId("refresh-control")).toHaveClass("contents");
+    expect(screen.getByRole("button", { name: "Refresh" })).toHaveClass("justify-self-end");
+  });
 });

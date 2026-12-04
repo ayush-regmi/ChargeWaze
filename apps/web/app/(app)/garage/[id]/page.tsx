@@ -4,20 +4,22 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { RefreshButton } from "@/components/dashboard/refresh-button";
+import { VehicleIllustration } from "@/components/dashboard/vehicle-illustration";
 import { DisconnectButton } from "@/components/garage/disconnect-button";
 import { FreshnessBadge } from "@/components/garage/freshness-badge";
 import { LocalTime } from "@/components/garage/local-time";
 import { SpecsEditor } from "@/components/garage/specs-editor";
-import { SignalList } from "@/components/garage/vehicle-card";
-import { requireSessionApi } from "@/lib/session-api";
+import { ReadingList } from "@/components/garage/vehicle-card";
+import { requireSessionApi, sessionIsDemo } from "@/lib/session-api";
 import type { UnitSystem } from "@/lib/units";
+import { cn } from "@/lib/utils";
 import { vehicleTitle } from "@/lib/vehicles";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function VehiclePage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <section className="mx-auto max-w-3xl space-y-6">
+    <section className="mx-auto max-w-4xl space-y-6">
       <Link
         href="/garage"
         className="text-sm text-muted-foreground underline-offset-[3px] hover:text-foreground hover:underline"
@@ -37,11 +39,16 @@ async function VehicleDetails({ params }: { params: Promise<{ id: string }> }) {
   if (!UUID_RE.test(id)) notFound();
 
   const api = await requireSessionApi(`/garage/${id}`);
-  const [{ data, response }, { data: me }] = await Promise.all([
+  const [{ data, response }, { data: me }, { data: state }, demo] = await Promise.all([
     api.GET("/api/v1/vehicles/{vehicle_id}", {
       params: { path: { vehicle_id: id } },
     }),
     api.GET("/api/v1/me"),
+    // Cached state for the "Latest readings" chips; failing only hides them.
+    api.GET("/api/v1/vehicles/{vehicle_id}/state", {
+      params: { path: { vehicle_id: id } },
+    }),
+    sessionIsDemo(),
   ]);
   if (response.status === 404) notFound();
   if (!data) {
@@ -81,17 +88,31 @@ async function VehicleDetails({ params }: { params: Promise<{ id: string }> }) {
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-start gap-3">
-        <FreshnessBadge vehicle={data} />
-        {data.connection_status === "connected" && data.is_stale ? (
-          <RefreshButton vehicleId={data.id} />
-        ) : null}
-      </div>
-
-      <div className="space-y-2">
-        <h2 className="text-sm font-medium">Supported data</h2>
-        <SignalList signals={data.supported_signals} />
-      </div>
+      <section
+        aria-label="Latest data"
+        className="grid gap-6 rounded-xl border border-border bg-card p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"
+      >
+        <VehicleIllustration
+          className={cn(
+            "mx-auto max-w-sm md:self-center",
+            data.connection_status !== "connected" && "opacity-50",
+          )}
+        />
+        {/* Top-aligned: a Refresh message growing this column must not
+            re-center it and move the button (Notion: Dashboard/Garage). */}
+        <div className="space-y-4 md:self-start md:py-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2">
+            <FreshnessBadge vehicle={data} demo={demo} />
+            {data.connection_status === "connected" && data.is_stale && !demo ? (
+              <RefreshButton vehicleId={data.id} align="end" />
+            ) : null}
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-sm font-medium">Latest readings</h2>
+            <ReadingList state={state} supported={data.supported_signals} units={units} />
+          </div>
+        </div>
+      </section>
 
       <SpecsEditor vehicleId={data.id} specs={data.specs} units={units} />
     </div>

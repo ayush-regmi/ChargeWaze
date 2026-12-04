@@ -21,7 +21,15 @@ export function SetPrimaryButton({ vehicleId }: { vehicleId: string }) {
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <Button variant="outline" size="sm" onClick={onClick} disabled={pending}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onClick}
+        disabled={pending}
+        // Brand purple (ADR 0014, Notion: Garage). Outline, because "Add
+        // vehicle" is the page's one solid purple button.
+        className="border-primary/40 text-primary hover:bg-primary/10 hover:text-primary"
+      >
         {pending ? "Saving…" : "Set as primary"}
       </Button>
       {error ? (
@@ -35,8 +43,6 @@ export function SetPrimaryButton({ vehicleId }: { vehicleId: string }) {
 
 export function PrimaryBadge() {
   return (
-    <Badge tone="outline" className="text-foreground">
-      Primary
-    </Badge>
+    <Badge tone="brand">Primary</Badge>
   );
 }

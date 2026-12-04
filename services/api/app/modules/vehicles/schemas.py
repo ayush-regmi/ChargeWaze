@@ -178,6 +178,11 @@ class VehicleStateSignals(BaseModel):
     odometer_km: float | None = None
     is_charging: bool | None = None
     charging_power_kw: float | None = None
+    # Whether a charging cable is plugged in (Smartcar ``charge-ischargingcableconnected``).
+    cable_connected: bool | None = None
+    # The OEM's detailed charging state as reported (e.g. ``NOT_CHARGING``,
+    # ``CHARGING``); the web app turns it into a label.
+    charging_status_detail: str | None = None
 
 
 class VehicleState(BaseModel):

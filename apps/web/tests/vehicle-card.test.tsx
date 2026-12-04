@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { formatUtc } from "@/components/garage/local-time";
 import { SpecsPanel } from "@/components/garage/specs-panel";
 import { EmptyGarage, VehicleCard } from "@/components/garage/vehicle-card";
-import type { VehicleSummary } from "@/lib/vehicles";
+import type { VehicleState, VehicleSummary } from "@/lib/vehicles";
 
 // The server action module pulls in Supabase/Next server code; the card only
 // needs a callable.
@@ -24,29 +24,95 @@ const base: VehicleSummary = {
   is_stale: false,
 };
 
+const state: VehicleState = {
+  vehicle_id: base.id,
+  recorded_at: "2026-11-06T18:52:00Z",
+  received_at: "2026-11-06T18:52:08Z",
+  source: "smartcar",
+  is_stale: false,
+  signals: {
+    soc_percent: 82,
+    range_km: 300,
+    odometer_km: null,
+    is_charging: true,
+    charging_power_kw: null,
+    cable_connected: true,
+    charging_status_detail: "CHARGING",
+  },
+  signal_recorded_at: {},
+};
+
+function chips() {
+  return within(screen.getByRole("list", { name: "Latest readings" })).getAllByRole("listitem");
+}
+
 describe("VehicleCard", () => {
-  it("renders title, link, signals and the up-to-date marker", () => {
-    render(<VehicleCard vehicle={base} />);
+  it("renders title, link, latest readings and the up-to-date marker", () => {
+    render(<VehicleCard vehicle={base} state={state} units="metric" />);
     const card = screen.getByRole("article", { name: "2026 Toyota bZ XLE" });
     expect(within(card).getByRole("link", { name: "2026 Toyota bZ XLE" })).toHaveAttribute(
       "href",
       `/garage/${base.id}`,
     );
-    const signals = within(card).getByRole("list", { name: "Supported data" });
-    expect(within(signals).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "Battery level",
-      "Range",
-      "Odometer",
-      "Charging",
+    // Values, not bare capability names. Odometer is supported but unreported;
+    // the cable has a value though the list doesn't name it; the detail
+    // ("Charging") repeats the status, so it's left out.
+    expect(chips().map((li) => li.textContent)).toEqual([
+      "Battery82%",
+      "Range300 km",
+      "OdometerNo reading yet",
+      "StatusCharging",
+      "CablePlugged in",
     ]);
     expect(within(card).getByText("Up to date")).toBeInTheDocument();
+    expect(within(card).getByTestId("vehicle-illustration")).toBeInTheDocument();
     expect(card.querySelector("time")).toHaveAttribute("datetime", base.last_state_recorded_at);
     expect(within(card).getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
   });
 
+  it("colors charging and a plugged-in cable green and a low battery red", () => {
+    render(
+      <VehicleCard
+        vehicle={base}
+        state={{ ...state, signals: { ...state.signals, soc_percent: 12 } }}
+        units="metric"
+      />,
+    );
+    const tone = (code: string) =>
+      chips().find((li) => li.dataset.signal === code)?.dataset.tone;
+    expect(tone("soc")).toBe("destructive");
+    expect(tone("charging_status")).toBe("success");
+    expect(tone("cable_connected")).toBe("success");
+    expect(tone("range")).toBe("neutral");
+  });
+
+  it("shows only supported signals without a state", () => {
+    render(<VehicleCard vehicle={base} state={null} />);
+    expect(chips().map((li) => li.textContent)).toEqual([
+      "BatteryNo reading yet",
+      "RangeNo reading yet",
+      "OdometerNo reading yet",
+      "StatusNo reading yet",
+    ]);
+  });
+
   it("shows the stale marker", () => {
     render(<VehicleCard vehicle={{ ...base, is_stale: true }} />);
-    expect(screen.getByText("Stale")).toHaveAttribute("data-freshness", "stale");
+    expect(screen.getByText("Not recent")).toHaveAttribute("data-freshness", "stale");
+  });
+
+  it("shows the demo account a neutral marker instead of the stale one", () => {
+    render(<VehicleCard vehicle={{ ...base, is_stale: true }} demo />);
+    expect(screen.getByText("Simulated data")).toHaveAttribute("data-freshness", "simulated");
+  });
+
+  it("styles Disconnect red and Set as primary purple", () => {
+    render(<VehicleCard vehicle={base} />);
+    expect(screen.getByRole("button", { name: "Disconnect" })).toHaveAttribute(
+      "data-variant",
+      "destructive",
+    );
+    expect(screen.getByRole("button", { name: "Set as primary" })).toHaveClass("text-primary");
   });
 
   it("shows 'Awaiting first update' with no telemetry and no signals", () => {
@@ -57,7 +123,7 @@ describe("VehicleCard", () => {
     );
     expect(screen.getByText("Awaiting first update")).toBeInTheDocument();
     expect(screen.queryByText(/last update/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/supported data will appear/i)).toBeInTheDocument();
+    expect(screen.getByText(/readings will appear/i)).toBeInTheDocument();
   });
 
   it("has no disconnect button for a disconnected vehicle", () => {
@@ -106,6 +172,28 @@ describe("SpecsPanel", () => {
     expect(screen.getByText("NACS, J1772")).toBeInTheDocument();
     expect(screen.getByText("10%")).toBeInTheDocument();
     expect(screen.getByText("150 kW")).toBeInTheDocument();
+    expect(screen.getByTestId("specs-source-note")).toHaveTextContent(/manufacturer catalog/);
+  });
+
+  it("labels consumption by source", () => {
+    const specs = {
+      usable_capacity_kwh: 71.4,
+      connectors: [],
+      charging_curve: [],
+      baseline_kwh_per_km: null,
+      catalog_baseline_kwh_per_km: 0.2,
+      baseline_source: "catalog" as const,
+    };
+    const { unmount } = render(<SpecsPanel specs={specs} units="metric" />);
+    expect(screen.getByTestId("consumption-source")).toHaveTextContent("Catalog");
+    unmount();
+    render(
+      <SpecsPanel
+        specs={{ ...specs, baseline_kwh_per_km: 0.18, baseline_source: "vehicle" }}
+        units="metric"
+      />,
+    );
+    expect(screen.getByTestId("consumption-source")).toHaveTextContent("Your value");
   });
 
   it("says 'Not set' when capacity is unknown", () => {

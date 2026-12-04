@@ -101,6 +101,8 @@ def build_vehicle_state(
     put("odometer_km", "odometer", lambda e: _convert(e, _DISTANCE_TO_KM))
     put("is_charging", "charging_status", _bool)
     put("charging_power_kw", "charging_power", lambda e: _convert(e, _POWER_TO_KW))
+    put("cable_connected", "cable_connected", _bool)
+    put("charging_status_detail", "charging_status_detail", _text)
 
     recorded_at = last_recorded_at(latest_state)
     has_data = recorded_at is not None
@@ -134,6 +136,14 @@ def _percent(entry: Mapping[str, Any]) -> float | None:
 def _bool(entry: Mapping[str, Any]) -> bool | None:
     value = entry.get("value")
     return value if isinstance(value, bool) else None
+
+
+def _text(entry: Mapping[str, Any]) -> str | None:
+    value = entry.get("value")
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    return value or None
 
 
 def _convert(entry: Mapping[str, Any], factors: Mapping[str, float]) -> float | None:
