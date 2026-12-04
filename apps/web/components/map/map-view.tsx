@@ -66,16 +66,29 @@ function selectedRouteColor(palette: Palette, tone: "default" | "infeasible"): s
   return tone === "infeasible" ? palette.routeInfeasible : palette.route;
 }
 
+/**
+ * The centre marker's fill: the text colour by default, green when it's the
+ * user's own location (`centerTone="live"`, ADR 0014).
+ */
+export function centerColor(palette: Palette, tone: "default" | "live"): string {
+  return tone === "live" ? palette.compatible : palette.text;
+}
+
 function isDark(): boolean {
   return document.documentElement.classList.contains("dark");
 }
 
 /** Repaints the theme-dependent layers; used when the app theme changes. */
-function paintTheme(map: mapboxgl.Map, palette: Palette, tone: "default" | "infeasible") {
+function paintTheme(
+  map: mapboxgl.Map,
+  palette: Palette,
+  tone: "default" | "infeasible",
+  centerTone: "default" | "live",
+) {
   if (!map.getLayer(STATION_LAYER)) return;
   map.setPaintProperty(ROUTE_LAYER, "line-color", palette.routeAlternative);
   map.setPaintProperty(ROUTE_SELECTED_LAYER, "line-color", selectedRouteColor(palette, tone));
-  map.setPaintProperty(CENTER_LAYER, "circle-color", palette.text);
+  map.setPaintProperty(CENTER_LAYER, "circle-color", centerColor(palette, centerTone));
   map.setPaintProperty(CENTER_LAYER, "circle-stroke-color", palette.halo);
   map.setPaintProperty(STATION_LAYER, "circle-color", stationColor(palette));
   map.setPaintProperty(STATION_LAYER, "circle-stroke-color", ["case", ["get", "selected"], palette.text, palette.halo]);
@@ -192,6 +205,7 @@ export function MapView({
   selectedStationId = null,
   onSelect,
   center = null,
+  centerTone = "default",
   label = "Map",
   className,
 }: MapViewProps) {
@@ -203,10 +217,12 @@ export function MapView({
   const onSelectRouteRef = useRef(onSelectRoute);
   // Latest tone, so a theme switch repaints the selected route correctly.
   const toneRef = useRef(selectedRouteTone);
+  const centerToneRef = useRef(centerTone);
   useEffect(() => {
     onSelectRef.current = onSelect;
     onSelectRouteRef.current = onSelectRoute;
     toneRef.current = selectedRouteTone;
+    centerToneRef.current = centerTone;
   });
 
   useEffect(() => {
@@ -268,7 +284,7 @@ export function MapView({
         source: CENTER_SOURCE,
         paint: {
           "circle-radius": 7,
-          "circle-color": palette.text,
+          "circle-color": centerColor(palette, centerToneRef.current),
           "circle-stroke-color": palette.halo,
           "circle-stroke-width": 2,
           "circle-emissive-strength": 1,
@@ -332,7 +348,7 @@ export function MapView({
       if (next === dark) return;
       dark = next;
       map.setConfigProperty("basemap", "lightPreset", basemapConfig(dark).lightPreset);
-      paintTheme(map, mapPalette(dark), toneRef.current);
+      paintTheme(map, mapPalette(dark), toneRef.current, centerToneRef.current);
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
@@ -365,6 +381,9 @@ export function MapView({
     (map.getSource(STATIONS_SOURCE) as mapboxgl.GeoJSONSource | undefined)?.setData(collection(s));
     (map.getSource(CENTER_SOURCE) as mapboxgl.GeoJSONSource | undefined)?.setData(collection(c));
     (map.getSource(SEGMENTS_SOURCE) as mapboxgl.GeoJSONSource | undefined)?.setData(collection(g));
+    if (map.getLayer(CENTER_LAYER)) {
+      map.setPaintProperty(CENTER_LAYER, "circle-color", centerColor(mapPalette(isDark()), centerTone));
+    }
     if (map.getLayer(ROUTE_SELECTED_LAYER)) {
       map.setPaintProperty(
         ROUTE_SELECTED_LAYER,
@@ -395,6 +414,7 @@ export function MapView({
     stations,
     selectedStationId,
     center,
+    centerTone,
     segments,
     fitKey,
   ]);

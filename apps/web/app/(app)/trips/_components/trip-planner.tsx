@@ -2,10 +2,11 @@
 
 import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { DataAttribution } from "@/components/map/attribution";
 import { LazyMapView } from "@/components/map/lazy-map-view";
+import { MapPane } from "@/components/map/map-pane";
 import type { MapRoute, MapSegment, MapStation } from "@/components/map/types";
 import type { Place } from "@/components/places/actions";
 import { PlaceSearch } from "@/components/places/place-search";
@@ -75,6 +76,24 @@ const DIRECTIONS_ERROR_TEXT: Record<DirectionsErrorCode, string> = {
 };
 
 const CORRIDOR_COMMIT_MS = 300;
+
+/** The label a start gets when it comes from the browser's location. */
+const MY_LOCATION = "My location";
+
+/**
+ * The prompt before both ends are chosen. A faint purple dashed border: an
+ * invitation in the brand color (ADR 0014), not a "no results" state.
+ */
+function PlannerPrompt({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-testid="planner-prompt"
+      className="rounded-lg border border-dashed border-primary/30 bg-primary/5 p-6 text-center text-sm text-muted-foreground"
+    >
+      {children}
+    </div>
+  );
+}
 
 /** A short, stable FNV-1a hash of a route's geometry. */
 function geometryHash(polyline: string): string {
@@ -343,12 +362,14 @@ export function TripPlanner({
   // allowed it (ADR 0013). Never replaces a start they chose.
   useAutoLocate(
     (p) => {
-      if (!trip.origin) setEndpoint("origin", { ...p, label: "My location" });
+      if (!trip.origin) setEndpoint("origin", { ...p, label: MY_LOCATION });
     },
     !trip.origin,
   );
 
   const pointKey = (p: TripPoint | null) => (p ? `${p.lat},${p.lon},${p.label ?? ""}` : "none");
+  // Green when the start is the user's own location (ADR 0014: live/good).
+  const startIsMyLocation = trip.origin?.label === MY_LOCATION;
 
   return (
     <div className="space-y-5">
@@ -381,10 +402,21 @@ export function TripPlanner({
           className="min-w-56 flex-1"
         />
       </div>
-      <UseMyLocation
-        label="Start from my location"
-        onLocate={(p) => setEndpoint("origin", { ...p, label: "My location" })}
-      />
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        <UseMyLocation
+          label="Start from my location"
+          onLocate={(p) => setEndpoint("origin", { ...p, label: MY_LOCATION })}
+        />
+        {startIsMyLocation ? (
+          <p
+            data-testid="start-is-my-location"
+            className="inline-flex h-9 items-center gap-2 text-sm font-medium text-success"
+          >
+            <span aria-hidden className="size-2.5 rounded-full bg-success ring-2 ring-success/25" />
+            Starting from my location
+          </p>
+        ) : null}
+      </div>
 
       {vehicle === null ? (
         <p className="rounded-md bg-muted px-3 py-2 text-sm text-foreground">
@@ -410,22 +442,26 @@ export function TripPlanner({
 
       {!trip.origin || !trip.destination ? (
         // The map is always shown (ADR 0013): the chosen end, else the whole US.
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
-          <div className="h-80 lg:sticky lg:top-4 lg:h-[40rem]">
+        // Map on the left, as before and as on Charging; the list scrolls beside it.
+        <MapPane
+          mapSide="left"
+          map={
             <LazyMapView
               label="Trip map"
               center={trip.origin ?? trip.destination}
+              centerTone={trip.origin && startIsMyLocation ? "live" : "default"}
               className="h-full"
             />
-          </div>
+          }
+        >
           <div className="space-y-4">
-            <StationsEmpty>
+            <PlannerPrompt>
               Choose where you&apos;re starting and where you&apos;re going to see routes and the
               chargers along them.
-            </StationsEmpty>
+            </PlannerPrompt>
             <DataAttribution />
           </div>
-        </div>
+        </MapPane>
       ) : (
         <>
           <div className="space-y-4">
@@ -471,8 +507,9 @@ export function TripPlanner({
             </div>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_26rem]">
-            <div className="h-80 lg:sticky lg:top-4 lg:h-[40rem]">
+          <MapPane
+            mapSide="left"
+            map={
               <LazyMapView
                 label="Trip map"
                 routes={mapRoutes}
@@ -485,8 +522,8 @@ export function TripPlanner({
                 onSelect={selectStation}
                 className="h-full"
               />
-            </div>
-
+            }
+          >
             <div className="space-y-4">
               {directionsResult === null ? (
                 <p role="status" className="text-sm text-muted-foreground">
@@ -644,7 +681,7 @@ export function TripPlanner({
               )}
               <DataAttribution />
             </div>
-          </div>
+          </MapPane>
         </>
       )}
     </div>

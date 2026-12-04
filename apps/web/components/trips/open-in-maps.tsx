@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { Navigation } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -7,12 +7,26 @@ import {
   googleMapsLinks,
   type NavTrip,
 } from "@/lib/navigation-links";
+import { cn } from "@/lib/utils";
 
-const LINK = buttonVariants({ variant: "outline", size: "sm" });
+/**
+ * Outline buttons in the brand theme (ADR 0014): purple icon, purple border
+ * and tint on hover. Not solid purple: "Plan again" or "Save trip" is the
+ * view's one primary button.
+ *
+ * The icon is a neutral navigation arrow, not the Google Maps or Apple Maps
+ * marks: neither brand's guidelines clearly allow their app icons on a third
+ * party's buttons, so the label names the app instead (phase7_plan P7-F3).
+ */
+const LINK = cn(
+  buttonVariants({ variant: "outline", size: "sm" }),
+  "border-primary/30 hover:border-primary/50 hover:bg-primary/10 [&_svg]:text-primary",
+);
 
 /**
  * Hands a planned trip to Google Maps or Apple Maps with the origin, every
  * charging stop in order and the destination (`lib/navigation-links.ts`).
+ * The details on how the links behave sit behind a toggle, closed by default.
  * Renders nothing without a complete trip.
  */
 export function OpenInMaps({ trip }: { trip: NavTrip | null }) {
@@ -34,7 +48,7 @@ export function OpenInMaps({ trip }: { trip: NavTrip | null }) {
             className={LINK}
             data-testid="open-in-google-maps"
           >
-            <ExternalLink aria-hidden />
+            <Navigation aria-hidden />
             {google.length === 1
               ? "Open in Google Maps"
               : `Google Maps, part ${i + 1} of ${google.length}`}
@@ -47,24 +61,30 @@ export function OpenInMaps({ trip }: { trip: NavTrip | null }) {
           className={LINK}
           data-testid="open-in-apple-maps"
         >
-          <ExternalLink aria-hidden />
+          <Navigation aria-hidden />
           Open in Apple Maps
         </a>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {stops === 0
-          ? "Opens directions from your start to your destination."
-          : `Opens directions with your ${stops} charging ${stops === 1 ? "stop" : "stops"} in order.`}{" "}
-        Each stop is a pin at the charger; Google may label it with a nearby place&apos;s name. The
-        maps app picks its own roads between stops, so times may differ from this plan.
-        {google.length > 1
-          ? " Google Maps takes 9 stops per link, so the trip is split into parts; each starts where the last one ends."
-          : ""}
-        {stops > GOOGLE_MOBILE_BROWSER_MAX_WAYPOINTS
-          ? ` On a phone without the Google Maps app, Google shows only the first ${GOOGLE_MOBILE_BROWSER_MAX_WAYPOINTS} stops.`
-          : ""}{" "}
-        Apple Maps opens in the app on iOS 18.4 and macOS 15.4 or later, and on the web elsewhere.
-      </p>
+      <details className="text-xs text-muted-foreground" data-testid="open-in-maps-details">
+        <summary className="w-fit cursor-pointer font-medium text-foreground">
+          How these links work
+        </summary>
+        <p className="mt-1">
+          {stops === 0
+            ? "Opens directions from your start to your destination."
+            : `Opens directions with your ${stops} charging ${stops === 1 ? "stop" : "stops"} in order.`}{" "}
+          Each stop is a pin at the charger; Google may label it with a nearby place&apos;s name.
+          The maps app picks its own roads between stops, so times may differ from this plan.
+          {google.length > 1
+            ? " Google Maps takes 9 stops per link, so the trip is split into parts; each starts where the last one ends."
+            : ""}
+          {stops > GOOGLE_MOBILE_BROWSER_MAX_WAYPOINTS
+            ? ` On a phone without the Google Maps app, Google shows only the first ${GOOGLE_MOBILE_BROWSER_MAX_WAYPOINTS} stops.`
+            : ""}{" "}
+          Apple Maps opens in the app on iOS 18.4 and macOS 15.4 or later, and on the web
+          elsewhere.
+        </p>
+      </details>
     </section>
   );
 }

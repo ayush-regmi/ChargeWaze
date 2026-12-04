@@ -73,3 +73,26 @@ test("search a trip, compare routes and see the stations along each", async ({ p
     new RegExp(`^${ROUTE_B_STATIONS} stations within .* of Route B`),
   );
 });
+
+test("the map fills the viewport beside the list and stays there while the list scrolls (P7-F3)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/trips");
+  await pickPlace(page, "From", "Tesla Supercharger Frederick");
+  await pickPlace(page, "To", "Toronto");
+  const list = page.getByRole("region", { name: "Chargers along the route" });
+  await expect(list.getByRole("article")).toHaveCount(ROUTE_A_STATIONS);
+
+  const map = page.getByTestId("map-pane-map");
+  const viewport = page.viewportSize()!;
+  // Scroll far down the long charger list: the map is still on screen and
+  // fills the viewport's height (sticky, 100dvh - 3rem), so there's no blank
+  // space under it.
+  await list.getByRole("article").nth(60).scrollIntoViewIfNeeded();
+  await expect.poll(async () => (await map.boundingBox())!.y).toBeLessThan(40);
+  const box = (await map.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+  expect(box.height).toBeGreaterThan(viewport.height - 64);
+});

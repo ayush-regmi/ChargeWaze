@@ -40,7 +40,8 @@ function Notice({ tone, children }: { tone: "error" | "info"; children: React.Re
       className={
         tone === "error"
           ? "space-y-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-          : "space-y-2 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning"
+          : // Orange border and tint, foreground text: readable in both themes.
+            "space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-foreground"
       }
     >
       {children}

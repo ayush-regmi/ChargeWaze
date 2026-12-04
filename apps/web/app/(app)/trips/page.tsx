@@ -1,10 +1,11 @@
-import { History } from "lucide-react";
+import { BookmarkCheck } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import type { ApiClient } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { requireSessionApi } from "@/lib/session-api";
 import { vehicleConnectorTypes } from "@/lib/stations";
 import { parseTripState, tripHref } from "@/lib/trip-url";
@@ -17,7 +18,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function TripsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <section className="mx-auto max-w-6xl space-y-6">
+    <section className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Trip Planner</h1>
@@ -25,8 +26,15 @@ export default function TripsPage({ searchParams }: { searchParams: SearchParams
             Compare driving routes, see the chargers along each one and plan where to charge.
           </p>
         </div>
-        <Link href="/trips/saved" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          <History aria-hidden />
+        {/* Purple outline: the user's own saved things (ADR 0014). */}
+        <Link
+          href="/trips/saved"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "border-primary/30 text-primary hover:border-primary/50 hover:bg-primary/10 hover:text-primary",
+          )}
+        >
+          <BookmarkCheck aria-hidden />
           Saved trips
         </Link>
       </div>

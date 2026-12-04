@@ -1,3 +1,4 @@
+import { BookmarkCheck } from "lucide-react";
 import Link from "next/link";
 
 import type { components } from "@chargewaze/api-client";
@@ -55,7 +56,7 @@ export function TripList({
 }) {
   if (items.length === 0 && !firstHref) {
     return (
-      <div className="rounded-lg border border-dashed border-border p-8 text-center">
+      <div className="rounded-lg border border-dashed border-primary/30 bg-primary/5 p-8 text-center">
         <p className="font-medium">No saved trips yet</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Plan a trip and save it to keep it here.
@@ -83,6 +84,8 @@ export function TripList({
                 className="block space-y-1 p-4 hover:bg-accent"
               >
                 <div className="flex flex-wrap items-center gap-2">
+                  {/* Purple: the user's own saved things (ADR 0014). */}
+                  <BookmarkCheck aria-hidden className="size-4 shrink-0 text-primary" />
                   <span className="font-medium">
                     {tripTitle(trip.origin_label, trip.destination_label)}
                   </span>

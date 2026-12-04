@@ -8,7 +8,8 @@ import {
 
 const QUALITY_CLASSES: Record<QualityFlag, string> = {
   high: "bg-success/10 text-success",
-  medium: "bg-warning/10 text-warning",
+  // Foreground text on the orange tint: `text-warning` there is under 4.5:1.
+  medium: "bg-warning/15 text-foreground ring-1 ring-inset ring-warning/40",
   low: "bg-destructive/10 text-destructive",
 };
 
@@ -48,7 +49,7 @@ export function QualityReasons({ reasons }: { reasons: readonly string[] }) {
 
 const REVIEW_CLASSES: Record<ReviewStatus, string> = {
   auto: "bg-muted text-foreground",
-  needs_review: "bg-warning/10 text-warning",
+  needs_review: "bg-warning/15 text-foreground ring-1 ring-inset ring-warning/40",
   confirmed: "bg-muted text-foreground",
   rejected: "bg-muted text-foreground line-through",
 };

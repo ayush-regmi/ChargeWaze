@@ -55,6 +55,11 @@ export type MapViewProps = {
   onSelect?: (stationId: string) => void;
   /** A search centre (or trip endpoint) marker. */
   center?: MapPoint | null;
+  /**
+   * How the centre marker is drawn: `default` in the text colour, `live` in
+   * green for the user's own location (ADR 0014: green = live/good).
+   */
+  centerTone?: "default" | "live";
   /** Accessible name for the map region. */
   label?: string;
   className?: string;

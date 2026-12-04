@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
 
 import { LocalTime } from "@/components/garage/local-time";
@@ -12,6 +13,9 @@ import { fieldClass } from "@/components/ui/field";
  * Asked when the car's battery reading is missing or older than the stale
  * threshold (`STARTING_SOC_REQUIRED`, api §3.7, phase4_plan D7). The answer is
  * sent as `starting_soc_override`; it's never guessed for the user.
+ *
+ * Orange marks it as a warning through the border, tint and icon only; the
+ * text is the foreground color, so it stays readable (≥ 4.5:1) in both themes.
  */
 export function PlanSocPrompt({
   lastSoc,
@@ -32,7 +36,7 @@ export function PlanSocPrompt({
     <form
       aria-label="Starting battery"
       data-testid="plan-soc-prompt"
-      className="space-y-2 rounded-lg border border-warning/30 bg-warning/10 p-4 text-sm text-warning"
+      className="space-y-2 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm text-foreground"
       onSubmit={(e) => {
         e.preventDefault();
         const parsed = parseSocPercent(value);
@@ -44,7 +48,10 @@ export function PlanSocPrompt({
         onSubmit(parsed.value);
       }}
     >
-      <p className="font-semibold">How much charge will you start with?</p>
+      <p className="flex items-center gap-2 font-semibold">
+        <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning" />
+        How much charge will you start with?
+      </p>
       <p>
         {lastSoc === null ? (
           "We don't have a battery reading from your car."
