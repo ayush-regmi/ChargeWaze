@@ -7,6 +7,8 @@ never touches another account, and refuses an account that holds real data.
 
 from __future__ import annotations
 
+from collections import defaultdict
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -14,11 +16,13 @@ from sqlalchemy import make_url, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from app.integrations.smartcar.schemas import SIGNAL_MAP
 from app.modules.trips.models import PlannedTrip
 from app.modules.trips.observed_models import ObservedTrip, PredictionResult
 from app.modules.users.models import Profile, UserPreferences
 from app.modules.users.privacy_models import AccountDeletion
 from app.modules.vehicles.models import Vehicle, VehicleTelemetry
+from app.modules.vehicles.vehicle_state import build_vehicle_state
 from tests.demo.conftest import (
     DEMO_USER_ID,
     REAL_USER_ID,
@@ -59,7 +63,7 @@ def test_seed_writes_only_simulated_rows(db_session: Session) -> None:
     assert vehicle is not None and vehicle.is_simulated
     assert vehicle.smartcar_vehicle_id is None and vehicle.smartcar_user_id is None
     assert vehicle.latest_state is not None
-    assert set(vehicle.latest_state["signals"]) == {"soc", "range", "odometer", "charging_status"}
+    assert set(vehicle.latest_state["signals"]) == set(seed_demo.SUPPORTED_SIGNALS)
 
     sources = (
         db_session.execute(
@@ -82,6 +86,126 @@ def test_seed_writes_only_simulated_rows(db_session: Session) -> None:
 
     prefs = db_session.get(UserPreferences, DEMO_USER_ID)
     assert prefs is not None and prefs.primary_vehicle_id == vehicle.id
+
+
+def test_seed_lists_the_bz_signals_under_chargewaze_codes(db_session: Session) -> None:
+    # P7-F8: the Garage showed raw Smartcar codes ("charge-ischarging").
+    summary = _seed(db_session)
+    vehicle = db_session.get(Vehicle, summary.vehicle_id)
+    assert vehicle is not None
+
+    chargewaze_codes = {spec.code for spec in SIGNAL_MAP.values()}
+    assert vehicle.supported_signals == sorted(vehicle.supported_signals)
+    assert set(vehicle.supported_signals) == {
+        "soc",
+        "range",
+        "odometer",
+        "charging_status",
+        "charging_status_detail",
+        "cable_connected",
+    }
+    assert set(vehicle.supported_signals) <= chargewaze_codes
+    assert not set(vehicle.supported_signals) & set(SIGNAL_MAP)  # no Smartcar codes
+    # The real bZ doesn't offer these, so the demo doesn't either (P7-R1).
+    stored = set(
+        db_session.execute(
+            select(VehicleTelemetry.signal_code)
+            .where(VehicleTelemetry.vehicle_id == vehicle.id)
+            .distinct()
+        ).scalars()
+    )
+    assert stored == set(vehicle.supported_signals)
+    assert not stored & {"charging_power", "charge_limit", "charging_time_remaining_min"}
+
+
+def _charging_events(db: Session, vehicle_id: Any) -> dict[datetime, dict[str, Any]]:
+    rows = db.execute(
+        select(
+            VehicleTelemetry.recorded_at,
+            VehicleTelemetry.signal_code,
+            VehicleTelemetry.value,
+            VehicleTelemetry.unit,
+            VehicleTelemetry.raw_payload,
+        ).where(
+            VehicleTelemetry.vehicle_id == vehicle_id,
+            VehicleTelemetry.signal_code.in_(
+                ["charging_status", "charging_status_detail", "cable_connected"]
+            ),
+        )
+    ).all()
+    events: dict[datetime, dict[str, Any]] = defaultdict(dict)
+    for row in rows:
+        if row.signal_code == "charging_status_detail":
+            # Stored like a real text signal: no number, the text in raw_payload.
+            assert row.value is None and row.unit is None
+            events[row.recorded_at][row.signal_code] = row.raw_payload["text_value"]
+        else:
+            assert row.unit == "bool"
+            events[row.recorded_at][row.signal_code] = int(row.value)
+    return events
+
+
+def test_seed_charging_cable_and_detail_tell_one_story(db_session: Session) -> None:
+    summary = _seed(db_session)
+    events = _charging_events(db_session, summary.vehicle_id)
+    odometer_times = set(
+        db_session.execute(
+            select(VehicleTelemetry.recorded_at).where(
+                VehicleTelemetry.vehicle_id == summary.vehicle_id,
+                VehicleTelemetry.signal_code == "odometer",
+            )
+        ).scalars()
+    )
+
+    plugged_in = False
+    for at in sorted(events):
+        event = events[at]
+        # Status, detail and cable are always reported together.
+        assert set(event) == {"charging_status", "charging_status_detail", "cable_connected"}
+        if event["charging_status"]:
+            assert event["charging_status_detail"] == "CHARGING"
+            assert event["cable_connected"] == 1
+            plugged_in = True
+        else:
+            assert event["charging_status_detail"] == "NOT_CHARGING"
+            if event["cable_connected"] == 0:
+                assert at in odometer_times  # unplugged only to drive away
+            else:
+                assert plugged_in  # stays plugged in after a charge, until the next drive
+            plugged_in = bool(event["cable_connected"])
+    kinds = {(e["charging_status"], e["cable_connected"]) for e in events.values()}
+    assert kinds == {(1, 1), (0, 1), (0, 0)}
+
+
+def test_seed_state_fills_every_charging_field_at_the_daily_reseed(db_session: Session) -> None:
+    # The daily reseed runs at 08:17 UTC (.github/workflows/demo-reseed.yml),
+    # about 3 am in Frederick: the car is parked at home overnight.
+    now = datetime(2026, 11, 20, 8, 17, tzinfo=UTC)
+    summary = _seed(db_session, now=now)
+    vehicle = db_session.get(Vehicle, summary.vehicle_id)
+    assert vehicle is not None and vehicle.latest_state is not None
+
+    state = build_vehicle_state(
+        vehicle.id,
+        vehicle.latest_state,
+        is_simulated=True,
+        stale_after=timedelta(minutes=15),
+        now=now,
+    )
+    signals = state.signals
+    assert signals.soc_percent is not None and signals.range_km is not None
+    assert signals.odometer_km is not None
+    assert signals.is_charging is not None
+    assert signals.cable_connected is not None
+    assert signals.charging_status_detail in {"CHARGING", "NOT_CHARGING"}
+    assert signals.charging_power_kw is None  # never seeded
+    at = state.signal_recorded_at
+    assert at["is_charging"] == at["cable_connected"] == at["charging_status_detail"]
+
+    events = _charging_events(db_session, vehicle.id)
+    last = events[max(events)]
+    assert signals.is_charging == bool(last["charging_status"])
+    assert signals.cable_connected == bool(last["cable_connected"])
 
 
 def test_seed_plan_is_matched_through_the_real_pipeline(db_session: Session) -> None:

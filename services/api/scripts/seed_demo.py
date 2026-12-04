@@ -11,6 +11,10 @@ Toronto, ON road trip with DC fast-charging stops and a drive back.
 - Every row it writes is ``is_simulated = true``; telemetry is
   ``source = 'simulated'``. Telemetry has no location (Phase 3 D12); the trip
   endpoints are public city-centre points.
+- The car reports the six signals the real bZ reports (SoC, range, odometer,
+  charging, charging detail, cable), under ChargeWaze codes, and nothing the
+  bZ doesn't offer (charging power, charge limit). The cable is plugged in
+  from the start of each charge until the next drive.
 - The road trip's plan is made by the real planner (``plan_trip``) from the
   recorded Mapbox Directions and AFDC fixtures in the repo's ``fixtures/``
   folder, with no network call. Observed legs, the plan match and the
@@ -75,7 +79,7 @@ sys.path.insert(0, str(API_ROOT))
 
 from app.core.config import Settings  # noqa: E402
 from app.integrations.mapbox.client import MapboxClient  # noqa: E402
-from app.integrations.smartcar.schemas import NormalizedSignal  # noqa: E402
+from app.integrations.smartcar.schemas import SIGNAL_MAP, NormalizedSignal  # noqa: E402
 from app.integrations.stations import AfdcProvider  # noqa: E402
 from app.modules.routing.planner_service import plan_trip  # noqa: E402
 from app.modules.routing.schemas import PlanEndpoint, PlanRequest, PlanResponse  # noqa: E402
@@ -106,20 +110,31 @@ HOME_CHARGER_KW = 7.2  # Level 2 (J1772)
 HOME_CHARGE_TO = 80.0
 DC_CHARGE_TO = 80.0
 RAW_PAYLOAD = {"generator": "seed_demo", "version": 1}
-# Smartcar codes the simulated car "supports", for the Garage page.
+# What the simulated car "supports", for the Garage page: ChargeWaze codes (the
+# values of SIGNAL_MAP, as ``supported_signal_codes`` stores them for a real
+# car), for the six signals the real bZ reports (smartcar-v3-notes.md). Not
+# charging power or charge limit: the bZ doesn't offer them (P7-R1).
 SUPPORTED_SIGNALS = [
-    "charge-ischarging",
-    "odometer-traveleddistance",
-    "tractionbattery-range",
-    "tractionbattery-stateofcharge",
+    "cable_connected",
+    "charging_status",
+    "charging_status_detail",
+    "odometer",
+    "range",
+    "soc",
 ]
-_SMARTCAR_CODE = {
-    "soc": "tractionbattery-stateofcharge",
-    "range": "tractionbattery-range",
-    "odometer": "odometer-traveleddistance",
-    "charging_status": "charge-ischarging",
+_SMARTCAR_CODE = {spec.code: smartcar_code for smartcar_code, spec in SIGNAL_MAP.items()}
+_UNIT: dict[str, str | None] = {
+    "soc": "percent",
+    "range": "km",
+    "odometer": "km",
+    "charging_status": "bool",
+    "cable_connected": "bool",
+    "charging_status_detail": None,  # text; the value is in raw_payload, as for a real car
 }
-_UNIT = {"soc": "percent", "range": "km", "odometer": "km", "charging_status": "bool"}
+# Detailed charging status: the value in Smartcar's docs while charging, and
+# what the real bZ reports otherwise. No other value is known to be real.
+DETAIL_CHARGING = "CHARGING"
+DETAIL_NOT_CHARGING = "NOT_CHARGING"
 
 REAL_DATA_CHECK = text(
     "SELECT EXISTS (SELECT 1 FROM vehicles WHERE user_id = :user_id AND NOT is_simulated)"
@@ -250,7 +265,7 @@ def install_auth_guard(db: Session, user_id: uuid.UUID) -> bool:
 class _Reading:
     recorded_at: datetime
     code: str
-    value: float
+    value: float | str  # str for text signals (charging_status_detail)
 
 
 @dataclass
@@ -272,13 +287,21 @@ class _Car:
         rng_km = soc / 100 * self.capacity_kwh / self.baseline_kwh_per_km
         self.readings.append(_Reading(at, "range", round(rng_km)))
 
+    def _charging_state(self, at: datetime, *, charging: bool, plugged_in: bool) -> None:
+        """Charging status, its detail and the cable, reported together."""
+
+        self.readings.append(_Reading(at, "charging_status", int(charging)))
+        detail = DETAIL_CHARGING if charging else DETAIL_NOT_CHARGING
+        self.readings.append(_Reading(at, "charging_status_detail", detail))
+        self.readings.append(_Reading(at, "cable_connected", int(plugged_in)))
+
     def drive(self, start: datetime, km: float, minutes: float, factor: float) -> datetime:
         """Drive ``km`` in ``minutes`` using ``factor`` times the baseline consumption."""
 
         steps = max(1, math.ceil(minutes / (READING_EVERY.total_seconds() / 60)))
         step_km = km / steps
         step_soc = step_km * self.baseline_kwh_per_km * factor / self.capacity_kwh * 100
-        self.readings.append(_Reading(start, "charging_status", 0))
+        self._charging_state(start, charging=False, plugged_in=False)  # unplugged to drive
         self._emit(start)
         at = start
         for i in range(steps):
@@ -289,21 +312,24 @@ class _Car:
         return at
 
     def charge(self, start: datetime, to_soc: float, power_kw: float) -> datetime:
-        """Charge to ``to_soc`` at an average ``power_kw``; readings every 5 minutes."""
+        """Charge to ``to_soc`` at an average ``power_kw``; readings every 5 minutes.
+
+        The cable stays plugged in after the charge ends, until the next drive.
+        """
 
         if self.soc >= to_soc:
             return start
         minutes = (to_soc - self.soc) / 100 * self.capacity_kwh / power_kw * 60
         steps = max(1, math.ceil(minutes / 5))
         gain = (to_soc - self.soc) / steps
-        self.readings.append(_Reading(start, "charging_status", 1))
+        self._charging_state(start, charging=True, plugged_in=True)
         self._emit(start, odometer=False)
         at = start
         for i in range(steps):
             at = start + timedelta(minutes=minutes * (i + 1) / steps)
             self.soc += gain
             self._emit(at, odometer=False)
-        self.readings.append(_Reading(at, "charging_status", 0))
+        self._charging_state(at, charging=False, plugged_in=True)
         return at
 
     def long_drive(self, start: datetime, km: float, speed_kmh: float, factor: float) -> datetime:
@@ -377,6 +403,10 @@ def _follow_plan(car: _Car, start: datetime, plan: PlanResponse) -> datetime:
     return car.drive(at, km, km * minutes_per_km, car.rng.uniform(1.01, 1.06))
 
 
+def _number(reading: _Reading) -> Decimal | None:
+    return None if isinstance(reading.value, str) else Decimal(str(reading.value))
+
+
 def _store_readings(db: Session, vehicle: Vehicle, readings: list[_Reading], now: datetime) -> None:
     """Insert ``readings`` as simulated telemetry and move ``latest_state`` forward."""
 
@@ -388,9 +418,13 @@ def _store_readings(db: Session, vehicle: Vehicle, readings: list[_Reading], now
             source="simulated",
             source_event_id=None,
             signal_code=r.code,
-            value=Decimal(str(r.value)),
+            value=_number(r),
             unit=_UNIT[r.code],
-            raw_payload=RAW_PAYLOAD,
+            # Like real ingestion: a text signal has no numeric value, and its
+            # text is kept in raw_payload.
+            raw_payload=(
+                {**RAW_PAYLOAD, "text_value": r.value} if isinstance(r.value, str) else RAW_PAYLOAD
+            ),
             is_simulated=True,
         )
         for r in readings
@@ -405,8 +439,8 @@ def _store_readings(db: Session, vehicle: Vehicle, readings: list[_Reading], now
             smartcar_code=_SMARTCAR_CODE[r.code],
             code=r.code,
             outcome="ok",
-            value=Decimal(str(r.value)),
-            text_value=None,
+            value=_number(r),
+            text_value=r.value if isinstance(r.value, str) else None,
             unit=_UNIT[r.code],
             recorded_at=r.recorded_at,
             retrieved_at=None,
