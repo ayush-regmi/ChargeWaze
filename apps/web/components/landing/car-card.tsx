@@ -40,9 +40,6 @@ export function CarCard() {
           data-theme-image="dark"
           className="hidden h-auto w-full rounded-xl select-none dark:block"
         />
-        <figcaption className="mt-3 text-center text-xs text-muted-foreground">
-          Screenshots on this page come from the public demo, with a simulated car.
-        </figcaption>
       </figure>
     </section>
   );
