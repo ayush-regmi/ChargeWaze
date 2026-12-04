@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 import LandingPage from "@/app/page";
+import { resetWakeApiForTests } from "@/components/demo/wake-api";
 import { DemoButton } from "@/components/landing/demo-button";
 import { GITHUB_REPO_URL, RECRUIT_URL } from "@/components/landing/links";
 import { SCREENS, screenSrc } from "@/components/landing/screens";
@@ -124,6 +125,16 @@ describe("landing page", () => {
 });
 
 describe("DemoButton", () => {
+  beforeEach(() => {
+    // The API's /health answers at once (the slow paths: demo-open.test.tsx).
+    resetWakeApiForTests();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("signs in to the demo account and opens the dashboard", async () => {
     signInWithPassword.mockResolvedValue({ error: null });
     render(<DemoButton email="demo@example.com" password="public-demo" />);
@@ -140,7 +151,7 @@ describe("DemoButton", () => {
     render(<DemoButton email="demo@example.com" password="public-demo" />);
     fireEvent.click(screen.getByRole("button", { name: "Get a demo" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid login");
-    expect(screen.getByRole("button", { name: "Get a demo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
     expect(router.push).not.toHaveBeenCalled();
   });
 });

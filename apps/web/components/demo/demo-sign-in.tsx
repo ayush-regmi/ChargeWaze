@@ -1,49 +1,50 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-
 import { buttonVariants } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
+
+import { DemoOpenStatus, demoButtonLabel } from "./demo-open-status";
+import { useOpenDemo } from "./use-open-demo";
 
 /**
  * "Explore the demo" under the sign-in and sign-up forms (P6-F2; moved below
  * the form and restyled as a dashed callout in P7-F2). Signs in
  * to the shared demo account, whose credentials are public on purpose: the
  * API only ever serves it simulated data and refuses its writes, except
- * trip planning.
+ * trip planning. It starts waking the API when the page loads and offers the
+ * static sample trip if the demo is slow to open (P7-F16).
  */
 export function DemoSignIn({
   email,
   password,
+  variant = "callout",
 }: {
   email: string;
   password: string;
+  /**
+   * `callout` (default): the dashed box with a heading and an outline
+   * button. `link`: one text button for under the sign-in heading, with any
+   * status on a single line below it (P7-F16).
+   */
+  variant?: "callout" | "link";
 }) {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { phase, error, open } = useOpenDemo({ email, password });
+  const busy = phase === "opening" || phase === "slow";
 
-  async function onClick() {
-    setError(null);
-    setSubmitting(true);
-    try {
-      const { error: err } = await createClient().auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (err) throw err;
-      router.push("/dashboard");
-      router.refresh();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? `The demo account couldn't sign in: ${err.message}`
-          : "The demo account couldn't sign in.",
-      );
-      setSubmitting(false);
-    }
+  if (variant === "link") {
+    return (
+      <div className="space-y-1">
+        <button
+          type="button"
+          onClick={open}
+          disabled={busy}
+          className="link text-sm font-medium disabled:cursor-wait disabled:opacity-70"
+        >
+          {demoButtonLabel(phase, "Explore the demo without an account")}
+        </button>
+        <DemoOpenStatus phase={phase} error={error} compact />
+      </div>
+    );
   }
 
   return (
@@ -62,17 +63,13 @@ export function DemoSignIn({
       </div>
       <button
         type="button"
-        onClick={onClick}
-        disabled={submitting}
+        onClick={open}
+        disabled={busy}
         className={cn(buttonVariants({ variant: "outline" }), "w-full")}
       >
-        {submitting ? "Opening the demo…" : "Explore the demo"}
+        {demoButtonLabel(phase, "Explore the demo")}
       </button>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <DemoOpenStatus phase={phase} error={error} />
     </section>
   );
 }

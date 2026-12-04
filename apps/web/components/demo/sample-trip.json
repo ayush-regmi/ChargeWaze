@@ -1,0 +1,40 @@
+{
+  "captured": "2026-12",
+  "vehicle": "2026 Tesla Model Y (simulated)",
+  "origin": "Washington, DC",
+  "destination": "New York, NY",
+  "route": {
+    "name": "Route A",
+    "via": "I 95, I 95 North, NJTP",
+    "distance_mi": 226,
+    "driving_min": 257
+  },
+  "start_soc_pct": 50,
+  "arrival_soc_pct": 15,
+  "charging_min": 21,
+  "detour_min": 0,
+  "stop_overhead_min": 10,
+  "total_min": 289,
+  "stops": [
+    {
+      "name": "Aberdeen, MD - Tesla Supercharger",
+      "network": "Tesla Supercharger",
+      "connector": "NACS",
+      "power_kw": 150,
+      "mile": 66,
+      "arrive_soc_pct": 20,
+      "depart_soc_pct": 50,
+      "charge_min": 9
+    },
+    {
+      "name": "Walt Whitman Service Plaza",
+      "network": "applegreen electric",
+      "connector": "CCS1",
+      "power_kw": 400,
+      "mile": 141,
+      "arrive_soc_pct": 16,
+      "depart_soc_pct": 54,
+      "charge_min": 12
+    }
+  ]
+}

@@ -6,12 +6,21 @@
  * recovery (P7-F15) it also answers `POST /auth/v1/recover`
  * (`resetPasswordForEmail`, always 200 like Supabase, which never says
  * whether the account exists) and `PUT /auth/v1/user` (`updateUser`, which
- * applies Supabase's 8-character minimum and changes nothing). Every other
- * path is a 404, so an unexpected Auth call fails loudly instead of passing.
+ * applies Supabase's 8-character minimum and changes nothing). For the demo
+ * buttons (P7-F16) it answers a password sign-in
+ * (`POST /auth/v1/token?grant_type=password`) as `E2E_DEMO_USER` only. Every
+ * other path is a 404, so an unexpected Auth call fails loudly instead of
+ * passing.
  */
 import { createServer } from "node:http";
 
-import { AUTH_STUB_PORT, supabaseUser, verifyJwt } from "./e2e-auth.mjs";
+import {
+  AUTH_STUB_PORT,
+  E2E_DEMO_USER,
+  passwordSession,
+  supabaseUser,
+  verifyJwt,
+} from "./e2e-auth.mjs";
 
 // The recovery calls come from the browser (the web app's origin), so the
 // stub answers CORS like Supabase does.
@@ -50,11 +59,28 @@ function readJson(req) {
 }
 
 const server = createServer(async (req, res) => {
-  const { pathname } = new URL(req.url ?? "/", "http://stub");
+  const { pathname, searchParams } = new URL(req.url ?? "/", "http://stub");
 
   if (req.method === "OPTIONS") {
     res.writeHead(204, CORS);
     return res.end();
+  }
+
+  // supabase.auth.signInWithPassword() from the browser (the demo buttons).
+  if (
+    req.method === "POST" &&
+    pathname === "/auth/v1/token" &&
+    searchParams.get("grant_type") === "password"
+  ) {
+    const body = await readJson(req);
+    if (body.email !== E2E_DEMO_USER.email || body.password !== E2E_DEMO_USER.password) {
+      return send(res, 400, {
+        code: 400,
+        error_code: "invalid_credentials",
+        msg: "Invalid login credentials",
+      });
+    }
+    return send(res, 200, passwordSession(E2E_DEMO_USER));
   }
 
   if (req.method === "GET" && pathname === "/health") {

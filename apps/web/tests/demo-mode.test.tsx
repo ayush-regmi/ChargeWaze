@@ -11,6 +11,7 @@ import {
   DemoBanner,
 } from "@/components/demo/demo-banner";
 import { DemoSignIn } from "@/components/demo/demo-sign-in";
+import { resetWakeApiForTests } from "@/components/demo/wake-api";
 import { isDemoEmail } from "@/lib/demo";
 import { env } from "@/lib/env";
 
@@ -94,6 +95,13 @@ describe("DemoSignIn", () => {
     signInWithPassword.mockReset();
     router.push.mockReset();
     router.refresh.mockReset();
+    // The API's /health answers at once (the slow paths: demo-open.test.tsx).
+    resetWakeApiForTests();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it("signs in to the demo account and opens the dashboard", async () => {
@@ -119,10 +127,10 @@ describe("DemoSignIn", () => {
     fireEvent.click(screen.getByRole("button", { name: "Explore the demo" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "The demo account couldn't sign in: Invalid login credentials",
+      "The demo couldn't open: Invalid login credentials",
     );
     expect(router.push).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Explore the demo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
   });
 });
 
