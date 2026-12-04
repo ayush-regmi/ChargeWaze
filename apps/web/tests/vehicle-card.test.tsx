@@ -162,8 +162,8 @@ describe("SpecsPanel", () => {
           connectors: ["NACS", "J1772"],
           charging_curve: [{ soc: 0.1, power_kw: 150 }],
           baseline_kwh_per_km: null,
-          catalog_baseline_kwh_per_km: null,
-          baseline_source: null,
+          catalog_baseline_kwh_per_km: 0.2,
+          baseline_source: "catalog",
         }}
         units="imperial"
       />,
@@ -172,7 +172,54 @@ describe("SpecsPanel", () => {
     expect(screen.getByText("NACS, J1772")).toBeInTheDocument();
     expect(screen.getByText("10%")).toBeInTheDocument();
     expect(screen.getByText("150 kW")).toBeInTheDocument();
+  });
+
+  it("says catalog specs were pre-filled only for a car with a catalog entry", () => {
+    // A catalog car (the bZ): the API returns the catalog's consumption estimate.
+    const catalogCar = {
+      usable_capacity_kwh: 71,
+      connectors: ["NACS", "CCS1", "J1772"],
+      charging_curve: [{ soc: 0.1, power_kw: 150 }],
+      baseline_kwh_per_km: null,
+      catalog_baseline_kwh_per_km: 0.2,
+      baseline_source: "catalog" as const,
+    };
+    const { unmount } = render(<SpecsPanel specs={catalogCar} units="imperial" />);
+    expect(screen.getByTestId("specs-source-note")).toHaveTextContent(
+      "Capacity, connectors and charging curve were pre-filled from the manufacturer catalog " +
+        "when you connected this car. Use Edit specs to set your own values.",
+    );
+    unmount();
+
+    // The user's own consumption on a catalog car doesn't change where the rest came from.
+    const { unmount: unmountEdited } = render(
+      <SpecsPanel
+        specs={{ ...catalogCar, baseline_kwh_per_km: 0.18, baseline_source: "vehicle" }}
+        units="imperial"
+      />,
+    );
     expect(screen.getByTestId("specs-source-note")).toHaveTextContent(/manufacturer catalog/);
+    unmountEdited();
+
+    // No catalog entry (the demo's Model Y): a neutral line.
+    render(
+      <SpecsPanel
+        specs={{
+          usable_capacity_kwh: 79,
+          connectors: ["NACS", "J1772"],
+          charging_curve: [{ soc: 0.1, power_kw: 250 }],
+          baseline_kwh_per_km: 0.178,
+          catalog_baseline_kwh_per_km: null,
+          baseline_source: "vehicle",
+        }}
+        units="imperial"
+      />,
+    );
+    const note = screen.getByTestId("specs-source-note");
+    expect(note).toHaveTextContent(
+      "These specs were set for this car. Use Edit specs to change them.",
+    );
+    expect(note).not.toHaveTextContent(/catalog/);
   });
 
   it("labels consumption by source", () => {
