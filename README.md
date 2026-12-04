@@ -6,9 +6,9 @@ ChargeWaze is a full-stack EV route planner and vehicle-analytics app. It reads 
 
 Once you've driven, ChargeWaze compares what it predicted with what the car reported.
 
-**Live:** [chargewaze.vercel.app](https://chargewaze.vercel.app). Sign-in is limited to an allowlist, because the production app holds real vehicle data. Anyone else can click **Explore the demo** on the sign-in page: a shared, read-only account with a simulated car and trips ([`docs/demo-script.md`](docs/demo-script.md)).
+**Live:** [chargewaze.vercel.app](https://chargewaze.vercel.app). Sign-in is limited to an allowlist, because the production app holds real vehicle data. Anyone else can click **Get a demo** on the landing page or **Explore the demo** on the sign-in page: a shared, read-only account with a simulated car and trips ([`docs/demo-script.md`](docs/demo-script.md)).
 
-![Trip Planner: Frederick, MD to Toronto, ON with three charging stops (simulated vehicle, recorded route and station data)](docs/images/trip-planner.png)
+![Trip Planner in the light theme: Washington, DC to New York, NY on Route A with one charging stop at a Tesla Supercharger in New Castle, DE, drawn in purple on the map (public demo, simulated car)](docs/images/trip-planner.png)
 
 ## What it does
 
@@ -19,7 +19,7 @@ Once you've driven, ChargeWaze compares what it predicted with what the car repo
 | **Charging** | Stations near a place, filtered to your car's connectors, with network, power and favorites. |
 | **Saved trips** | Plans you kept, and drives inferred from telemetry. Once you drive a saved plan, its page shows planned against actual energy and arrival charge. |
 | **Analytics** | Consumption by day, week or month, estimated vs observed energy, per-drive quality flags with reasons, and a CSV export that matches the page. |
-| **Garage and Profile** | Connect or disconnect cars through Smartcar Connect, edit vehicle specs, set planning preferences, review privacy consents, and delete the account. |
+| **Garage and Profile** | Connect or disconnect cars through Smartcar Connect, edit vehicle specs, set planning preferences, change your display name and theme (light, dark or system), review privacy consents, and delete the account. |
 
 Screenshots of each page are in [the tour below](#screenshots).
 
@@ -96,17 +96,22 @@ On the recorded Frederick, MD → Toronto, ON route (748 km, 121 candidate charg
 
 ## Screenshots
 
-All screenshots come from a local run in demo mode, seeded with [`seed_demo.py`](services/api/scripts/seed_demo.py). **The vehicle, its telemetry, its drives and its trips are simulated.** The routes and stations come from recorded Mapbox and AFDC responses in `fixtures/`. The demo banner on each page says so too.
+All screenshots come from the public demo on production ([chargewaze.vercel.app](https://chargewaze.vercel.app)) in the default light theme, taken on 2026-12-04. **The vehicle, its telemetry, its drives and its saved trip are simulated** (seeded daily by [`seed_demo.py`](services/api/scripts/seed_demo.py)); the banner on each page says so. Routes, maps and stations are live Mapbox and AFDC data. New searches are near Washington, DC and the new plan runs from Washington, DC to New York, NY; no screenshot uses a real location.
+
+![Landing page: "Plan EV trips around real charging", with Start for free and Get a demo buttons above a Dashboard preview](docs/images/landing.png)
+
+**Landing page.** What ChargeWaze does, **Start for free**, and **Get a demo**, which signs in to the shared demo account.
 
 | | |
 |---|---|
-| ![Sign-in page with the "Explore the demo" card](docs/images/sign-in-demo.png) **Sign-in.** **Explore the demo** signs in to a shared demo account. | ![Dashboard with the simulated Toyota bZ's battery and range, marked stale](docs/images/dashboard.png) **Dashboard.** The latest reading with its timestamp, marked stale once it's older than 15 minutes. |
-| ![Saved Frederick to Toronto trip with planned vs actual energy](docs/images/trip-planned-vs-actual.png) **Saved trip.** The plan next to the four drives matched to it. | ![Observed drives with high, medium and low quality badges](docs/images/observed-drives.png) **Observed drives.** Drives inferred from telemetry, each graded with a reason. |
-| ![Analytics with weekly consumption and estimated vs observed energy](docs/images/analytics.png) **Analytics.** Consumption over time and prediction error, with simulated data labeled. | ![Trip Planner with charging stops](docs/images/trip-planner.png) **Trip Planner.** Stops, charge at each arrival, and total time. |
+| ![Sign-in page: email and password form, Continue with Google, and the "Just looking around?" card with Explore the demo; a Charging page screenshot on the right](docs/images/sign-in-demo.png) **Sign-in.** **Explore the demo** under the form signs in to the shared demo account. | ![Dashboard for the simulated 2026 Toyota bZ: car illustration, 67% battery, 148 mi range, odometer, not charging, cable unplugged](docs/images/dashboard.png) **Dashboard.** The latest reading of each signal with its timestamp; the demo shows a calm "simulated data, refreshed daily" note instead of a stale warning. |
+| ![Charging Stations near Washington, DC: DC fast chargers of 150 kW or more within 10 mi, filtered to the car's CCS1, NACS and J1772 connectors, with green station pins on the map](docs/images/charging.png) **Charging.** Starts from DC fast, 150 kW+ stations within 10 mi that fit the car's connectors; every filter can be changed. | ![Trip Planner: Washington, DC to New York, NY with one charging stop, the route in purple](docs/images/trip-planner.png) **Trip Planner.** Two routes, a charging plan with arrival and departure charge, total time, and links to open it in Google Maps or Apple Maps. |
+| ![Saved Frederick, MD to Toronto, ON trip: planned vs actual distance, energy and charge, and four high-quality matched legs](docs/images/trip-planned-vs-actual.png) **Saved trip.** The plan next to the four drives matched to it. | ![Observed drives with medium and high quality badges, a "Simulated" tag, and Confirm / Reject buttons](docs/images/observed-drives.png) **Observed drives.** Drives inferred from telemetry, each graded with a reason. |
+| ![Analytics for the simulated bZ: 1,746 mi driven, observed vs estimated consumption, distance per week and consumption per week charts, with simulated data labeled](docs/images/analytics.png) **Analytics.** Consumption over time and prediction error, with simulated data labeled. | |
 
 ## Status
 
-ChargeWaze is in Phase 6 of six ([`docs/development-roadmap.md`](docs/development-roadmap.md)). All MVP features are merged and production is live. What's still open is checks that need the real car or accounts, listed in [`docs/manual-test-log.md`](docs/manual-test-log.md):
+All MVP features (Phases 1–6) are merged and production is live; Phase 7 (brand palette, light theme, landing page and page polish, [`docs/phase7_plan.md`](docs/phase7_plan.md)) is merged and deployed too ([`docs/development-roadmap.md`](docs/development-roadmap.md)). What's still open is checks that need the real car or accounts, listed in [`docs/manual-test-log.md`](docs/manual-test-log.md):
 
 | Phase | State |
 |---|---|
@@ -116,8 +121,9 @@ ChargeWaze is in Phase 6 of six ([`docs/development-roadmap.md`](docs/developmen
 | 4 Charging-aware planner | Code complete. Waits on M-07 and M-10 (saved-trip pages and a real-key plan with the car). |
 | 5 History and analytics | Code complete. Waits on M-11 (real drives produce legs). |
 | 6 Production and portfolio | Production deployed and smoke-tested (M-14, 2026-11-21). The public demo account is live on production (M-18, 2026-12-02). |
+| 7 Brand, theme and page polish | Merged and deployed (2026-12-04). The freshness threshold (P7-D6) waits on M-02. |
 
-Test suites on `main` at `0d7b27b`, run locally on 2026-11-21: 1,546 pytest tests, 513 Vitest tests (51 files) and 17 Playwright tests passed; ruff, mypy, ESLint and `tsc` were clean. The API has 33 OpenAPI paths (37 operations).
+Test suites on `main` at `abedc70`, run locally on 2026-12-04: 1,787 pytest tests, 698 Vitest tests (66 files) and 36 Playwright tests passed; ruff, mypy, ESLint and `tsc` were clean. The API has 33 OpenAPI paths (38 operations).
 
 Machine-learning energy models are post-MVP. No ML result is claimed until one beats the deterministic baseline on the same chronological split.
 
