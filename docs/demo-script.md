@@ -1,6 +1,6 @@
 # ChargeWaze demo script
 
-Status: **live on production ([M-18](manual-test-log.md#m-18--public-demo-account-on-production-p6-f2-adr-0012), 2026-12-02)** · Last updated: 2026-12-02
+Status: **live on production ([M-18](manual-test-log.md#m-18--public-demo-account-on-production-p6-f2-adr-0012), 2026-12-02)** · Last updated: 2026-12-04
 
 This is what a recruiter or reviewer sees and clicks in the public demo, in about five minutes, and what each step shows about how ChargeWaze is built. It follows the check in [`deployment.md`](deployment.md) §13.2 step 4.
 
@@ -10,7 +10,7 @@ This is what a recruiter or reviewer sees and clicks in the public demo, in abou
 |---|---|
 | **Demo URL** | [chargewaze.vercel.app](https://chargewaze.vercel.app), the production site ([ADR 0012](adr/0012-demo-account-in-production.md)). Click **Explore the demo** on the sign-in page ([`deployment.md`](deployment.md) §13.2). |
 | **Account** | None needed. The sign-in page has **Explore the demo**, which signs in to one shared, seeded account. Other sign-ins are limited to an allowlist. |
-| **Data** | Simulated: a 2026 Toyota bZ XLE AWD with about four weeks of drives and charging, written by [`seed_demo.py`](../services/api/scripts/seed_demo.py). Routes and stations come from recorded Mapbox and AFDC responses in `fixtures/`, so the road trip is real geography. Every page shows a "Public demo" banner. |
+| **Data** | Simulated: a 2026 Toyota bZ XLE AWD with about four weeks of drives and charging, written by [`seed_demo.py`](../services/api/scripts/seed_demo.py). The car reports the same six signals as the real bZ (battery, range, odometer, charging, charging detail, charging cable) and nothing it doesn't offer, such as charging power or charge limit. Routes and stations come from recorded Mapbox and AFDC responses in `fixtures/`, so the road trip is real geography. Every page shows a "Public demo" banner. |
 | **First load** | The API runs on Render's free plan and spins down when idle. If the first page takes a while, it's the API starting up. |
 
 The figures below come from a local demo-mode run on 2026-11-21 (seed `--now` = that day). The seed is deterministic for a given `--now`, but a re-seed on another day shifts dates and some values.
@@ -28,7 +28,7 @@ Open the demo URL and click **Explore the demo**.
 
 ### 2. Dashboard (20 seconds)
 
-- **What you see:** the simulated bZ's battery (62 % in the local run), range, odometer and charging state. Each value has the time it was recorded. A grey note says the data is simulated and refreshed daily: the demo is re-seeded every morning, so its last reading is up to a day old.
+- **What you see:** the simulated bZ's battery (62 % in the local run), range, odometer, charging state and charging cable. Each value has the time it was recorded. After the morning re-seed the car is parked at home and "Not charging": "Unplugged" most days, "Plugged in" on Mondays after an overnight charge (the weekend drives are longer). **View Vehicle** (the Garage) shows the same readings as chips. The Garage has two cars: the bZ (primary, with all the trips and analytics) and a simulated 2026 Tesla Model Y Premium AWD with a week of short drives, plugged in at home; **Set as primary** on the Model Y shows the read-only message. A grey note says the data is simulated and refreshed daily: the demo is re-seeded every morning, so its last reading is up to a day old.
 - **What it shows:** telemetry is stored with the provider's `recorded_at`. The Dashboard reads the cached latest state and never calls Smartcar on a page load. Stale data is labeled, not hidden ([ADR 0002](adr/0002-smartcar-v3-webhook-telemetry.md)). In live mode, **Refresh** makes one rate-limited Smartcar read to fill missed webhooks ([ADR 0010](adr/0010-on-demand-vehicle-refresh.md)). The demo doesn't offer it: the account is read-only, so the note replaces the amber "Data may be stale" banner and its **Refresh** button that a real account would see.
 
 ![Dashboard](images/dashboard.png)
