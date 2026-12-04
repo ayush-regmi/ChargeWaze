@@ -8,7 +8,8 @@ import { createClient } from "@/lib/supabase/browser";
 import { cn } from "@/lib/utils";
 
 /**
- * "Explore the demo" on the sign-in page of the public demo (P6-F2). Signs in
+ * "Explore the demo" under the sign-in and sign-up forms (P6-F2; moved below
+ * the form and restyled as a dashed callout in P7-F2). Signs in
  * to the shared demo account, whose credentials are public on purpose: the
  * API only ever serves it simulated data and refuses its writes, except
  * trip planning.
@@ -48,7 +49,7 @@ export function DemoSignIn({
   return (
     <section
       aria-labelledby="demo-sign-in-title"
-      className="space-y-3 rounded-md border border-border p-4"
+      className="space-y-3 rounded-lg border border-dashed border-border bg-muted/50 p-4 text-center"
     >
       <div className="space-y-1">
         <h2 id="demo-sign-in-title" className="text-sm font-semibold">
