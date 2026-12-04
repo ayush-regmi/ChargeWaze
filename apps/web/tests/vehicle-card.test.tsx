@@ -61,7 +61,7 @@ describe("VehicleCard", () => {
       "Battery82%",
       "Range300 km",
       "OdometerNo reading yet",
-      "StatusCharging",
+      "Charging statusCharging",
       "CablePlugged in",
     ]);
     expect(within(card).getByText("Up to date")).toBeInTheDocument();
@@ -92,7 +92,7 @@ describe("VehicleCard", () => {
       "BatteryNo reading yet",
       "RangeNo reading yet",
       "OdometerNo reading yet",
-      "StatusNo reading yet",
+      "Charging statusNo reading yet",
     ]);
   });
 

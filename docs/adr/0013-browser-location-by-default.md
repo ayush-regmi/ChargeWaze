@@ -25,12 +25,23 @@ We will use the browser's location on page load **only when the user has already
 - **Rounding.** Every browser position (automatic or from the button) is rounded to 3 decimals, about 110 m, before use. It goes into page URLs, which end up in browser history and in the hosts' request logs; 110 m is plenty for "chargers near me" or a trip start.
 - **What's stored.** A nearby-charger search sends the position to our API in the request and nothing keeps it. A planner start from the browser is stored like any other start: `POST /routes/plan` keeps a plan's origin in `planned_trips.origin` (Phase 4), and an unsaved plan is deleted after the retention window (`PRIVACY_UNSAVED_TRIP_DAYS`, 30 days by default). The Profile privacy panel says so.
 
+### Update (P7-F19, 2026-12-04): an in-app ask before the browser's
+
+The pages still never open the browser's prompt on load. What changed is what a user sees before deciding: `UseMyLocation` (`apps/web/components/places/use-my-location.tsx`) now reads the permission too (`location-permission.ts`) and, where the Permissions API answers:
+
+- **`prompt`:** a short explanation ("Use your location? … rounded to about 100 m") with **Allow location**, which opens the browser's prompt, and **Not now**. It replaces the button until dismissed.
+- **`denied`** (or the user refuses the browser's prompt): how to turn location back on in the browser's site settings, with **Got it**.
+- **`granted`:** just the button, as before; `useAutoLocate` has already used the position.
+- **No Permissions API:** just the button, as before.
+
+A dismissed hint, or one location read that worked, is remembered in this browser only (`localStorage`, key `cw-location-hint-dismissed`; no position is stored), so the pages don't ask on every view. Browsers such as Safari, which may report `prompt` on every visit, don't re-ask after location has worked once.
+
 ## Consequences
 
 - **Easier:** a returning user who allowed location once lands on chargers near them, and the planner already has a start.
 - **Harder / to watch:**
   - Every Charging visit with location allowed runs one station search (AFDC allows about 1,000 requests an hour per key), and every visit to either page loads the Mapbox map (counts toward Mapbox's monthly map loads).
-  - A first-time visitor still has to press the button once; that is deliberate.
+  - A first-time visitor still has to press a button once; that is deliberate. Since P7-F19 that button sits in a short explanation instead of standing alone.
   - Positions are about 110 m less precise than before, including for a planner start from the button.
 
 ## Alternatives considered

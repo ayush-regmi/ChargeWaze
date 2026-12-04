@@ -64,7 +64,7 @@ export function RefreshButton({
         disabled={pending}
         className={cn(
           // Brand purple outline (ADR 0014: Refresh is purple); the solid
-          // purple button on the Dashboard is "Plan Trip".
+          // purple button on the Dashboard is "Plan a trip".
           "w-32 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary",
           align === "end" ? "justify-self-end" : "justify-self-start",
         )}

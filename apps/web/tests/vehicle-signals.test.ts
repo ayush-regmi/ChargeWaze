@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   chargingDetailLabel,
   isLowBattery,
+  isOlderThanUpdate,
   currentChargingDetail,
   latestReadings,
   listsSignal,
@@ -86,7 +87,7 @@ describe("latestReadings", () => {
     expect(readings.map((r) => [r.label, r.value])).toEqual([
       ["Battery", "50%"],
       ["Range", "100 mi"],
-      ["Status", "Not charging"],
+      ["Charging status", "Not charging"],
       ["Cable", "Unplugged"],
     ]);
   });
@@ -119,6 +120,26 @@ describe("latestReadings detail", () => {
       [],
       "metric",
     );
-    expect(readings.map((r) => r.label)).toEqual(["Status", "Cable"]);
+    expect(readings.map((r) => r.label)).toEqual(["Charging status", "Cable"]);
+  });
+});
+
+describe("isOlderThanUpdate", () => {
+  const latest = "2026-12-03T18:00:00Z";
+
+  it("treats readings within five minutes as part of the latest update", () => {
+    expect(isOlderThanUpdate("2026-12-03T18:00:00Z", latest)).toBe(false);
+    expect(isOlderThanUpdate("2026-12-03T17:55:00Z", latest)).toBe(false);
+  });
+
+  it("flags older readings", () => {
+    expect(isOlderThanUpdate("2026-12-03T17:54:59Z", latest)).toBe(true);
+    expect(isOlderThanUpdate("2026-12-02T09:00:00Z", latest)).toBe(true);
+  });
+
+  it("never flags a missing or unreadable time", () => {
+    expect(isOlderThanUpdate(undefined, latest)).toBe(false);
+    expect(isOlderThanUpdate("2026-12-02T09:00:00Z", null)).toBe(false);
+    expect(isOlderThanUpdate("nope", latest)).toBe(false);
   });
 });

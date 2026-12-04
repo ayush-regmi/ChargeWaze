@@ -50,5 +50,6 @@ test("without permission, nothing asks for location on load", async ({ page }) =
   await expect(page.getByText(/Search for a place or use your location/)).toBeVisible();
   await page.waitForTimeout(500);
   await expect(page).not.toHaveURL(/lat=/);
-  await expect(page.getByRole("button", { name: "Use my location" })).toBeVisible();
+  // The in-app ask (P7-F19) waits for a click; see location-prompt.spec.ts.
+  await expect(page.getByRole("button", { name: "Allow location" })).toBeVisible();
 });

@@ -133,7 +133,7 @@ export function latestReadings(
     },
     {
       code: "charging_status",
-      label: "Status",
+      label: "Charging status",
       value: charging == null ? null : charging ? "Charging" : "Not charging",
       tone: charging ? "success" : "neutral",
     },
@@ -156,3 +156,35 @@ export function latestReadings(
     return r.value !== null || listsSignal(supported, r.code);
   });
 }
+
+/**
+ * Readings stamped within this much of the latest update count as part of it.
+ * The car stamps each signal separately, seconds to minutes apart (P7-R1), so
+ * a strict comparison would flag nearly every reading as "older".
+ */
+export const SAME_UPDATE_MS = DETAIL_MAX_LAG_MS;
+
+/**
+ * Whether a signal's reading is older than the vehicle's latest update, so
+ * the Dashboard should say when it was taken (P7-F19: timestamps only as
+ * exceptions). Missing or unparseable times are never flagged.
+ */
+export function isOlderThanUpdate(
+  readingAt: string | null | undefined,
+  latestAt: string | null | undefined,
+): boolean {
+  if (!readingAt || !latestAt) return false;
+  const lag = Date.parse(latestAt) - Date.parse(readingAt);
+  return !Number.isNaN(lag) && lag > SAME_UPDATE_MS;
+}
+
+/** Labels for the Dashboard's "Reading times" list, in display order. */
+export const READING_TIME_LABELS: ReadonlyArray<readonly [code: string, label: string]> = [
+  ["soc_percent", "Battery"],
+  ["range_km", "Range"],
+  ["odometer_km", "Odometer"],
+  ["is_charging", "Charging status"],
+  ["charging_status_detail", "Charging detail"],
+  ["charging_power_kw", "Charging power"],
+  ["cable_connected", "Cable"],
+];
