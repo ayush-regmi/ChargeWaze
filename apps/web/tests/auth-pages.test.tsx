@@ -30,15 +30,6 @@ describe.each([
   ["sign-in", SignInPage, "Sign in"],
   ["sign-up", SignUpPage, "Create account"],
 ] as const)("%s page", (_name, Page, submit) => {
-  it("puts Explore the demo under the form", () => {
-    stubDemo(true);
-    render(<Page />);
-    const submitButton = screen.getByRole("button", { name: submit });
-    const demo = screen.getByRole("region", { name: "Just looking around?" });
-    expect(precedes(submitButton, demo)).toBe(true);
-    expect(screen.getByRole("button", { name: "Explore the demo" })).toBeInTheDocument();
-  });
-
   it("has no demo callout without demo credentials", () => {
     stubDemo(false);
     render(<Page />);
@@ -49,6 +40,28 @@ describe.each([
     stubDemo(false);
     render(<Page />);
     expect(screen.getByRole("button", { name: submit }).className).toContain("bg-primary");
+  });
+});
+
+describe("demo entry point (P7-D11)", () => {
+  it("sign-in offers the demo as one link right under the heading", () => {
+    stubDemo(true);
+    render(<SignInPage />);
+    const heading = screen.getByRole("heading", { level: 1, name: "Sign in to ChargeWaze" });
+    const demo = screen.getByRole("button", { name: "Explore the demo without an account" });
+    const submitButton = screen.getByRole("button", { name: "Sign in" });
+    expect(precedes(heading, demo)).toBe(true);
+    expect(precedes(demo, submitButton)).toBe(true);
+    expect(screen.queryByRole("region", { name: "Just looking around?" })).toBeNull();
+  });
+
+  it("sign-up keeps the demo callout under the form", () => {
+    stubDemo(true);
+    render(<SignUpPage />);
+    const submitButton = screen.getByRole("button", { name: "Create account" });
+    const demo = screen.getByRole("region", { name: "Just looking around?" });
+    expect(precedes(submitButton, demo)).toBe(true);
+    expect(screen.getByRole("button", { name: "Explore the demo" })).toBeInTheDocument();
   });
 });
 

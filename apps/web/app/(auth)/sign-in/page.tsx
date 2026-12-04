@@ -16,6 +16,9 @@ export default function SignInPage() {
       <div className="space-y-8">
         <div className="space-y-1 text-center">
           <h1 className="text-2xl font-semibold tracking-tight">Sign in to ChargeWaze</h1>
+          {demo && (
+            <DemoSignIn variant="link" email={demo.email} password={demo.password} />
+          )}
         </div>
         <Suspense>
           <AuthForm
@@ -30,7 +33,6 @@ export default function SignInPage() {
             Sign up
           </Link>
         </p>
-        {demo && <DemoSignIn email={demo.email} password={demo.password} />}
       </div>
     </AuthFrame>
   );
