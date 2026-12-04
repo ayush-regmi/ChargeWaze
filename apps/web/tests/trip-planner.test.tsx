@@ -113,6 +113,37 @@ describe("TripPlanner", () => {
     expect(mapProps).toHaveBeenLastCalledWith(expect.objectContaining({ center: TORONTO }));
   });
 
+  describe("Phase 7 polish (P7-F3)", () => {
+    it("puts the map in the full-height pane beside the list, before and after a route", async () => {
+      const { unmount } = renderPlanner({ initial: EMPTY_TRIP });
+      expect(within(screen.getByTestId("map-pane-map")).getByTestId("map-stub")).toBeInTheDocument();
+      const prompt = screen.getByTestId("planner-prompt");
+      expect(prompt).toHaveTextContent(/Choose where you're starting/);
+      expect(prompt).toHaveClass("border-dashed", "border-primary/30");
+      unmount();
+
+      renderPlanner();
+      await screen.findByRole("list", { name: "Routes" });
+      expect(within(screen.getByTestId("map-pane-map")).getByTestId("map-stub")).toBeInTheDocument();
+    });
+
+    it("marks a start at my location in green, on the page and on the map", () => {
+      const mine = { lat: 39.414, lon: -77.411, label: "My location" };
+      const { unmount } = renderPlanner({ initial: { ...EMPTY_TRIP, origin: mine } });
+      expect(screen.getByTestId("start-is-my-location")).toHaveClass("text-success");
+      expect(mapProps).toHaveBeenLastCalledWith(
+        expect.objectContaining({ center: mine, centerTone: "live" }),
+      );
+      unmount();
+
+      renderPlanner({ initial: { ...EMPTY_TRIP, origin: FREDERICK } });
+      expect(screen.queryByTestId("start-is-my-location")).not.toBeInTheDocument();
+      expect(mapProps).toHaveBeenLastCalledWith(
+        expect.objectContaining({ center: FREDERICK, centerTone: "default" }),
+      );
+    });
+  });
+
   describe("auto-locate (ADR 0013)", () => {
     afterEach(clearGeolocationStub);
 

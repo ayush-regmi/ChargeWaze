@@ -1,3 +1,4 @@
+import { BookmarkCheck } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -5,6 +6,7 @@ import type { components } from "@chargewaze/api-client";
 
 import { LocalTime } from "@/components/garage/local-time";
 import { DataAttribution } from "@/components/map/attribution";
+import { Badge } from "@/components/ui/badge";
 import { formatDistanceText } from "@/lib/geo-format";
 import { navTripFromPlan } from "@/lib/navigation-links";
 import { networkLabel } from "@/lib/networks";
@@ -144,6 +146,13 @@ export function TripDetail({
             {title}
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            {trip.saved_at ? (
+              // Purple: the user's own saved things (ADR 0014).
+              <Badge tone="brand" data-testid="saved-badge">
+                <BookmarkCheck aria-hidden className="size-3" />
+                Saved
+              </Badge>
+            ) : null}
             <PlanStatusBadge planStatus={trip.plan_status} />
             <span>
               Planned <LocalTime iso={trip.created_at} />

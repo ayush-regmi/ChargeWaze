@@ -1,5 +1,6 @@
 "use client";
 
+import { BookmarkCheck } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
@@ -119,7 +120,8 @@ function SaveTripInBrowser({ plan }: { plan: PlanResponse }) {
   const [saved, setSaved] = useState<"saved" | "failed" | null>(null);
   if (saved === "saved") {
     return (
-      <p role="status" className="text-sm text-success">
+      <p role="status" className="flex flex-wrap items-center gap-1.5 text-sm text-primary">
+        <BookmarkCheck aria-hidden className="size-4" />
         Saved in this browser.{" "}
         <Link
           href={`/trips/local/${plan.trip_id}`}
@@ -164,7 +166,8 @@ function SaveTripToAccount({ tripId, ready }: { tripId: string; ready: boolean }
   const [pending, startTransition] = useTransition();
   if (state?.ok) {
     return (
-      <p role="status" className="text-sm text-success">
+      <p role="status" className="flex flex-wrap items-center gap-1.5 text-sm text-primary">
+        <BookmarkCheck aria-hidden className="size-4" />
         Saved.{" "}
         <Link href={`/trips/${tripId}`} className="font-medium underline-offset-2 hover:underline">
           View trip

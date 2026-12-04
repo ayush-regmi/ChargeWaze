@@ -9,6 +9,7 @@ import { LazyMapView } from "@/components/map/lazy-map-view";
 import {
   basemapConfig,
   boundsOf,
+  centerColor,
   mapPalette,
   routeFeatures,
   segmentFeatures,
@@ -120,5 +121,14 @@ describe("map theme (ADR 0014, P7-D5)", () => {
     expect(mapPalette(true).route).toBe("#a78bfa");
     expect(mapPalette(false).compatible).toBe("#16a34a");
     expect(mapPalette(true).halo).not.toBe(mapPalette(false).halo);
+  });
+
+  it("draws the centre marker in the text colour by default and green when live", () => {
+    for (const dark of [false, true]) {
+      const palette = mapPalette(dark);
+      expect(centerColor(palette, "default")).toBe(palette.text);
+      expect(centerColor(palette, "live")).toBe(palette.compatible);
+    }
+    expect(centerColor(mapPalette(false), "live")).toBe("#16a34a");
   });
 });

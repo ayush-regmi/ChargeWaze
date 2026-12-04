@@ -63,6 +63,15 @@ test.describe("with a fresh battery reading", () => {
       "derived from published figures, not measured",
     );
 
+    // Drive it: the details stay closed until the toggle opens them (P7-F3).
+    const maps = result.getByTestId("open-in-maps");
+    await expect(maps.getByRole("link", { name: "Open in Google Maps" })).toBeVisible();
+    await expect(maps.getByRole("link", { name: "Open in Apple Maps" })).toBeVisible();
+    const how = maps.getByText(/Opens directions with your \d+ charging stops? in order/);
+    await expect(how).toBeHidden();
+    await maps.getByText("How these links work").click();
+    await expect(how).toBeVisible();
+
     await result.getByRole("button", { name: "Save trip" }).click();
     await expect(result.getByRole("status")).toContainText("Saved.");
 
