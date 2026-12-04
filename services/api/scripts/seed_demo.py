@@ -4,27 +4,29 @@
     uv run python scripts/seed_demo.py --user-id <demo auth user UUID> --target HOST/DBNAME
 
 Gives the demo account (a Supabase auth user you create in the production
-project; architecture.md §7.2) one simulated 2026 Toyota bZ XLE AWD and about four weeks of history:
-weekday commutes, weekend errands, home charging, and a Frederick, MD →
-Toronto, ON road trip with DC fast-charging stops and a drive back. The bZ is
-the primary vehicle. A second car, a 2026 Tesla Model Y Premium AWD, has a
-week of short drives and nightly home charging so the Garage shows two cars;
-no legs or backtests are inferred for it, so Analytics shows the bZ only.
+project; architecture.md §7.2) two simulated cars. The primary one, a 2026
+Tesla Model Y Premium AWD, has about four weeks of history: weekday commutes,
+weekend errands, home charging, and a Frederick, MD → Toronto, ON road trip
+with Supercharger stops and a drive back. It is listed first and is the car
+the Dashboard, Analytics and Garage open on (P7-F12). A second car, a 2026
+Toyota bZ XLE AWD, has a week of short drives and nightly home charging so the
+Garage shows two cars; no legs or backtests are inferred for it, so its
+Analytics page is empty.
 
 - Every row it writes is ``is_simulated = true``; telemetry is
   ``source = 'simulated'``. Telemetry has no location (Phase 3 D12); the trip
   endpoints are public city-centre points.
-- The car reports the six signals the real bZ reports (SoC, range, odometer,
+- Both cars report the six signals the real bZ reports (SoC, range, odometer,
   charging, charging detail, cable), under ChargeWaze codes, and nothing the
-  bZ doesn't offer (charging power, charge limit). The cable is plugged in
-  from the start of each charge until the next drive.
+  demo has never seen a real car report (charging power, charge limit). The
+  cable is plugged in from the start of each charge until the next drive.
 - The road trip's plan is made by the real planner (``plan_trip``) from the
   recorded Mapbox Directions and AFDC fixtures in the repo's ``fixtures/``
   folder, with no network call. Observed legs, the plan match and the
   backtests come from the real Phase 5 pipeline (``run_for_vehicle``), so
   every page shows numbers the app computed itself.
-- The values are generated from a fixed random seed relative to ``--now``,
-  so the same ``--now`` gives the same data. Re-running replaces the demo
+- The values are generated from fixed random seeds (one stream per car)
+  relative to ``--now``, so the same ``--now`` gives the same data. Re-running replaces the demo
   account's data (vehicles cascade to telemetry, plans and legs); run it daily
   if the demo should keep looking recent.
 
@@ -91,32 +93,37 @@ from app.modules.trips.observed_service import inference_settings, run_for_vehic
 from app.modules.users.models import Profile, UserPreferences  # noqa: E402
 from app.modules.users.privacy_models import AccountDeletion  # noqa: E402
 from app.modules.vehicles.models import Vehicle, VehicleSpecs, VehicleTelemetry  # noqa: E402
-from app.modules.vehicles.spec_catalog import lookup_spec  # noqa: E402
+from app.modules.vehicles.spec_catalog import CatalogSpec, lookup_spec  # noqa: E402
 from app.modules.vehicles.telemetry_service import apply_to_latest_state  # noqa: E402
 
 FIXTURES = API_ROOT.parents[1] / "fixtures"
 DIRECTIONS_FIXTURE = FIXTURES / "mapbox" / "directions_frederick_toronto.json"
 STATIONS_FIXTURE = FIXTURES / "stations" / "afdc" / "nearby_route_cross_border_dc_fast.json"
 
-DEMO_MAKE, DEMO_MODEL, DEMO_YEAR = "TOYOTA", "bZ XLE AWD", 2026
+BZ_MAKE, BZ_MODEL, BZ_YEAR = "TOYOTA", "bZ XLE AWD", 2026
 DEMO_DISPLAY_NAME = "Demo Driver"
 HOME_TZ = ZoneInfo("America/New_York")  # Frederick, MD
 # The recorded fixtures are for exactly this pair (fixtures/mapbox/README.md).
 FREDERICK = PlanEndpoint(lat=39.4143, lon=-77.4105, label="Frederick, MD")
 TORONTO = PlanEndpoint(lat=43.6532, lon=-79.3832, label="Toronto, ON")
 
-HISTORY_DAYS = 28
+HISTORY_DAYS = 28  # the primary car (the Model Y)
 ROAD_TRIP_DAYS_AGO = 4  # inside matching.CANDIDATE_DAYS, so the plan is matched
-RANDOM_SEED = 20261120
+SECOND_CAR_HISTORY_DAYS = 7  # the bZ: a modest week of readings, enough for the Garage
+# One random stream per car, so changing one car's history never moves the other's.
+RANDOM_SEED = 20261120  # the primary car's four weeks and road trip
+SECOND_CAR_RANDOM_SEED = 20261204  # the bZ's week
 READING_EVERY = timedelta(minutes=5)
-HOME_CHARGER_KW = 7.2  # Level 2 (J1772)
+BZ_HOME_CHARGER_KW = 7.2  # Level 2 (J1772)
+BZ_DC_AVERAGE_KW = 95.0
 HOME_CHARGE_TO = 80.0
 DC_CHARGE_TO = 80.0
 RAW_PAYLOAD = {"generator": "seed_demo", "version": 1}
-# What the simulated car "supports", for the Garage page: ChargeWaze codes (the
+# What the simulated cars "support", for the Garage page: ChargeWaze codes (the
 # values of SIGNAL_MAP, as ``supported_signal_codes`` stores them for a real
 # car), for the six signals the real bZ reports (smartcar-v3-notes.md). Not
-# charging power or charge limit: the bZ doesn't offer them (P7-R1).
+# charging power or charge limit: the bZ doesn't offer them (P7-R1), and no
+# real Tesla has been connected to measure them. Both cars use this list.
 SUPPORTED_SIGNALS = [
     "cable_connected",
     "charging_status",
@@ -139,7 +146,7 @@ _UNIT: dict[str, str | None] = {
 DETAIL_CHARGING = "CHARGING"
 DETAIL_NOT_CHARGING = "NOT_CHARGING"
 
-# The second car. The spec catalog only has the bZ, so the Model Y's specs go
+# The primary car. The spec catalog only has the bZ, so the Model Y's specs go
 # on its own vehicle_specs row (the Garage shows the consumption as the car's
 # own value). Sources, the way spec_catalog.py cites them:
 # - Usable capacity 79.0 kWh (82.0 kWh nominal) and 287 Wh/mi mild-weather
@@ -153,7 +160,10 @@ DETAIL_NOT_CHARGING = "NOT_CHARGING"
 # - Charging curve DERIVED, not measured: built to match EV Database's 250 kW
 #   peak, 125 kW average 10-80 % and 28 min 10-80 % (same page); gives 10-80 %
 #   in 26.1 min (127 kW average) with app.modules.energy.charging.
-# - Home charging at 11 kW: its on-board AC charger (same page).
+# - Home charging at 11 kW: its on-board AC charger (same page), on a Wall
+#   Connector (NACS).
+# - DC fast charging (Superchargers, NACS) at a 125 kW average: EV Database's
+#   10-80 % average (same page); the planner's stops are capped at it too.
 MODEL_Y_MAKE, MODEL_Y_MODEL, MODEL_Y_YEAR = "TESLA", "Model Y Premium AWD", 2026
 MODEL_Y_USABLE_KWH = Decimal("79.0")
 MODEL_Y_KWH_PER_KM = Decimal("0.178")
@@ -168,8 +178,7 @@ MODEL_Y_CHARGING_CURVE = (
     {"soc": 1.00, "power_kw": 15.0},
 )
 MODEL_Y_HOME_CHARGER_KW = 11.0
-MODEL_Y_HISTORY_DAYS = 7  # a modest week of readings, enough for the Garage
-MODEL_Y_RANDOM_SEED = 20261204  # its own stream, so the bZ's data never changes
+MODEL_Y_DC_AVERAGE_KW = 125.0
 
 REAL_DATA_CHECK = text(
     "SELECT EXISTS (SELECT 1 FROM vehicles WHERE user_id = :user_id AND NOT is_simulated)"
@@ -186,13 +195,13 @@ class SeedRefused(Exception):
 @dataclass(frozen=True)
 class SeedSummary:
     user_id: uuid.UUID
-    vehicle_id: uuid.UUID
+    vehicle_id: uuid.UUID  # the primary Model Y
     trip_id: uuid.UUID
     telemetry_rows: int
     legs_created: int
     plans_matched: int
     auth_guard: bool  # False on a database without Supabase's auth schema
-    second_vehicle_id: uuid.UUID  # the Model Y
+    second_vehicle_id: uuid.UUID  # the bZ
     second_vehicle_telemetry_rows: int
 
 
@@ -311,13 +320,15 @@ class _Car:
 
     capacity_kwh: float
     baseline_kwh_per_km: float
+    home_charger_kw: float  # AC: home, and the hotel on the road trip
+    dc_average_kw: float  # DC fast charging, on average
     odometer_km: float
     soc: float
     rng: random.Random
     readings: list[_Reading] = field(default_factory=list)
 
     def _emit(self, at: datetime, *, odometer: bool = True) -> None:
-        soc = round(self.soc)  # the bZ reports whole percent
+        soc = round(self.soc)  # whole percent, as the real bZ reports it; both cars do
         if odometer:
             self.readings.append(_Reading(at, "odometer", round(self.odometer_km, 1)))
         self.readings.append(_Reading(at, "soc", soc))
@@ -382,7 +393,7 @@ class _Car:
                 at = self.drive(at, leg, leg / speed_kmh * 60, factor)
                 left -= leg
             if left > 0.5:
-                at = self.charge(at + timedelta(minutes=4), DC_CHARGE_TO, 95.0)
+                at = self.charge(at + timedelta(minutes=4), DC_CHARGE_TO, self.dc_average_kw)
                 at += timedelta(minutes=6)
         return at
 
@@ -414,10 +425,10 @@ def _ordinary_day(car: _Car, day: date) -> None:
 
 def _overnight_charge(car: _Car, day: date, *, to_soc: float = HOME_CHARGE_TO) -> None:
     if car.soc < 60 or to_soc > HOME_CHARGE_TO:
-        car.charge(_local(day, 22, 0), to_soc, HOME_CHARGER_KW)
+        car.charge(_local(day, 22, 0), to_soc, car.home_charger_kw)
 
 
-def _model_y_day(car: _Car, day: date) -> None:
+def _second_car_day(car: _Car, day: date) -> None:
     """A second driver: a short commute, weekend errands, plugged in every evening."""
 
     rng = car.rng
@@ -435,11 +446,14 @@ def _model_y_day(car: _Car, day: date) -> None:
         car.drive(_local(day, 13, 0), rng.uniform(6.0, 10.0), 16, rng.uniform(0.9, 1.05))
     else:
         car.drive(_local(day, 14, 0), rng.uniform(8.0, 12.0), 20, rng.uniform(0.9, 1.05))
-    car.charge(_local(day, 19, 30), HOME_CHARGE_TO, MODEL_Y_HOME_CHARGER_KW)
+    car.charge(_local(day, 19, 30), HOME_CHARGE_TO, car.home_charger_kw)
 
 
 def _follow_plan(car: _Car, start: datetime, plan: PlanResponse) -> datetime:
-    """Drive the plan's route, charging at its stops to its departure SoC."""
+    """Drive the plan's route, charging at its stops to its departure SoC.
+
+    Charging runs at 70 % of the station's power, at most the car's DC average.
+    """
 
     assert plan.route is not None and plan.totals is not None
     route_km = plan.route.distance_km
@@ -452,9 +466,8 @@ def _follow_plan(car: _Car, start: datetime, plan: PlanResponse) -> datetime:
         ) * factor
         km *= car.rng.uniform(1.0, 1.015)
         at = car.drive(at, km, km * minutes_per_km, car.rng.uniform(1.01, 1.06))
-        at = car.charge(
-            at + timedelta(minutes=3), stop.departure_soc * 100, stop.station.power_kw * 0.7
-        )
+        power_kw = min(stop.station.power_kw * 0.7, car.dc_average_kw)
+        at = car.charge(at + timedelta(minutes=3), stop.departure_soc * 100, power_kw)
         at += timedelta(minutes=5)
         prev_along, prev_off = stop.distance_along_route_km, stop.distance_from_route_km
     km = (route_km - prev_along) + prev_off * factor
@@ -579,11 +592,11 @@ def seed(
     current = (now or datetime.now(UTC)).astimezone(UTC)
     check_settings(settings, user_id)
     check_no_real_data(db, user_id)
-    catalog = lookup_spec(DEMO_MAKE, DEMO_MODEL, DEMO_YEAR)
+    bz_catalog = lookup_spec(BZ_MAKE, BZ_MODEL, BZ_YEAR)
     if (
-        catalog is None
-        or catalog.usable_capacity_kwh is None
-        or catalog.baseline_kwh_per_km is None
+        bz_catalog is None
+        or bz_catalog.usable_capacity_kwh is None
+        or bz_catalog.baseline_kwh_per_km is None
     ):
         raise SeedRefused("The spec catalog has no 2026 bZ XLE AWD entry.")
     for path in (DIRECTIONS_FIXTURE, STATIONS_FIXTURE):
@@ -598,17 +611,20 @@ def seed(
         user_id=user_id,
         smartcar_vehicle_id=None,
         smartcar_user_id=None,
-        make=DEMO_MAKE,
-        model=DEMO_MODEL,
-        year=DEMO_YEAR,
+        make=MODEL_Y_MAKE,
+        model=MODEL_Y_MODEL,
+        year=MODEL_Y_YEAR,
         connection_status="connected",
         supported_signals=list(SUPPORTED_SIGNALS),
+        # An hour after the bZ: the Garage lists the newest connection first,
+        # so the primary Model Y is on top.
         connected_at=_local(first_day, 6, 0),
         is_simulated=True,
         specs=VehicleSpecs(
-            usable_capacity_kwh=catalog.usable_capacity_kwh,
-            connectors=list(catalog.connectors),
-            charging_curve=[dict(p) for p in catalog.charging_curve],
+            usable_capacity_kwh=MODEL_Y_USABLE_KWH,
+            connectors=list(MODEL_Y_CONNECTORS),
+            charging_curve=[dict(p) for p in MODEL_Y_CHARGING_CURVE],
+            baseline_kwh_per_km=MODEL_Y_KWH_PER_KM,
         ),
     )
     db.add(vehicle)
@@ -618,9 +634,11 @@ def seed(
 
     rng = random.Random(RANDOM_SEED)
     car = _Car(
-        capacity_kwh=float(catalog.usable_capacity_kwh),
-        baseline_kwh_per_km=float(catalog.baseline_kwh_per_km),
-        odometer_km=4812.0,
+        capacity_kwh=float(MODEL_Y_USABLE_KWH),
+        baseline_kwh_per_km=float(MODEL_Y_KWH_PER_KM),
+        home_charger_kw=MODEL_Y_HOME_CHARGER_KW,
+        dc_average_kw=MODEL_Y_DC_AVERAGE_KW,
+        odometer_km=9650.0,
         soc=78.0,
         rng=rng,
     )
@@ -671,16 +689,16 @@ def seed(
         .values(saved_at=planned_at + timedelta(minutes=2))
     )
     arrived = _follow_plan(car, departure, plan)
-    car.charge(arrived + timedelta(minutes=40), HOME_CHARGE_TO, HOME_CHARGER_KW)  # hotel L2
+    car.charge(arrived + timedelta(minutes=40), HOME_CHARGE_TO, car.home_charger_kw)  # hotel AC
 
     # A day in Toronto, then the drive home (no plan: shows unmatched legs).
     toronto_day = trip_day + timedelta(days=1)
     car.drive(_local(toronto_day, 10, 0), rng.uniform(14.0, 18.0), 35, 0.95)
     car.drive(_local(toronto_day, 15, 0), rng.uniform(14.0, 18.0), 40, 0.95)
-    car.charge(_local(toronto_day, 21, 0), 95.0, HOME_CHARGER_KW)
+    car.charge(_local(toronto_day, 21, 0), 95.0, car.home_charger_kw)
     home_day = trip_day + timedelta(days=2)
     back = car.long_drive(_local(home_day, 8, 0), plan.route.distance_km * 1.01, 92.0, 1.08)  # type: ignore[union-attr]
-    car.charge(back + timedelta(minutes=30), HOME_CHARGE_TO, HOME_CHARGER_KW)
+    car.charge(back + timedelta(minutes=30), HOME_CHARGE_TO, car.home_charger_kw)
 
     day = home_day + timedelta(days=1)
     while day <= today:
@@ -697,8 +715,8 @@ def seed(
         now=current,
         settings=inference_settings(settings),
     )
-    model_y, model_y_rows = _seed_model_y(
-        db, user_id=user_id, first_day=first_day, today=today, current=current
+    bz, bz_rows = _seed_bz(
+        db, user_id=user_id, catalog=bz_catalog, first_day=first_day, today=today, current=current
     )
     return SeedSummary(
         user_id=user_id,
@@ -708,51 +726,61 @@ def seed(
         legs_created=summary.legs_created,
         plans_matched=summary.plans_matched,
         auth_guard=auth_guard,
-        second_vehicle_id=model_y.id,
-        second_vehicle_telemetry_rows=model_y_rows,
+        second_vehicle_id=bz.id,
+        second_vehicle_telemetry_rows=bz_rows,
     )
 
 
-def _seed_model_y(
-    db: Session, *, user_id: uuid.UUID, first_day: date, today: date, current: datetime
+def _seed_bz(
+    db: Session,
+    *,
+    user_id: uuid.UUID,
+    catalog: CatalogSpec,
+    first_day: date,
+    today: date,
+    current: datetime,
 ) -> tuple[Vehicle, int]:
-    """The second car: telemetry only, no legs or backtests (the bZ's Analytics stay as is)."""
+    """The second car: telemetry only, no legs or backtests."""
 
+    assert catalog.usable_capacity_kwh is not None and catalog.baseline_kwh_per_km is not None
     vehicle = Vehicle(
         user_id=user_id,
         smartcar_vehicle_id=None,
         smartcar_user_id=None,
-        make=MODEL_Y_MAKE,
-        model=MODEL_Y_MODEL,
-        year=MODEL_Y_YEAR,
+        make=BZ_MAKE,
+        model=BZ_MODEL,
+        year=BZ_YEAR,
         connection_status="connected",
         supported_signals=list(SUPPORTED_SIGNALS),
-        # An hour before the bZ: the Garage lists the newest connection first,
-        # so the primary bZ stays on top.
+        # An hour before the Model Y, so the primary Model Y lists first.
         connected_at=_local(first_day, 5, 0),
         is_simulated=True,
+        # Like connecting a real catalog car: the catalog's capacity,
+        # connectors and curve are copied into the row, and its consumption
+        # stays the catalog's.
         specs=VehicleSpecs(
-            usable_capacity_kwh=MODEL_Y_USABLE_KWH,
-            connectors=list(MODEL_Y_CONNECTORS),
-            charging_curve=[dict(p) for p in MODEL_Y_CHARGING_CURVE],
-            baseline_kwh_per_km=MODEL_Y_KWH_PER_KM,
+            usable_capacity_kwh=catalog.usable_capacity_kwh,
+            connectors=list(catalog.connectors),
+            charging_curve=[dict(p) for p in catalog.charging_curve],
         ),
     )
     db.add(vehicle)
     db.flush()
 
     car = _Car(
-        capacity_kwh=float(MODEL_Y_USABLE_KWH),
-        baseline_kwh_per_km=float(MODEL_Y_KWH_PER_KM),
-        odometer_km=9650.0,
+        capacity_kwh=float(catalog.usable_capacity_kwh),
+        baseline_kwh_per_km=float(catalog.baseline_kwh_per_km),
+        home_charger_kw=BZ_HOME_CHARGER_KW,
+        dc_average_kw=BZ_DC_AVERAGE_KW,
+        odometer_km=4812.0,
         soc=74.0,
-        rng=random.Random(MODEL_Y_RANDOM_SEED),
+        rng=random.Random(SECOND_CAR_RANDOM_SEED),
     )
-    day = today - timedelta(days=MODEL_Y_HISTORY_DAYS - 1)
+    day = today - timedelta(days=SECOND_CAR_HISTORY_DAYS - 1)
     while day <= today:
-        _model_y_day(car, day)
+        _second_car_day(car, day)
         day += timedelta(days=1)
-    # Same cutoff as the bZ: nothing in the last half hour or in the future.
+    # Same cutoff as the primary car: nothing in the last half hour or in the future.
     cutoff = current - timedelta(minutes=30)
     readings = [r for r in car.readings if r.recorded_at <= cutoff]
     _store_readings(db, vehicle, readings, current)
@@ -802,7 +830,7 @@ def main(
         return 2
 
     print(
-        f"Seeded demo user {summary.user_id}: vehicle {summary.vehicle_id}, "
+        f"Seeded demo user {summary.user_id}: primary vehicle {summary.vehicle_id}, "
         f"{summary.telemetry_rows} telemetry rows, {summary.legs_created} observed legs, "
         f"road-trip plan {summary.trip_id} ({summary.plans_matched} matched); "
         f"second vehicle {summary.second_vehicle_id}, "

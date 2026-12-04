@@ -3,6 +3,8 @@
 The seed writes only simulated rows, builds its legs, plan match and
 backtests through the real pipeline, replaces the demo account on a re-run,
 never touches another account, and refuses an account that holds real data.
+The primary car, with the history, is a Tesla Model Y; a Toyota bZ is the
+second car (P7-F12).
 """
 
 from __future__ import annotations
@@ -62,6 +64,7 @@ def test_seed_writes_only_simulated_rows(db_session: Session) -> None:
 
     vehicle = db_session.get(Vehicle, summary.vehicle_id)
     assert vehicle is not None and vehicle.is_simulated
+    assert (vehicle.make, vehicle.model, vehicle.year) == ("TESLA", "Model Y Premium AWD", 2026)
     assert vehicle.smartcar_vehicle_id is None and vehicle.smartcar_user_id is None
     assert vehicle.latest_state is not None
     assert set(vehicle.latest_state["signals"]) == set(seed_demo.SUPPORTED_SIGNALS)
@@ -89,10 +92,11 @@ def test_seed_writes_only_simulated_rows(db_session: Session) -> None:
     assert prefs is not None and prefs.primary_vehicle_id == vehicle.id
 
 
-def test_seed_lists_the_bz_signals_under_chargewaze_codes(db_session: Session) -> None:
+@pytest.mark.parametrize("car", ["vehicle_id", "second_vehicle_id"])
+def test_seed_lists_the_signals_under_chargewaze_codes(db_session: Session, car: str) -> None:
     # P7-F8: the Garage showed raw Smartcar codes ("charge-ischarging").
     summary = _seed(db_session)
-    vehicle = db_session.get(Vehicle, summary.vehicle_id)
+    vehicle = db_session.get(Vehicle, getattr(summary, car))
     assert vehicle is not None
 
     chargewaze_codes = {spec.code for spec in SIGNAL_MAP.values()}
@@ -209,30 +213,25 @@ def test_seed_state_fills_every_charging_field_at_the_daily_reseed(db_session: S
     assert signals.cable_connected == bool(last["cable_connected"])
 
 
-def test_seed_adds_a_model_y_next_to_the_primary_bz(db_session: Session) -> None:
+def test_seed_makes_the_model_y_primary_and_lists_it_first(db_session: Session) -> None:
     summary = _seed(db_session)
     stale_after = timedelta(minutes=15)
 
     garage = list_vehicles(
         db_session, user_id=DEMO_USER_ID, include_disconnected=False, stale_after=stale_after
     )
-    # The primary bZ is listed first, then the Model Y.
+    # The primary Model Y is listed first (newest connection), then the bZ.
     assert [(v.id, v.make, v.model, v.year) for v in garage] == [
-        (summary.vehicle_id, "TOYOTA", "bZ XLE AWD", 2026),
-        (summary.second_vehicle_id, "TESLA", "Model Y Premium AWD", 2026),
+        (summary.vehicle_id, "TESLA", "Model Y Premium AWD", 2026),
+        (summary.second_vehicle_id, "TOYOTA", "bZ XLE AWD", 2026),
     ]
     prefs = db_session.get(UserPreferences, DEMO_USER_ID)
     assert prefs is not None and prefs.primary_vehicle_id == summary.vehicle_id
 
     detail = get_vehicle_detail(
-        db_session,
-        user_id=DEMO_USER_ID,
-        vehicle_id=summary.second_vehicle_id,
-        stale_after=stale_after,
+        db_session, user_id=DEMO_USER_ID, vehicle_id=summary.vehicle_id, stale_after=stale_after
     )
     assert detail.connection_status == "connected" and detail.last_state_recorded_at is not None
-    model_y = db_session.get(Vehicle, summary.second_vehicle_id)
-    assert model_y is not None and model_y.is_simulated and model_y.smartcar_vehicle_id is None
     assert detail.supported_signals == seed_demo.SUPPORTED_SIGNALS
     specs = detail.specs
     assert specs is not None
@@ -245,24 +244,71 @@ def test_seed_adds_a_model_y_next_to_the_primary_bz(db_session: Session) -> None
     assert curve[0] == (0.0, 170.0) and max(kw for _, kw in curve) == 250.0
     assert curve[-1] == (1.0, 15.0)
 
+    # The bZ is a catalog car: its consumption is the catalog's.
+    bz = get_vehicle_detail(
+        db_session,
+        user_id=DEMO_USER_ID,
+        vehicle_id=summary.second_vehicle_id,
+        stale_after=stale_after,
+    )
+    assert bz.connection_status == "connected" and bz.last_state_recorded_at is not None
+    assert bz.specs is not None and bz.specs.baseline_source == "catalog"
+    bz_row = db_session.get(Vehicle, summary.second_vehicle_id)
+    assert bz_row is not None and bz_row.is_simulated and bz_row.smartcar_vehicle_id is None
 
-def test_seed_model_y_has_a_modest_week_of_telemetry(db_session: Session) -> None:
+
+def _soc_per_hour_while_charging(db: Session, vehicle_id: Any) -> list[float]:
+    """SoC gained per hour between consecutive readings, inside each charge."""
+
+    events = _charging_events(db, vehicle_id)
+    soc = db.execute(
+        select(VehicleTelemetry.recorded_at, VehicleTelemetry.value)
+        .where(VehicleTelemetry.vehicle_id == vehicle_id, VehicleTelemetry.signal_code == "soc")
+        .order_by(VehicleTelemetry.recorded_at)
+    ).all()
+    charging_since = sorted(at for at, e in events.items() if e["charging_status"])
+    stops = sorted(at for at, e in events.items() if not e["charging_status"])
+    rates = []
+    for start in charging_since:
+        end = min((at for at in stops if at > start), default=None)
+        if end is None:
+            continue
+        inside = [(at, float(v)) for at, v in soc if v is not None and start <= at <= end]
+        if len(inside) >= 2:
+            (t0, s0), (t1, s1) = inside[0], inside[-1]
+            rates.append((s1 - s0) / ((t1 - t0).total_seconds() / 3600))
+    return rates
+
+
+def test_seed_model_y_charges_like_a_model_y(db_session: Session) -> None:
     summary = _seed(db_session)
-    model_y = summary.second_vehicle_id
+    rates = _soc_per_hour_while_charging(db_session, summary.vehicle_id)
+    capacity = float(seed_demo.MODEL_Y_USABLE_KWH)
+    kw = [rate / 100 * capacity for rate in rates]
+    # Home on an 11 kW Wall Connector, Superchargers at no more than the
+    # 125 kW average (whole-percent SoC rounding moves a charge by a few kW).
+    assert any(9.0 <= p <= 12.5 for p in kw)
+    assert any(p > 60 for p in kw)
+    assert max(kw) <= 135.0
+
+
+def test_seed_bz_has_a_modest_week_of_telemetry(db_session: Session) -> None:
+    summary = _seed(db_session)
+    bz = summary.second_vehicle_id
 
     rows = db_session.execute(
         select(VehicleTelemetry.signal_code, VehicleTelemetry.recorded_at).where(
-            VehicleTelemetry.vehicle_id == model_y
+            VehicleTelemetry.vehicle_id == bz
         )
     ).all()
     assert len(rows) == summary.second_vehicle_telemetry_rows
-    assert 300 < len(rows) < 1000  # modest next to the bZ's four weeks
+    assert 300 < len(rows) < 1000  # modest next to the Model Y's four weeks
     assert {r.signal_code for r in rows} == set(seed_demo.SUPPORTED_SIGNALS)
     assert min(r.recorded_at for r in rows) >= SEED_NOW - timedelta(days=7)
     assert max(r.recorded_at for r in rows) <= SEED_NOW
 
-    # The same charging story as the bZ: status, detail and cable together.
-    events = _charging_events(db_session, model_y)
+    # The same charging story as the Model Y: status, detail and cable together.
+    events = _charging_events(db_session, bz)
     for event in events.values():
         assert set(event) == {"charging_status", "charging_status_detail", "cable_connected"}
         assert event["charging_status_detail"] == (
@@ -270,13 +316,20 @@ def test_seed_model_y_has_a_modest_week_of_telemetry(db_session: Session) -> Non
         )
         if event["charging_status"]:
             assert event["cable_connected"] == 1
+    # Level 2 at home (7.2 kW), well below the Model Y's 11 kW.
+    bz_row = db_session.get(Vehicle, bz)
+    assert bz_row is not None and bz_row.specs is not None
+    assert bz_row.specs.usable_capacity_kwh is not None
+    capacity = float(bz_row.specs.usable_capacity_kwh)
+    kw = [rate / 100 * capacity for rate in _soc_per_hour_while_charging(db_session, bz)]
+    assert kw and max(kw) <= 8.5
 
-    # Telemetry only: no legs, matches or backtests, so Analytics shows the bZ's.
+    # Telemetry only: no legs, matches or backtests; Analytics has the Model Y's.
     for model in (ObservedTrip, PredictionResult):
-        assert db_session.execute(select(model).where(model.vehicle_id == model_y)).first() is None
+        assert db_session.execute(select(model).where(model.vehicle_id == bz)).first() is None
 
 
-def test_seed_model_y_is_plugged_in_at_the_daily_reseed(db_session: Session) -> None:
+def test_seed_bz_is_plugged_in_at_the_daily_reseed(db_session: Session) -> None:
     now = datetime(2026, 11, 20, 8, 17, tzinfo=UTC)
     summary = _seed(db_session, now=now)
     vehicle = db_session.get(Vehicle, summary.second_vehicle_id)
@@ -302,8 +355,11 @@ def test_seed_plan_is_matched_through_the_real_pipeline(db_session: Session) -> 
     assert trip is not None
     assert trip.plan_status == "feasible" and trip.saved_at is not None and trip.is_simulated
     assert trip.origin["label"] == "Frederick, MD" and trip.destination["label"] == "Toronto, ON"
+    assert trip.vehicle_id == summary.vehicle_id  # the Model Y drove it
     stops = trip.plan_payload["stops"]
     assert len(stops) >= 2
+    # A Tesla on the road: it charges on NACS.
+    assert {stop["station"]["connector"] for stop in stops} == {"NACS"}
 
     chain = (
         db_session.execute(select(ObservedTrip).where(ObservedTrip.planned_trip_id == trip.id))
