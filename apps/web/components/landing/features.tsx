@@ -6,37 +6,35 @@ const FEATURES = [
   {
     icon: Route,
     tone: "bg-primary/10 text-primary",
-    title: "Charging-aware routes",
-    body: "Its own optimizer picks the charging stops that get you there fastest without dropping below your reserve.",
+    title: "Plan charging stops",
+    body: "Pick a destination and get the stops that get you there fastest without dropping below the battery reserve you set.",
   },
   {
     icon: BatteryCharging,
     tone: "bg-success/10 text-success",
-    title: "Live car data",
-    body: "Battery, range and charging state from your car through Smartcar, each with the time it was recorded.",
+    title: "Check your battery and range",
+    body: "See your car's battery, range and charging state, with the time each reading was taken.",
   },
   {
     icon: PlugZap,
     tone: "bg-success/10 text-success",
-    title: "Chargers in the US and Canada",
-    body: "Station data from the AFDC, filtered to your car's connectors and the charging power you want.",
+    title: "Find chargers that fit your car",
+    body: "Chargers across the US and Canada, filtered to your car's plug and the charging speed you want.",
   },
   {
     icon: ChartColumn,
     tone: "bg-info/10 text-info",
-    title: "Planned against actual",
-    body: "After a drive, see what the plan predicted next to what the car reported, with quality flags.",
+    title: "Compare a plan with your drive",
+    body: "After a trip, see how much energy it used next to what the plan expected.",
   },
 ] as const;
 
-const STACK = ["Next.js", "FastAPI", "Postgres (Supabase)", "Mapbox", "Smartcar", "AFDC"];
-
-/** What the app does, and what it's built with (for recruiters). */
+/** What the app does, in plain words, then where its data comes from. */
 export function Features() {
   return (
     <section aria-labelledby="features-title" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
       <h2 id="features-title" className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
-        Everything an EV trip needs, in one place
+        Before, during and after the drive
       </h2>
       <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map((f) => (
@@ -52,9 +50,10 @@ export function Features() {
           </li>
         ))}
       </ul>
-      <p className="mt-10 text-center text-sm text-muted-foreground">
-        <span className="font-medium text-foreground">Built with</span>{" "}
-        {STACK.join(" · ")}
+      <p className="mx-auto mt-10 max-w-2xl text-center text-xs text-pretty text-muted-foreground">
+        Sources: charger data from the U.S. Department of Energy&apos;s
+        Alternative Fuels Data Center, car data through Smartcar, maps and
+        routes from Mapbox. Built with Next.js, FastAPI and Postgres.
       </p>
     </section>
   );

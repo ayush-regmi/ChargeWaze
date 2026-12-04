@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Public landing page (P7-F1, P7-D7). Static: it never reads the session.
+ * Public landing page (P7-F1, P7-D7; v2 P7-F14). Static: it never reads the session.
  * Its sign-in and sign-up links send a signed-in visitor on to /dashboard
  * (proxy.ts).
  */

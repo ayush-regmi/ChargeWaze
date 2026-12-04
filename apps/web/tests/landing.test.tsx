@@ -7,8 +7,14 @@ import { NextRequest } from "next/server";
 
 import LandingPage from "@/app/page";
 import { DemoButton } from "@/components/landing/demo-button";
-import { GITHUB_REPO_URL, RECRUIT_URL } from "@/components/landing/links";
-import { SCREENS, screenSrc } from "@/components/landing/screens";
+import { EXAMPLE_TRIP } from "@/components/landing/example-trip";
+import {
+  GITHUB_PROFILE_URL,
+  GITHUB_REPO_URL,
+  LINKEDIN_URL,
+  RECRUIT_URL,
+} from "@/components/landing/links";
+import { SCREENS, phoneSrc, screenSrc } from "@/components/landing/screens";
 
 const router = { push: vi.fn(), refresh: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -39,17 +45,43 @@ describe("landing page", () => {
     expect(within(header).getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/sign-up");
     expect(within(header).getByRole("link", { name: "GitHub" })).toHaveAttribute("href", GITHUB_REPO_URL);
     expect(screen.getByRole("link", { name: "Start for free" })).toHaveAttribute("href", "/sign-up");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/plan ev trips/i);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Know where to charge on your next EV trip.",
+    );
   });
 
-  it("links Join me to the repo and Recruit me to LinkedIn, in new tabs", () => {
+  it("has one source link, in the header, and no second logo in the hero", () => {
+    const { container } = render(<LandingPage />);
+    const repoLinks = [...container.querySelectorAll("a")].filter((a) => a.href === GITHUB_REPO_URL);
+    expect(repoLinks).toHaveLength(1);
+    expect(screen.getByRole("banner")).toContainElement(repoLinks[0]);
+    // The logo links home from the header and the footer only.
+    expect(screen.getAllByRole("link", { name: "ChargeWaze home" })).toHaveLength(2);
+  });
+
+  it("shows the demo's DC to New York plan as an example result", () => {
     render(<LandingPage />);
-    const join = screen.getByRole("link", { name: "Join me" });
-    const recruit = screen.getByRole("link", { name: "Recruit me" });
-    expect(join).toHaveAttribute("href", "https://github.com/ayush-regmi/ChargeWaze");
-    expect(recruit).toHaveAttribute("href", RECRUIT_URL);
+    const example = screen.getByRole("figure", { name: /Washington, DC\s*to\s*New York, NY/ });
+    expect(example).toHaveTextContent(`${EXAMPLE_TRIP.distance} · 1 stop · ${EXAMPLE_TRIP.total}`);
+    expect(example).toHaveTextContent(EXAMPLE_TRIP.stop.name);
+    expect(example).toHaveTextContent(`Arrive with ${EXAMPLE_TRIP.arrival}`);
+  });
+
+  it("links the opportunities line and the footer byline, in new tabs", () => {
+    render(<LandingPage />);
+    expect(screen.queryByRole("link", { name: "Join me" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Recruit me" })).not.toBeInTheDocument();
+    const jobs = screen.getByRole("link", { name: "I'm looking for software engineering opportunities" });
+    expect(jobs).toHaveAttribute("href", RECRUIT_URL);
     expect(RECRUIT_URL).toBe("https://www.linkedin.com/in/ayush-regmi-b4729217b/");
-    for (const link of [join, recruit]) {
+
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent("Built by Ayush Regmi · GitHub · LinkedIn");
+    const github = within(footer).getByRole("link", { name: "GitHub" });
+    const linkedin = within(footer).getByRole("link", { name: "LinkedIn" });
+    expect(github).toHaveAttribute("href", GITHUB_PROFILE_URL);
+    expect(linkedin).toHaveAttribute("href", LINKEDIN_URL);
+    for (const link of [jobs, github, linkedin]) {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
@@ -71,12 +103,12 @@ describe("landing page", () => {
   it("swaps the screenshot when another tab is picked", () => {
     render(<LandingPage />);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Analytics", "Trip planner", "Charging"]);
-    // Analytics is selected by default, and its screenshot is loaded eagerly.
+    expect(tabs.map((t) => t.textContent)).toEqual(["Trip planner", "Chargers", "Analytics"]);
+    // Trip planner is selected by default, and its screenshot is loaded eagerly.
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     const panel = () => screen.getByRole("tabpanel");
     const first = within(panel()).getAllByRole("img", { hidden: true })[0];
-    expect(first).toHaveAttribute("src", screenSrc("analytics", "light"));
+    expect(first).toHaveAttribute("src", screenSrc("planner", "light"));
     expect(first).toHaveAttribute("loading", "eager");
 
     fireEvent.mouseDown(tabs[1], { button: 0 });
@@ -84,17 +116,37 @@ describe("landing page", () => {
     expect(tabs[0]).toHaveAttribute("aria-selected", "false");
     expect(within(panel()).getAllByRole("img", { hidden: true })[0]).toHaveAttribute(
       "src",
-      screenSrc("planner", "light"),
+      screenSrc("charging", "light"),
     );
 
     fireEvent.mouseDown(tabs[2], { button: 0 });
     expect(tabs[2]).toHaveAttribute("aria-selected", "true");
     const images = within(panel()).getAllByRole("img", { hidden: true });
     expect(images.map((i) => i.getAttribute("src"))).toEqual([
-      screenSrc("charging", "light"),
-      screenSrc("charging", "dark"),
+      screenSrc("analytics", "light"),
+      screenSrc("analytics", "dark"),
     ]);
     expect(within(panel()).getByText(SCREENS[2].title)).toBeInTheDocument();
+  });
+
+  it("serves a phone crop below sm and links the full screenshot", () => {
+    const { container } = render(<LandingPage />);
+    const panel = screen.getByRole("tabpanel");
+    const sources = [...panel.querySelectorAll("picture > source")];
+    expect(sources.map((s) => s.getAttribute("media"))).toEqual([
+      "(max-width: 639px)",
+      "(max-width: 639px)",
+    ]);
+    expect(sources[0].getAttribute("srcset")).toContain(phoneSrc("planner", "light", 1170));
+    expect(sources[1].getAttribute("srcset")).toContain(phoneSrc("planner", "dark", 1170));
+    const full = within(panel).getAllByRole("link", { name: "Open the full screenshot", hidden: true });
+    expect(full.map((a) => a.getAttribute("href"))).toEqual([
+      screenSrc("planner", "light", 2880),
+      screenSrc("planner", "dark", 2880),
+    ]);
+    // The car card has its own phone crop too.
+    const car = container.querySelector('section[aria-label="The dashboard"] source');
+    expect(car?.getAttribute("srcset")).toContain(phoneSrc("car", "light", 780));
   });
 
   it("shows the dashboard's car card above the tabs, in both themes", () => {
@@ -112,13 +164,16 @@ describe("landing page", () => {
 
   it("has every screenshot it points to", () => {
     const ids = [...SCREENS.map((s) => s.id), "car" as const];
+    const files: string[] = [];
     for (const id of ids) {
       for (const theme of ["light", "dark"] as const) {
-        for (const width of [1440, 2880] as const) {
-          const file = path.join(__dirname, "..", "public", screenSrc(id, theme, width));
-          expect(existsSync(file), file).toBe(true);
-        }
+        for (const width of [1440, 2880] as const) files.push(screenSrc(id, theme, width));
+        for (const width of [780, 1170] as const) files.push(phoneSrc(id, theme, width));
       }
+    }
+    for (const f of files) {
+      const file = path.join(__dirname, "..", "public", f);
+      expect(existsSync(file), file).toBe(true);
     }
   });
 });
