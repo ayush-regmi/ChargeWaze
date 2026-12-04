@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import AuthLayout from "@/app/(auth)/layout";
 import SignInPage from "@/app/(auth)/sign-in/page";
 import SignUpPage from "@/app/(auth)/sign-up/page";
 
@@ -53,23 +52,25 @@ describe.each([
   });
 });
 
-describe("auth layout", () => {
-  it("shows the Charging screenshots as decorative images beside the form", () => {
-    render(
-      <AuthLayout>
-        <p>form</p>
-      </AuthLayout>,
-    );
+describe.each([
+  ["sign-up", SignUpPage, "Find fast chargers your car can use", "charging"],
+  ["sign-in", SignInPage, "Plan a trip with charging stops", "planner"],
+] as const)("%s showcase", (_name, Page, title, shot) => {
+  it("shows its own screen as decorative phone screenshots beside the form", () => {
+    stubDemo(false);
+    render(<Page />);
     const showcase = screen.getByTestId("auth-showcase");
     expect(showcase).toHaveClass("hidden", "lg:flex");
-    expect(
-      screen.getByRole("complementary", { name: "Find fast chargers your car can use" }),
-    ).toBe(showcase);
+    expect(screen.getByRole("complementary", { name: title })).toBe(showcase);
     const shots = showcase.querySelectorAll("img");
     expect(shots).toHaveLength(2);
+    const pattern = new RegExp(`^/auth/${shot}-(light|dark)-540\\.webp$`);
     for (const img of shots) {
       expect(img).toHaveAttribute("alt", "");
-      expect(img.getAttribute("src")).toMatch(/^\/auth\/charging-(light|dark)-960\.webp$/);
+      expect(img).toHaveAttribute("loading", "lazy");
+      expect(img.getAttribute("src")).toMatch(pattern);
+      expect(img.getAttribute("srcset")).toContain(`/auth/${shot}-`);
+      expect(img.getAttribute("srcset")).toContain("1080w");
     }
     expect(screen.getByRole("link", { name: "ChargeWaze home" })).toHaveAttribute("href", "/");
   });

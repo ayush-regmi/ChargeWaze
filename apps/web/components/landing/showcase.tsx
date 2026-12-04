@@ -14,9 +14,10 @@ import {
 } from "./screens";
 
 /**
- * Three tabs that swap app screenshots (Planner, Charging, Analytics), as on
- * Dub's landing page. Radix Tabs gives the tablist roles and arrow-key
- * navigation.
+ * Three tabs that swap app screenshots (Analytics, Trip planner, Charging),
+ * as on Dub's landing page. The first tab is selected by default and its
+ * screenshot is the one loaded eagerly. Radix Tabs gives the tablist roles
+ * and arrow-key navigation.
  */
 export function Showcase() {
   return (

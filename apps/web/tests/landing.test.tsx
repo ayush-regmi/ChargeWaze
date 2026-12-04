@@ -71,9 +71,17 @@ describe("landing page", () => {
   it("swaps the screenshot when another tab is picked", () => {
     render(<LandingPage />);
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Trip planner", "Charging", "Analytics"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["Analytics", "Trip planner", "Charging"]);
+    // Analytics is selected by default, and its screenshot is loaded eagerly.
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     const panel = () => screen.getByRole("tabpanel");
+    const first = within(panel()).getAllByRole("img", { hidden: true })[0];
+    expect(first).toHaveAttribute("src", screenSrc("analytics", "light"));
+    expect(first).toHaveAttribute("loading", "eager");
+
+    fireEvent.mouseDown(tabs[1], { button: 0 });
+    expect(tabs[1]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[0]).toHaveAttribute("aria-selected", "false");
     expect(within(panel()).getAllByRole("img", { hidden: true })[0]).toHaveAttribute(
       "src",
       screenSrc("planner", "light"),
@@ -83,8 +91,8 @@ describe("landing page", () => {
     expect(tabs[2]).toHaveAttribute("aria-selected", "true");
     const images = within(panel()).getAllByRole("img", { hidden: true });
     expect(images.map((i) => i.getAttribute("src"))).toEqual([
-      screenSrc("analytics", "light"),
-      screenSrc("analytics", "dark"),
+      screenSrc("charging", "light"),
+      screenSrc("charging", "dark"),
     ]);
     expect(within(panel()).getByText(SCREENS[2].title)).toBeInTheDocument();
   });
