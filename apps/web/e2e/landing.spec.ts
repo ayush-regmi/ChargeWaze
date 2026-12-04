@@ -28,6 +28,15 @@ test.describe("landing page", () => {
     );
   });
 
+  test("the dashboard's car card loads under the hero", async ({ page }) => {
+    await page.goto("/");
+    const car = page.getByRole("region", { name: "The dashboard" }).getByRole("img");
+    await expect(car).toHaveAttribute("src", "/landing/car-light-1440.webp");
+    await expect
+      .poll(() => car.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+      .toBeGreaterThan(0);
+  });
+
   test("the tabs swap the app screenshot", async ({ page }) => {
     await page.goto("/");
     const shot = page.getByRole("tabpanel").getByRole("img");

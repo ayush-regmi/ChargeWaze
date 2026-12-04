@@ -2,11 +2,16 @@ import { ChartColumn, PlugZap, Route, type LucideIcon } from "lucide-react";
 
 /**
  * The app pages the landing page shows (P7-F1). Each has a light and a dark
- * screenshot in public/landing/, taken from the demo account at a 1440×900
- * viewport and saved at 1440 and 2880 px wide:
- * `/landing/{id}-{light|dark}-{1440|2880}.webp`.
+ * screenshot in public/landing/, taken from the public demo account and cut
+ * to the page's main column (no sidebar, no demo banner): 1152×720 CSS px at
+ * 2.5× scale, saved at 1440 and 2880 px wide as
+ * `/landing/{id}-{light|dark}-{1440|2880}.webp`. The Dashboard's car card
+ * (`car`) is saved the same way, cropped to the card.
  */
 export type ScreenId = "planner" | "charging" | "analytics";
+
+/** A screenshot file: one of the pages, or the Dashboard's car card. */
+export type ShotId = ScreenId | "car";
 
 export type Screen = {
   id: ScreenId;
@@ -58,14 +63,18 @@ export const SCREENS: readonly Screen[] = [
 export const SCREEN_WIDTH = 1440;
 export const SCREEN_HEIGHT = 900;
 
+/** The car card screenshot, at its 1440 px width. */
+export const CAR_WIDTH = 1440;
+export const CAR_HEIGHT = 369;
+
 export function screenSrc(
-  id: ScreenId,
+  id: ShotId,
   theme: "light" | "dark",
   width: 1440 | 2880 = SCREEN_WIDTH,
 ) {
   return `/landing/${id}-${theme}-${width}.webp`;
 }
 
-export function screenSrcSet(id: ScreenId, theme: "light" | "dark") {
+export function screenSrcSet(id: ShotId, theme: "light" | "dark") {
   return `${screenSrc(id, theme, 1440)} 1440w, ${screenSrc(id, theme, 2880)} 2880w`;
 }

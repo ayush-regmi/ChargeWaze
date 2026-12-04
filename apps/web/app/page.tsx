@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { CarCard } from "@/components/landing/car-card";
 import { Features } from "@/components/landing/features";
 import { LandingHeader } from "@/components/landing/header";
 import { Hero } from "@/components/landing/hero";
@@ -24,6 +25,7 @@ export default function LandingPage() {
       <LandingHeader />
       <main className="flex-1">
         <Hero demo={env.demoCredentials} />
+        <CarCard />
         <section
           aria-label="A look at the app"
           className="border-y border-border bg-muted/50 px-4 py-12 sm:px-6 sm:py-16"

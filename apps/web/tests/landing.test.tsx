@@ -89,11 +89,25 @@ describe("landing page", () => {
     expect(within(panel()).getByText(SCREENS[2].title)).toBeInTheDocument();
   });
 
+  it("shows the dashboard's car card above the tabs, in both themes", () => {
+    render(<LandingPage />);
+    const car = screen.getByRole("region", { name: "The dashboard" });
+    const images = within(car).getAllByRole("img", { hidden: true });
+    expect(images.map((i) => i.getAttribute("src"))).toEqual([
+      screenSrc("car", "light"),
+      screenSrc("car", "dark"),
+    ]);
+    expect(images[0]).toHaveAccessibleName(/62 % battery/);
+    const tour = screen.getByRole("region", { name: "A look at the app" });
+    expect(car.compareDocumentPosition(tour) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("has every screenshot it points to", () => {
-    for (const s of SCREENS) {
+    const ids = [...SCREENS.map((s) => s.id), "car" as const];
+    for (const id of ids) {
       for (const theme of ["light", "dark"] as const) {
         for (const width of [1440, 2880] as const) {
-          const file = path.join(__dirname, "..", "public", screenSrc(s.id, theme, width));
+          const file = path.join(__dirname, "..", "public", screenSrc(id, theme, width));
           expect(existsSync(file), file).toBe(true);
         }
       }
