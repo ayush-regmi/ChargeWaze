@@ -1,48 +1,28 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-
+import { DemoOpenStatus, demoButtonLabel } from "@/components/demo/demo-open-status";
+import { useOpenDemo } from "@/components/demo/use-open-demo";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/browser";
 
 /**
  * "Get a demo" on the landing page (P7-D7). Signs in to the shared demo
  * account, the same way "Explore the demo" does on the sign-in page
  * (P6-F2, ADR 0012): its credentials are public on purpose, and the API only
- * serves it simulated data.
+ * serves it simulated data. It starts waking the API when the page loads and
+ * offers the static sample trip if the demo is slow to open (P7-F16).
  */
 export function DemoButton({
   email,
   password,
+  offerSampleTrip = true,
 }: {
   email: string;
   password: string;
+  /** False on the sample trip page itself. */
+  offerSampleTrip?: boolean;
 }) {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function onClick() {
-    setError(null);
-    setSubmitting(true);
-    try {
-      const { error: err } = await createClient().auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (err) throw err;
-      router.push("/dashboard");
-      router.refresh();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? `The demo couldn't open: ${err.message}`
-          : "The demo couldn't open.",
-      );
-      setSubmitting(false);
-    }
-  }
+  const { phase, error, open } = useOpenDemo({ email, password });
+  const busy = phase === "opening" || phase === "slow";
 
   return (
     <>
@@ -50,16 +30,17 @@ export function DemoButton({
         type="button"
         variant="outline"
         size="lg"
-        onClick={onClick}
-        disabled={submitting}
+        onClick={open}
+        disabled={busy}
       >
-        {submitting ? "Opening the demo…" : "Get a demo"}
+        {demoButtonLabel(phase, "Get a demo")}
       </Button>
-      {error && (
-        <p role="alert" className="basis-full text-center text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <DemoOpenStatus
+        phase={phase}
+        error={error}
+        offerSampleTrip={offerSampleTrip}
+        className="basis-full text-center"
+      />
     </>
   );
 }

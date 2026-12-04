@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { AUTH_STUB_URL } from "./e2e/support/e2e-auth.mjs";
+import { AUTH_STUB_URL, E2E_DEMO_USER } from "./e2e/support/e2e-auth.mjs";
 import { API_DIR, API_ENV, API_PORT, API_URL, WEB_PORT } from "./e2e/support/e2e-servers";
 import { PROVIDER_STUB_URL } from "./e2e/support/provider-stub-lib.mjs";
 
@@ -85,6 +85,10 @@ export default defineConfig({
         NEXT_PUBLIC_API_BASE_URL: API_URL,
         // Empty wins over apps/web/.env.local, so the suite never loads real tiles.
         NEXT_PUBLIC_MAPBOX_PUBLIC_TOKEN: "",
+        // The demo buttons show and sign in through the Auth stub (P7-F16).
+        // A separate user, so the other specs never run as the demo account.
+        NEXT_PUBLIC_DEMO_EMAIL: E2E_DEMO_USER.email,
+        NEXT_PUBLIC_DEMO_PASSWORD: E2E_DEMO_USER.password,
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

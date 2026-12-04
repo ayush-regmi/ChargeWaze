@@ -41,8 +41,10 @@ export async function proxy(request: NextRequest) {
   // /sign-up, which send a signed-in user on to /dashboard (below).
   const isLanding = pathname === "/";
   const isRecoveryPage = pathname.startsWith("/forgot-password") || pathname.startsWith("/reset-password");
+  // The static sample trip (P7-F16) is public: the demo's fallback page.
+  const isSampleTrip = pathname === "/sample-trip";
 
-  if (!user && !isAuthPage && !isAuthHandler && !isLanding && !isRecoveryPage) {
+  if (!user && !isAuthPage && !isAuthHandler && !isLanding && !isRecoveryPage && !isSampleTrip) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.searchParams.set("next", pathname);

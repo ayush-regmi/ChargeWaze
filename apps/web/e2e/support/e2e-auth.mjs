@@ -42,6 +42,18 @@ export const E2E_USER = {
   email: "e2e-driver@example.test",
 };
 
+/**
+ * Stand-in for the shared public demo account (P7-F16). The web server gets
+ * these as `NEXT_PUBLIC_DEMO_EMAIL` / `NEXT_PUBLIC_DEMO_PASSWORD`, so the
+ * demo buttons show, and the Auth stub accepts this password sign-in. A
+ * separate user from `E2E_USER`, so no other spec runs as the demo account.
+ */
+export const E2E_DEMO_USER = {
+  id: "e2e00000-0000-4000-8000-00000000d3e0",
+  email: "demo-visitor@example.test",
+  password: "e2e-only-public-demo-password",
+};
+
 const b64url = (input) => Buffer.from(input).toString("base64url");
 
 export function signJwt(claims, secret = E2E_JWT_SECRET) {
@@ -112,4 +124,26 @@ export function sessionCookie() {
   // far smaller, so one cookie is enough.
   if (value.length > 3180) throw new Error("E2E session cookie would be chunked");
   return { name: `sb-${ref}-auth-token`, value };
+}
+
+/** The session a Supabase password sign-in returns, for `user`. */
+export function passwordSession(user) {
+  const now = Math.floor(Date.now() / 1000);
+  const expiresIn = 3600;
+  const claims = {
+    sub: user.id,
+    email: user.email,
+    aud: "authenticated",
+    role: "authenticated",
+    iat: now,
+    exp: now + expiresIn,
+  };
+  return {
+    access_token: signJwt(claims),
+    token_type: "bearer",
+    expires_in: expiresIn,
+    expires_at: now + expiresIn,
+    refresh_token: "e2e-refresh-token",
+    user: supabaseUser(claims),
+  };
 }

@@ -1,0 +1,30 @@
+{
+  "captured": "2026-12",
+  "vehicle": "2026 Tesla Model Y (simulated)",
+  "origin": "Washington, DC",
+  "destination": "New York, NY",
+  "route": {
+    "name": "Route A",
+    "via": "I 95, I 95 North",
+    "distance_mi": 229,
+    "driving_min": 282
+  },
+  "start_soc_pct": 65,
+  "arrival_soc_pct": 16,
+  "charging_min": 10,
+  "detour_min": 0,
+  "stop_overhead_min": 5,
+  "total_min": 297,
+  "stops": [
+    {
+      "name": "Clara Barton Service Area",
+      "network": "applegreen electric",
+      "connector": "NACS",
+      "power_kw": 400,
+      "mile": 119,
+      "arrive_soc_pct": 22,
+      "depart_soc_pct": 56,
+      "charge_min": 10
+    }
+  ]
+}
