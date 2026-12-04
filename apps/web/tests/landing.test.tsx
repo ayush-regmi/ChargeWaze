@@ -97,7 +97,7 @@ describe("landing page", () => {
       screenSrc("car", "light"),
       screenSrc("car", "dark"),
     ]);
-    expect(images[0]).toHaveAccessibleName(/62 % battery/);
+    expect(images[0]).toHaveAccessibleName(/Tesla Model Y at 65 % battery/);
     const tour = screen.getByRole("region", { name: "A look at the app" });
     expect(car.compareDocumentPosition(tour) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

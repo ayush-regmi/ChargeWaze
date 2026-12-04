@@ -302,7 +302,7 @@ Architecture §7.2 and [ADR 0012](adr/0012-demo-account-in-production.md): the p
 
 ### 13.2 Public demo account (optional)
 
-A recruiter clicks **Explore the demo** on the production sign-in page and signs in to one shared demo account. They see a simulated 2026 Toyota bZ with about four weeks of drives, a saved Frederick → Toronto road trip matched to its drive, and analytics, and they can plan new trips live. Your own account works as before and never sees the banner.
+A recruiter clicks **Explore the demo** on the production sign-in page and signs in to one shared demo account. They see a simulated 2026 Tesla Model Y with about four weeks of drives, a saved Frederick → Toronto road trip matched to its drive, and analytics (plus a simulated 2026 Toyota bZ as a second car), and they can plan new trips live. Your own account works as before and never sees the banner.
 
 For the demo account (`DEMO_USER_ID`) the API:
 
@@ -337,7 +337,7 @@ Setup, all by hand:
    - **Render** (`chargewise-api` → Environment): set `DEMO_USER_ID` to the demo User UID. Render restarts the service.
    - **Vercel** (production environment): set `NEXT_PUBLIC_DEMO_EMAIL` and `NEXT_PUBLIC_DEMO_PASSWORD` to the demo user's, then redeploy (the deploy workflow pulls them at build time, §1 and §4). The sign-in page then shows **Explore the demo**. While the demo account is signed in, every app page shows the demo banner and Analytics includes simulated data by default.
 4. **Check it.** Open `https://chargewaze.vercel.app/sign-in`, click **Explore the demo**, then:
-   - The Dashboard shows the simulated bZ, the "Public demo" banner and the "Simulated data, refreshed daily" note.
+   - The Dashboard shows the simulated Model Y, the "Public demo" banner and the "Simulated data, refreshed daily" note.
    - Saved trips → Frederick → Toronto shows planned vs actual.
    - Analytics shows about four weeks.
    - Planning a new trip works.
