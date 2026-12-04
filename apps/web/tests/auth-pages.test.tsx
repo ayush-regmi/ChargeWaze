@@ -28,7 +28,7 @@ function precedes(a: Element, b: Element) {
 
 describe.each([
   ["sign-in", SignInPage, "Sign in"],
-  ["sign-up", SignUpPage, "Sign up"],
+  ["sign-up", SignUpPage, "Create account"],
 ] as const)("%s page", (_name, Page, submit) => {
   it("puts Explore the demo under the form", () => {
     stubDemo(true);
@@ -49,6 +49,54 @@ describe.each([
     stubDemo(false);
     render(<Page />);
     expect(screen.getByRole("button", { name: submit }).className).toContain("bg-primary");
+  });
+});
+
+describe("auth copy and fields (P7-F15)", () => {
+  it("drops the social-provider line from sign-in and links Forgot password", () => {
+    stubDemo(false);
+    render(<SignInPage />);
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in to ChargeWaze" })).toBeInTheDocument();
+    expect(screen.queryByText(/social provider/i)).toBeNull();
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
+    expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/sign-up");
+  });
+
+  it("uses the new battery line on sign-up and has no Forgot password link", () => {
+    stubDemo(false);
+    render(<SignUpPage />);
+    expect(screen.getByText(/see how much battery each drive uses\./)).toBeInTheDocument();
+    expect(screen.queryByText(/really costs in battery/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Forgot password?" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+  });
+
+  it.each([
+    ["sign-in", SignInPage],
+    ["sign-up", SignUpPage],
+  ] as const)("%s shows example placeholders", (_name, Page) => {
+    stubDemo(false);
+    render(<Page />);
+    expect(screen.getByLabelText("Email")).toHaveAttribute("placeholder", "you@example.com");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("placeholder", "••••••••");
+  });
+
+  it("states the 8-character rule on sign-up before anything is submitted", () => {
+    stubDemo(false);
+    render(<SignUpPage />);
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAccessibleDescription("At least 8 characters.");
+    expect(password).toHaveAttribute("minLength", "8");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("has no password hint on sign-in", () => {
+    stubDemo(false);
+    render(<SignInPage />);
+    expect(screen.getByLabelText("Password")).not.toHaveAccessibleDescription();
   });
 });
 

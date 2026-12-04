@@ -47,3 +47,29 @@ export function signInErrorUrl(
   if (next) url.searchParams.set("next", next);
   return url;
 }
+
+/** Where a password-recovery link lands once its session is set (P7-F15). */
+export const RESET_PASSWORD_PATH = "/reset-password";
+
+export const RECOVERY_LINK_ERROR =
+  "That reset link has expired or was already used. Request a new one below.";
+
+/** The message for ``/forgot-password``, or ``null`` without an error. */
+export function recoveryErrorMessage(params: Params): string | null {
+  return params.get("error") || params.get("error_code") ? RECOVERY_LINK_ERROR : null;
+}
+
+/**
+ * The ``/forgot-password`` URL for a recovery link that didn't work, so the
+ * user can ask for a new one on the same page. Like ``signInErrorUrl``, only
+ * ``error`` and ``error_code`` are kept.
+ */
+export function recoveryErrorUrl(
+  origin: string,
+  { error, code }: { error?: string | null; code?: string | null },
+): URL {
+  const url = new URL("/forgot-password", origin);
+  url.searchParams.set("error", error || "server_error");
+  if (code) url.searchParams.set("error_code", code);
+  return url;
+}

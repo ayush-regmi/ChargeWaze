@@ -14,8 +14,8 @@ export default function SignUpPage() {
         <div className="space-y-1 text-center">
           <h1 className="text-2xl font-semibold tracking-tight">Create your ChargeWaze account</h1>
           <p className="text-sm text-muted-foreground">
-            Plan trips, find chargers your car can use and see what each drive
-            really costs in battery.
+            Plan trips, find chargers your car can use and see how much battery
+            each drive uses.
           </p>
         </div>
         <Suspense>

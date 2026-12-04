@@ -40,8 +40,9 @@ export async function proxy(request: NextRequest) {
   // The landing page (P7-D7) is public. Its CTAs go to /sign-in and
   // /sign-up, which send a signed-in user on to /dashboard (below).
   const isLanding = pathname === "/";
+  const isRecoveryPage = pathname.startsWith("/forgot-password") || pathname.startsWith("/reset-password");
 
-  if (!user && !isAuthPage && !isAuthHandler && !isLanding) {
+  if (!user && !isAuthPage && !isAuthHandler && !isLanding && !isRecoveryPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.searchParams.set("next", pathname);

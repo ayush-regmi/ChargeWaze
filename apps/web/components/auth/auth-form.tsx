@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { authErrorMessage } from "@/lib/auth-error";
 import { safeNextPath } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase/browser";
 import { GoogleIcon } from "@/components/auth/google-icon";
+import {
+  EMAIL_PLACEHOLDER,
+  MIN_PASSWORD_LENGTH,
+  PASSWORD_HINT,
+  PASSWORD_PLACEHOLDER,
+} from "@/components/auth/password-rule";
 import { buttonVariants } from "@/components/ui/button";
 import { fieldClass, labelClass } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
@@ -23,6 +30,7 @@ export function AuthForm({
   appleEnabled: boolean;
 }) {
   const router = useRouter();
+  const ids = useId();
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
 
@@ -100,35 +108,62 @@ export function AuthForm({
         </p>
       )}
       <form onSubmit={onSubmit} className="space-y-4">
-        <label className="block space-y-1.5">
-          <span className={cn("block", labelClass)}>Email</span>
+        <div className="space-y-1.5">
+          <label htmlFor={`${ids}-email`} className={cn("block", labelClass)}>
+            Email
+          </label>
           <input
+            id={`${ids}-email`}
             type="email"
             autoComplete="email"
             required
+            placeholder={EMAIL_PLACEHOLDER}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             className={cn(fieldClass, "w-full")}
           />
-        </label>
-        <label className="block space-y-1.5">
-          <span className={cn("block", labelClass)}>Password</span>
+        </div>
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <label htmlFor={`${ids}-password`} className={cn("block", labelClass)}>
+              Password
+            </label>
+            {mode === "sign-in" && (
+              <Link href="/forgot-password" className="text-sm link">
+                Forgot password?
+              </Link>
+            )}
+          </div>
           <input
+            id={`${ids}-password`}
             type="password"
             autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
-            minLength={8}
+            minLength={MIN_PASSWORD_LENGTH}
             required
+            placeholder={PASSWORD_PLACEHOLDER}
+            aria-describedby={mode === "sign-up" ? `${ids}-password-hint` : undefined}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             className={cn(fieldClass, "w-full")}
           />
-        </label>
+          {mode === "sign-up" && (
+            <p id={`${ids}-password-hint`} className="text-xs text-muted-foreground">
+              {PASSWORD_HINT}
+            </p>
+          )}
+        </div>
         <button
           type="submit"
           disabled={submitting}
           className={cn(buttonVariants(), "w-full")}
         >
-          {submitting ? "Working…" : mode === "sign-in" ? "Sign in" : "Sign up"}
+          {mode === "sign-in"
+            ? submitting
+              ? "Signing in…"
+              : "Sign in"
+            : submitting
+              ? "Creating account…"
+              : "Create account"}
         </button>
       </form>
 

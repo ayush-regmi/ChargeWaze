@@ -50,6 +50,25 @@ Use a **new** Supabase project for production, not the development one.
 
 Row level security is turned on by the migrations themselves (guidelines → Security).
 
+### 2.1 Password recovery (P7-F15)
+
+"Forgot password?" on `/sign-in` opens `/forgot-password`, which calls Supabase `resetPasswordForEmail` with `redirectTo = https://<web-domain>/auth/callback?next=/reset-password`. The callback turns the link into a session and sends the user to `/reset-password` to choose a new password (8 characters or more). An expired or used link goes back to `/forgot-password` with an explanation. The page answers the same way whether or not the email has an account. The demo account is refused on both pages, and the `chargewaze_demo_auth_guard` trigger (§13.2) refuses its password change anyway. Three settings in the **production** Supabase project:
+
+1. **Redirect URL.** Authentication → URL Configuration → Redirect URLs: add `https://<web-domain>/auth/callback**`. The `**` lets the `?next=…` query through. Keep the existing `/auth/callback` entry. For local testing, add `http://localhost:3000/auth/callback**` too. If the URL isn't allowed, Supabase quietly sends the user to the Site URL instead, and they land on the landing page with nothing happening.
+2. **Reset password email.** Authentication → Emails → Templates → **Reset password**. Set the subject to `Reset your ChargeWaze password` and the body to:
+
+   ```html
+   <h2>Reset your ChargeWaze password</h2>
+   <p>Follow this link to choose a new password. It works once.</p>
+   <p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery">Reset password</a></p>
+   <p>If you didn't ask for this, ignore this email. Your password stays the same.</p>
+   ```
+
+   This link works in any browser. The default template's `{{ .ConfirmationURL }}` also reaches `/reset-password`, but only in the browser that asked for the link (PKCE keeps its code verifier in a cookie there). Opened on a phone, it would end on "That reset link has expired". With `type=recovery` the callback always lands on `/reset-password`, whatever `next` says. This template needs the Site URL (§2 step 3) to be the web domain.
+3. **Email delivery.** Supabase's built-in email service only delivers to members of the project's team, and only a few emails an hour. Recovery emails to anyone else need a custom SMTP provider (Authentication → Emails → SMTP Settings). Without one, the page still shows its "If an account exists…" message, but no email arrives. The link expiry is Authentication → Providers → Email → **Email OTP Expiration** (default 3600 s).
+
+Check it with M-20 in [`manual-test-log.md`](manual-test-log.md).
+
 ## 3. Render (API)
 
 1. In Render: **New → Blueprint**. Connect the GitHub repository and pick branch `main`. Render reads `render.yaml` and proposes one web service, `chargewise-api` (Docker, free plan, Oregon). The service keeps its pre-rename name and URL, `chargewise-api.onrender.com`, on purpose ([ADR 0011](adr/0011-rename-to-chargewaze.md)): a Render service URL never changes, and renaming it in the Blueprint would create a second service.
@@ -114,7 +133,7 @@ Row level security is turned on by the migrations themselves (guidelines → Sec
 | Where | Setting |
 |---|---|
 | Render (§3) | `ALLOWED_ORIGINS` (keep the old origin too while it still serves pages), `SMARTCAR_REDIRECT_URI` |
-| Supabase (§2) | Site URL, Redirect URLs (`/auth/callback`) |
+| Supabase (§2) | Site URL, Redirect URLs (`/auth/callback`, `/auth/callback**`, §2.1) |
 | Smartcar (§6) | Redirect URI, matching `SMARTCAR_REDIRECT_URI` exactly |
 | Mapbox | The public token's URL restrictions |
 | GitHub (§5) | Variable `WEB_URL` |
