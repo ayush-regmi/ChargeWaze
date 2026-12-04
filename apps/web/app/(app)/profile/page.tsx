@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -12,6 +13,8 @@ import { ThemePicker } from "@/components/theme/theme-picker";
 import { PageHeader } from "@/components/ui/page-header";
 import { createApi } from "@/lib/api";
 import { createClient as createSupabaseClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Profile" };
 
 export default function ProfilePage() {
   return (

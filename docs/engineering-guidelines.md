@@ -85,11 +85,31 @@ Rules:
 - Buttons come from `Button` / `buttonVariants`: `default` (purple, one per view), `success` (green, for confirming something good), `destructive` (solid red), and `outline`, `secondary`, `ghost`, `link` for everything else.
 - Status pills come from `Badge`: `tone="brand"` for the user's own things (a saved trip), `success` / `warning` / `destructive` / `info` for status, `neutral` / `outline` otherwise.
 - Inputs and selects use `fieldClass`, page titles `PageHeader` (all in `components/ui/`). Inline links use the `link` utility (purple, underlined).
-- Page backgrounds use the `bg-grid` utility (faint grid + soft top glow). The app shell and the auth layout already have it; a new standalone layout (such as a landing page) adds it to its outermost container.
+- The `bg-grid` utility (faint grid + soft top glow) is for the landing page and the auth pages only. The signed-in app shell uses the plain `bg-background`, so the grid doesn't compete with chart gridlines, tables and form borders (P7-F13). A new standalone public layout adds `bg-grid` to its outermost container.
 - Maps: `LazyMapView` for the map itself, `MapPane` for the list-beside-a-sticky-map layout. Map colors live in `mapPalette` (`components/map/map-view.tsx`) and mirror the tokens.
 - Icons come from `lucide-react`, sized by the component (`size-4` by default), and are `aria-hidden` when a text label is present.
 - Text on a colored fill meets 4.5:1 contrast; use the matching `*-foreground` token.
 - Third-party brand marks keep their own colors where the brand requires it, such as the Google "G" on **Continue with Google** (`components/auth/google-icon.tsx`). lucide-react has no brand icons, so these are inline SVG.
+
+### UI copy
+
+Sentence case everywhere: nav labels, headings, buttons, tab titles ("Saved plans", not "Saved Plans"). Proper nouns keep their capitals (ChargeWaze, Tesla, Google). One word per thing (decision P7-D10):
+
+| Use | For | Not |
+|---|---|---|
+| **Dashboard** | The home page after sign-in | — |
+| **Trips** | The section holding the three pages below | Trip Planner (as the section) |
+| **Plan a trip** | The planner (`/trips`), the action that creates a trip; its page title is "Trip planner" | — |
+| **Saved plans** | Plans the user saved (`/trips/saved`); one is a "saved plan" | Saved trips |
+| **Drive history** | Drives recorded from the car (`/trips/history`); one is a "drive" | Observed drives, Trip history |
+| **Chargers** | The destination that finds and lists stations (`/charging`); one is a "charger" | Charging (as a destination) |
+| **Charging status** | The car's own reading (charging, plugged in, not charging) | Chargers |
+| **Garage** | The user's cars (`/garage`); one is a "car" | Vehicles |
+| **Analytics** | Efficiency and trip charts (`/analytics`) | — |
+| **Profile** | Account, preferences, privacy (`/profile`) | — |
+
+- The nav (`apps/web/lib/nav.ts`) is the source for these labels. The phone tab bar and the Trips sub-navigation may use a short form (`shortLabel`: Plan, Saved, History) only when the full one can't fit.
+- Browser tab titles are the page's own short title; the root layout's template adds the brand: `title: "Saved plans"` shows as "Saved plans · ChargeWaze". A page whose title already contains the brand (the landing page) uses `title: { absolute: … }`.
 
 ## Commands
 

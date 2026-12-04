@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -5,6 +6,8 @@ import { NoVehicle, VehicleStateView } from "@/components/dashboard/vehicle-stat
 import { requireSessionApi, sessionIsDemo } from "@/lib/session-api";
 import type { UnitSystem } from "@/lib/units";
 import { pickDashboardVehicle } from "@/lib/vehicles";
+
+export const metadata: Metadata = { title: "Dashboard" };
 
 export default function DashboardPage() {
   return (

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -11,6 +12,8 @@ import { requireSessionApi, sessionIsDemo } from "@/lib/session-api";
 import type { UnitSystem } from "@/lib/units";
 
 import { startVehicleConnect } from "./actions";
+
+export const metadata: Metadata = { title: "Garage" };
 
 export default function GaragePage() {
   return (

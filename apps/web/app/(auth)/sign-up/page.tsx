@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -5,6 +6,8 @@ import { AuthForm } from "@/components/auth/auth-form";
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { DemoSignIn } from "@/components/demo/demo-sign-in";
 import { env } from "@/lib/env";
+
+export const metadata: Metadata = { title: "Sign up" };
 
 export default function SignUpPage() {
   const demo = env.demoCredentials;

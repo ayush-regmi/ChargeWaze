@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BookmarkCheck } from "lucide-react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -13,6 +14,8 @@ import type { UnitSystem } from "@/lib/units";
 import { pickDashboardVehicle, vehicleTitle } from "@/lib/vehicles";
 
 import { TripPlanner, type TripVehicle } from "./_components/trip-planner";
+
+export const metadata: Metadata = { title: "Trip planner" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

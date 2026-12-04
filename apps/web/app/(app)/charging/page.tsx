@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -22,6 +23,8 @@ import {
 } from "./_components/charging-filters";
 import { parseChargingView, withView, type FavoriteStation } from "./_components/charging-tab";
 import { ChargingView, type ChargingResult, type ChargingVehicle } from "./_components/charging-view";
+
+export const metadata: Metadata = { title: "Chargers" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

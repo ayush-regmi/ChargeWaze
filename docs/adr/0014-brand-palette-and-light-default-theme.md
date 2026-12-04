@@ -32,7 +32,7 @@ Constraints:
 
 `primary` is about violet-600 in light mode (white text, 5.7:1) and about violet-400 in dark mode (near-black text), so purple text links stay readable on both. `brand` stays violet-600 in both themes so the mark matches the site icon. Solid `success` and `destructive` fills get their own foreground tokens for the same reason.
 
-**Background.** A `bg-grid` utility draws a faint 48 px grid that fades out down the page plus a soft purple glow at the top, on a pseudo-element behind the content. The app shell's content column and the auth layout use it.
+**Background.** A `bg-grid` utility draws a faint 48 px grid that fades out down the page plus a soft purple glow at the top, on a pseudo-element behind the content. The app shell's content column and the auth layout use it. *Amended 2026-12-04 (P7-F13): the signed-in app shell now uses the plain background; the grid stays on the landing and auth pages, where it doesn't compete with charts, tables and forms.*
 
 **Theme (P7-D2).** Light is the default for everyone. Dark mode is a `.dark` class on `<html>` (Tailwind `@custom-variant dark`), never the OS media query directly. The choice (`light` / `dark` / `system`) is stored in a browser cookie, `cw-theme`, for one year, set by a server action (`components/theme/theme-actions.ts`). A small inline `<head>` script in the root layout reads the cookie and sets the class before first paint, so there's no flash; for `system` it follows the OS while the page is open. No database column, no migration, and it works for the demo account and signed-out pages.
 

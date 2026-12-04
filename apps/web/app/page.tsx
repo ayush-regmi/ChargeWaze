@@ -9,7 +9,8 @@ import { Showcase } from "@/components/landing/showcase";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {
-  title: "ChargeWaze: plan EV trips around real charging",
+  // Absolute: the root layout's " · ChargeWaze" template would repeat the name.
+  title: { absolute: "ChargeWaze: plan EV trips around real charging" },
   description:
     "ChargeWaze reads your car's battery, finds chargers that fit it, and plans the fastest route that never drops below your reserve.",
 };

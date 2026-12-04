@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -18,6 +19,8 @@ import { TzSync } from "@/components/analytics/tz-sync";
 import { requireSessionApi, sessionIsDemo } from "@/lib/session-api";
 import type { UnitSystem } from "@/lib/units";
 import { pickDashboardVehicle, vehicleTitle } from "@/lib/vehicles";
+
+export const metadata: Metadata = { title: "Analytics" };
 
 /** Rows per table page; the API allows up to 200. */
 const TRIPS_PAGE_LIMIT = 200;
