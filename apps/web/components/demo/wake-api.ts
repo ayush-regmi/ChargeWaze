@@ -12,7 +12,10 @@ import { env } from "@/lib/env";
  * server function, sits through the cold start.
  *
  * `GET /health` is free (no database, no auth) and the API's CORS list has
- * the web origin, so the browser can read the status.
+ * the web origin, so the browser can read the status. Only a readable 2xx
+ * counts as awake: a gateway 502/503 during a start (often without CORS
+ * headers) or a missing CORS entry stays "not awake", and the demo button's
+ * slow and timeout states take over.
  */
 
 /** Render stops the API after 15 idle minutes; trust a wake for 10. */
@@ -45,20 +48,17 @@ async function untilHealthy(): Promise<void> {
   }
 }
 
-/** Whether the API answered. Render holds the request during a cold start. */
+/**
+ * Whether the API answered 2xx with a readable response. Render holds the
+ * request during a cold start. A network error or a CORS refusal (an
+ * unreadable response) means "not yet": try again shortly.
+ */
 async function answers(url: string): Promise<boolean> {
   try {
     const res = await fetch(url, { cache: "no-store" });
-    return res.ok;
+    return res.ok && res.type !== "opaque";
   } catch {
-    // A CORS refusal also lands here (an origin missing from the API's
-    // ALLOWED_ORIGINS). If an opaque request gets through, the server is up.
-    try {
-      await fetch(url, { cache: "no-store", mode: "no-cors" });
-      return true;
-    } catch {
-      return false; // Offline or unreachable: try again shortly.
-    }
+    return false;
   }
 }
 

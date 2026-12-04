@@ -99,15 +99,29 @@ describe("wakeApi", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("counts an opaque answer as awake when CORS refuses the read", async () => {
-    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
-      if (init?.mode === "no-cors") return new Response(null, { status: 200 });
-      throw new TypeError("Failed to fetch");
-    });
+  it("never counts a non-ok, opaque or CORS-refused answer as awake", async () => {
+    // A gateway error during a start, an unreadable (opaque) answer, and a
+    // CORS refusal, in turn, then the same again: none may mark it awake.
+    const answers: (() => Response)[] = [
+      () => new Response("bad gateway", { status: 502 }),
+      () => ({ ok: true, type: "opaque", status: 0 }) as Response,
+      () => {
+        throw new TypeError("Failed to fetch");
+      },
+    ];
+    let calls = 0;
+    const fetchMock = vi.fn(async () => answers[calls++ % answers.length]());
     vi.stubGlobal("fetch", fetchMock);
 
-    await wakeApi();
-    expect(fetchMock).toHaveBeenLastCalledWith(HEALTH, { cache: "no-store", mode: "no-cors" });
+    let awake = false;
+    void wakeApi().then(() => (awake = true));
+    await vi.advanceTimersByTimeAsync(RETRY_DELAY_MS * 5);
+    expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(6);
+    expect(awake).toBe(false);
+    // Only ever a readable request, never a no-cors one.
+    for (const call of fetchMock.mock.calls as unknown as [string, RequestInit][]) {
+      expect(call[1]).toEqual({ cache: "no-store" });
+    }
   });
 });
 
@@ -181,6 +195,25 @@ describe("opening the demo", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await advance(0);
     expect(router.push).toHaveBeenCalledWith("/dashboard");
+  });
+
+  it("shows a refused sign-in at once, without waiting for the API", async () => {
+    const health = deferredHealth(); // The API never answers in this test.
+    vi.stubGlobal("fetch", health.fetchMock);
+    signInWithPassword.mockResolvedValue({ error: new Error("Invalid login credentials") });
+    render(<DemoButton email="demo@example.com" password="wrong" />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Get a demo" }));
+    await advance(0);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The demo couldn't open: Invalid login credentials",
+    );
+    expect(screen.getByRole("link", { name: "View sample trip" })).toHaveAttribute(
+      "href",
+      "/sample-trip",
+    );
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it("shows the timeout if the navigation itself never lands", async () => {
@@ -262,12 +295,13 @@ describe("sample trip page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Washington, DC to New York, NY" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "2 charging stops · arrive with 15%" })).toBeInTheDocument();
-    expect(screen.getByText("226 mi")).toBeInTheDocument();
-    expect(screen.getByText("4 h 49 min")).toBeInTheDocument();
-    expect(screen.getByText("Aberdeen, MD - Tesla Supercharger")).toBeInTheDocument();
-    expect(screen.getByText("Walt Whitman Service Plaza")).toBeInTheDocument();
-    expect(screen.getByText("Arrive with 15%")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "1 charging stop · arrive with 16%" })).toBeInTheDocument();
+    expect(screen.getByText("229 mi")).toBeInTheDocument();
+    expect(screen.getByText("4 h 57 min")).toBeInTheDocument();
+    expect(screen.getByText("Clara Barton Service Area")).toBeInTheDocument();
+    expect(screen.getByText("22% → 56% · charge 10 min")).toBeInTheDocument();
+    expect(screen.getByText("Leave with 65%")).toBeInTheDocument();
+    expect(screen.getByText("Arrive with 16%")).toBeInTheDocument();
     // No demo credentials in this test, so no live-demo button either.
     expect(screen.queryByRole("button")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();

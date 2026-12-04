@@ -117,11 +117,10 @@ test.describe("sample trip", () => {
       page.getByRole("heading", { level: 1, name: "Washington, DC to New York, NY" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "2 charging stops · arrive with 15%" }),
+      page.getByRole("heading", { name: "1 charging stop · arrive with 16%" }),
     ).toBeVisible();
-    await expect(page.getByText("Aberdeen, MD - Tesla Supercharger")).toBeVisible();
-    await expect(page.getByText("Walt Whitman Service Plaza")).toBeVisible();
-    await expect(page.getByText("Arrive with 15%", { exact: true })).toBeVisible();
+    await expect(page.getByText("Clara Barton Service Area")).toBeVisible();
+    await expect(page.getByText("Arrive with 16%", { exact: true })).toBeVisible();
     const shot = page.locator('img[data-theme-image="light"]');
     await expect
       .poll(() => shot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))

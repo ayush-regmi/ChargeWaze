@@ -5,36 +5,26 @@
   "destination": "New York, NY",
   "route": {
     "name": "Route A",
-    "via": "I 95, I 95 North, NJTP",
-    "distance_mi": 226,
-    "driving_min": 257
+    "via": "I 95, I 95 North",
+    "distance_mi": 229,
+    "driving_min": 282
   },
-  "start_soc_pct": 50,
-  "arrival_soc_pct": 15,
-  "charging_min": 21,
+  "start_soc_pct": 65,
+  "arrival_soc_pct": 16,
+  "charging_min": 10,
   "detour_min": 0,
-  "stop_overhead_min": 10,
-  "total_min": 289,
+  "stop_overhead_min": 5,
+  "total_min": 297,
   "stops": [
     {
-      "name": "Aberdeen, MD - Tesla Supercharger",
-      "network": "Tesla Supercharger",
-      "connector": "NACS",
-      "power_kw": 150,
-      "mile": 66,
-      "arrive_soc_pct": 20,
-      "depart_soc_pct": 50,
-      "charge_min": 9
-    },
-    {
-      "name": "Walt Whitman Service Plaza",
+      "name": "Clara Barton Service Area",
       "network": "applegreen electric",
-      "connector": "CCS1",
+      "connector": "NACS",
       "power_kw": 400,
-      "mile": 141,
-      "arrive_soc_pct": 16,
-      "depart_soc_pct": 54,
-      "charge_min": 12
+      "mile": 119,
+      "arrive_soc_pct": 22,
+      "depart_soc_pct": 56,
+      "charge_min": 10
     }
   ]
 }

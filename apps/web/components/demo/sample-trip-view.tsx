@@ -38,7 +38,7 @@ export function SampleTripView({ trip }: { trip: SampleTrip }) {
             sizes="(min-width: 1024px) 720px, 92vw"
             width={SHOT_WIDTH}
             height={SHOT_HEIGHT}
-            alt={`The trip planner with this plan: the route from ${trip.origin} to ${trip.destination} on a map, its two charging stops marked.`}
+            alt={`The trip planner with this plan: the route from ${trip.origin} to ${trip.destination} on a map, its charging ${stops === 1 ? "stop" : "stops"} marked.`}
             decoding="async"
             data-theme-image={theme}
             className={

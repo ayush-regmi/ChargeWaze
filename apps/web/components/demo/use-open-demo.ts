@@ -73,12 +73,15 @@ export function useOpenDemo({ email, password }: { email: string; password: stri
     );
 
     try {
-      const signIn = createClient().auth.signInWithPassword({ email, password });
-      const [{ error: err }] = await Promise.race([
-        Promise.all([signIn, wakeApi()]),
-        deadline,
-      ]);
-      if (err) throw err;
+      // supabase-js resolves with `{ error }` rather than rejecting, so the
+      // sign-in throws on its own here: a refused sign-in then fails the
+      // join at once instead of waiting for the API to wake.
+      const signIn = createClient()
+        .auth.signInWithPassword({ email, password })
+        .then(({ error: err }) => {
+          if (err) throw err;
+        });
+      await Promise.race([Promise.all([signIn, wakeApi()]), deadline]);
       if (!current()) return;
       // The API is awake, so the Dashboard renders without waiting on a
       // cold start. The timers stay on: this component unmounts when the
