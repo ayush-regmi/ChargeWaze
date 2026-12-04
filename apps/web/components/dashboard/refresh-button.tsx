@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { BatteryCharging } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,20 @@ type Message = { tone: "info" | "error"; content: React.ReactNode };
  * "Refresh" for a vehicle whose data is stale (ADR 0010): one live read from
  * Smartcar to fill a gap when webhooks were missed. On success the server
  * action revalidates the page, so fresh data replaces the stale banner.
+ *
+ * Layout: the root is `display: contents`, so the button and the message are
+ * placed by the parent's grid: the button keeps its cell and its width
+ * ("Refresh" and "Refreshing…" fit the same box), and the message spans the
+ * row below. A message appearing never moves the button (Notion: Dashboard).
  */
-export function RefreshButton({ vehicleId, className }: { vehicleId: string; className?: string }) {
+export function RefreshButton({
+  vehicleId,
+  align = "start",
+}: {
+  vehicleId: string;
+  /** Which edge of its grid cell the button sits on. */
+  align?: "start" | "end";
+}) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<Message | null>(null);
 
@@ -43,16 +55,21 @@ export function RefreshButton({ vehicleId, className }: { vehicleId: string; cla
   }
 
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className="contents" data-testid="refresh-control">
       <Button
         type="button"
         variant="outline"
         size="sm"
         onClick={onClick}
         disabled={pending}
-        className="self-start"
+        className={cn(
+          // Brand purple outline (ADR 0014: Refresh is purple); the solid
+          // purple button on the Dashboard is "Plan Trip".
+          "w-32 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary",
+          align === "end" ? "justify-self-end" : "justify-self-start",
+        )}
       >
-        <RefreshCw aria-hidden className={cn(pending && "animate-spin")} />
+        <BatteryCharging aria-hidden className={cn(pending && "animate-pulse")} />
         {pending ? "Refreshing…" : "Refresh"}
       </Button>
       {message ? (
@@ -60,7 +77,8 @@ export function RefreshButton({ vehicleId, className }: { vehicleId: string; cla
           role={message.tone === "error" ? "alert" : "status"}
           data-testid="refresh-message"
           className={cn(
-            "text-xs",
+            "col-span-full text-xs",
+            align === "end" && "sm:text-right",
             message.tone === "error" ? "text-destructive" : "text-muted-foreground",
           )}
         >

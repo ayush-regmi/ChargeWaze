@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import type { UnitSystem } from "@/lib/units";
 import { formatConsumption } from "@/lib/vehicle-specs";
 import type { VehicleDetail } from "@/lib/vehicles";
@@ -22,12 +23,17 @@ export function SpecsPanel({
       : specs?.baseline_source === "catalog"
         ? formatConsumption(specs.catalog_baseline_kwh_per_km, units)
         : null;
-  const consumptionNote =
+  // Where each value comes from (P7-F5, option A): consumption is tracked per
+  // value by the API; capacity, connectors and curve are pre-filled from the
+  // catalog at connect time and the API can't tell if they were edited since.
+  const consumptionSource =
     specs?.baseline_source === "vehicle"
-      ? "Your value"
+      ? ({ label: "Your value", tone: "brand" } as const)
       : specs?.baseline_source === "catalog"
-        ? "Catalog highway estimate"
+        ? ({ label: "Catalog", tone: "outline" } as const)
         : null;
+  const consumptionNote =
+    specs?.baseline_source === "catalog" ? "Manufacturer catalog highway estimate" : null;
   const connectors = specs?.connectors ?? [];
   const curve = specs?.charging_curve ?? [];
   return (
@@ -52,8 +58,13 @@ export function SpecsPanel({
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-muted-foreground">
+          <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             Consumption
+            {consumptionSource ? (
+              <Badge tone={consumptionSource.tone} data-testid="consumption-source">
+                {consumptionSource.label}
+              </Badge>
+            ) : null}
           </dt>
           <dd className="mt-1 text-sm">
             {consumption ?? "Not set"}
@@ -90,6 +101,12 @@ export function SpecsPanel({
           <p className="mt-1 text-sm">Not set</p>
         )}
       </div>
+      {capacity != null || connectors.length > 0 || curve.length > 0 ? (
+        <p data-testid="specs-source-note" className="text-xs text-muted-foreground">
+          Capacity, connectors and charging curve were pre-filled from the manufacturer catalog
+          when you connected this car. Use Edit specs to set your own values.
+        </p>
+      ) : null}
       {capacity == null ? (
         <p className="text-sm text-muted-foreground">
           Smartcar doesn&apos;t report battery capacity for this vehicle. Add it with

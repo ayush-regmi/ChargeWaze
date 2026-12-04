@@ -376,19 +376,25 @@ Returns the latest cached state. **Never** triggers a live Smartcar call on the 
     "range_km": 296,
     "odometer_km": 20082.5,
     "is_charging": false,
-    "charging_power_kw": null
+    "charging_power_kw": null,
+    "cable_connected": false,
+    "charging_status_detail": "NOT_CHARGING"
   },
   "signal_recorded_at": {
     "soc_percent": "2026-11-06T18:52:00Z",
     "range_km": "2026-11-06T18:51:00Z",
     "odometer_km": "2026-11-06T18:50:00Z",
-    "is_charging": "2026-11-06T18:52:00Z"
+    "is_charging": "2026-11-06T18:52:00Z",
+    "cable_connected": "2026-11-06T18:49:00Z",
+    "charging_status_detail": "2026-11-06T18:52:00Z"
   }
 }
 ```
 
 - Reads only the cached `latest_state` ([`database-design.md`](database-design.md) §3.3); a reload returns the same values.
-- `signals` always has all five keys. A key is `null` when the vehicle hasn't reported it, or reported it in a unit the server doesn't recognise; values are never guessed ([PRD §7](product-requirements.md)). Distances are converted from the provider's `km`/`miles` to km and power from W/kW to kW; conversion to the user's display unit happens in the frontend.
+- `signals` always has all seven keys. A key is `null` when the vehicle hasn't reported it, or reported it in a unit the server doesn't recognise; values are never guessed ([PRD §7](product-requirements.md)). Distances are converted from the provider's `km`/`miles` to km and power from W/kW to kW; conversion to the user's display unit happens in the frontend.
+- `cable_connected` is whether a charging cable is plugged in (Smartcar `charge-ischargingcableconnected`). `charging_status_detail` is the OEM's detailed charging state exactly as reported (for example `NOT_CHARGING`, `CHARGING`); the set of values isn't fixed, so clients map known values to labels and show a generic label for others. Both are additive since Phase 7 (P7-F5).
+- Signals a vehicle can't provide at all (the 2026 bZ offers no `charge-wattage`) stay `null`; clients compare against the vehicle's `supported_signals` (§3.2) to tell "not provided by this car" from "no reading yet".
 - `recorded_at` is the newest provider timestamp across signals. `signal_recorded_at` gives the provider timestamp for each non-null field in `signals` (signals move forward independently; see [`phase2_plan.md`](phase2_plan.md) D5).
 - `source` is `smartcar`, `simulated` for demo vehicles, or `null` before any data.
 - `is_stale` follows §3.2: `true` with no data yet, or when `recorded_at` is older than `TELEMETRY_STALE_AFTER_MINUTES`.

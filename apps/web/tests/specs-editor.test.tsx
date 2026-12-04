@@ -95,7 +95,8 @@ describe("SpecsEditor", () => {
   it("shows the catalog consumption as the placeholder and in the view", () => {
     render(<SpecsEditor vehicleId={ID} specs={specs} units="imperial" />);
     expect(screen.getByText("322 Wh/mi")).toBeInTheDocument();
-    expect(screen.getByText("Catalog highway estimate")).toBeInTheDocument();
+    expect(screen.getByText("Manufacturer catalog highway estimate")).toBeInTheDocument();
+    expect(screen.getByTestId("consumption-source")).toHaveTextContent("Catalog");
     fireEvent.click(screen.getByRole("button", { name: "Edit specs" }));
     const input = screen.getByLabelText("Consumption (Wh/mi)");
     expect(input).toHaveValue("");

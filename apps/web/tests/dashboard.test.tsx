@@ -86,7 +86,7 @@ describe("VehicleStateView", () => {
     const charging = { ...fresh, signals: { ...fresh.signals, is_charging: true } };
     render(<VehicleStateView vehicle={vehicle} state={charging} units="metric" />);
     expect(card("Charging")).toHaveTextContent("Charging");
-    expect(card("Charging")).toHaveTextContent("Charging power unavailable");
+    expect(card("Charging")).toHaveTextContent("Charging power not reported");
   });
 
   it("shows charging power with its own timestamp, not the status timestamp", () => {
@@ -126,12 +126,136 @@ describe("VehicleStateView", () => {
       <VehicleStateView vehicle={vehicle} state={{ ...fresh, is_stale: true }} units="metric" />,
     );
     const banner = screen.getByTestId("stale-banner");
-    expect(banner).toHaveTextContent(/Data may be stale — last update/);
+    expect(banner).toHaveTextContent(/Data may be stale — last report/);
     expect(banner.querySelector("time")).toHaveAttribute("datetime", fresh.recorded_at);
     // Values are still shown, just flagged.
     expect(card("Battery")).toHaveTextContent("72%");
     // The user can ask for one live read to fill a webhook gap (ADR 0010).
     expect(within(banner).getByRole("button", { name: "Refresh" })).toBeEnabled();
+  });
+
+  it("marks fresh data with a green 'Up to date' pill and stale data with a yellow one", () => {
+    const { unmount } = render(<VehicleStateView vehicle={vehicle} state={fresh} units="metric" />);
+    expect(screen.getByText("Up to date")).toHaveAttribute("data-freshness", "fresh");
+    unmount();
+    render(
+      <VehicleStateView vehicle={vehicle} state={{ ...fresh, is_stale: true }} units="metric" />,
+    );
+    expect(screen.getByText("Not recent")).toHaveAttribute("data-freshness", "stale");
+  });
+
+  it("shows the owner's car illustration, silver for light and dark purple for dark", () => {
+    render(<VehicleStateView vehicle={vehicle} state={fresh} units="metric" />);
+    const figure = screen.getByTestId("vehicle-illustration");
+    expect(figure).toHaveAttribute("aria-hidden");
+    const light = figure.querySelector('img[data-car="light"]');
+    const dark = figure.querySelector('img[data-car="dark"]');
+    // Both in the markup; the .dark class on <html> picks one (ADR 0014).
+    expect(light).toHaveClass("block", "dark:hidden");
+    expect(dark).toHaveClass("hidden", "dark:block");
+    expect(light).toHaveAttribute("alt", "");
+    expect(light?.getAttribute("srcset")).toContain("/vehicles/car-light-1280.webp 1280w");
+    expect(dark?.getAttribute("srcset")).toContain("/vehicles/car-dark-640.webp 640w");
+    // The hero is above the fold.
+    expect(light).toHaveAttribute("loading", "eager");
+  });
+
+  it("shows a battery under 30% in red", () => {
+    const low = { ...fresh, signals: { ...fresh.signals, soc_percent: 29 } };
+    render(<VehicleStateView vehicle={vehicle} state={low} units="metric" />);
+    expect(card("Battery")).toHaveAttribute("data-low", "true");
+    expect(screen.getByTestId("charge-meter")).toHaveClass("bg-destructive");
+  });
+
+  it("keeps a battery at 30% neutral", () => {
+    const ok = { ...fresh, signals: { ...fresh.signals, soc_percent: 30 } };
+    render(<VehicleStateView vehicle={vehicle} state={ok} units="metric" />);
+    expect(card("Battery")).not.toHaveAttribute("data-low");
+    expect(screen.getByTestId("charge-meter")).toHaveClass("bg-foreground");
+  });
+
+  it("turns charging and a plugged-in cable green, with a readable charging detail", () => {
+    const charging: VehicleState = {
+      ...fresh,
+      signals: {
+        ...fresh.signals,
+        is_charging: true,
+        cable_connected: true,
+        charging_status_detail: "WAITING_FOR_SCHEDULE",
+      },
+      signal_recorded_at: {
+        ...fresh.signal_recorded_at,
+        cable_connected: "2026-11-06T18:40:00Z",
+        charging_status_detail: "2026-11-06T18:52:00Z",
+      },
+    };
+    render(<VehicleStateView vehicle={vehicle} state={charging} units="metric" />);
+    expect(card("Charging")).toHaveAttribute("data-tone", "success");
+    expect(within(card("Charging")).getByTestId("charging-detail")).toHaveTextContent(
+      "Waiting for schedule",
+    );
+    expect(card("Cable")).toHaveAttribute("data-tone", "success");
+    expect(card("Cable")).toHaveTextContent("Plugged in");
+    expect(within(card("Cable")).getByText(/As of/).querySelector("time")).toHaveAttribute(
+      "datetime",
+      "2026-11-06T18:40:00Z",
+    );
+    expect(screen.getByTestId("charge-meter")).toHaveClass("bg-success");
+  });
+
+  it("shows an unplugged cable and no repeated detail when not charging", () => {
+    const parked: VehicleState = {
+      ...fresh,
+      signals: { ...fresh.signals, cable_connected: false, charging_status_detail: "NOT_CHARGING" },
+    };
+    render(<VehicleStateView vehicle={vehicle} state={parked} units="metric" />);
+    expect(card("Charging")).toHaveAttribute("data-tone", "neutral");
+    expect(card("Cable")).toHaveTextContent("Unplugged");
+    expect(card("Cable")).toHaveAttribute("data-tone", "neutral");
+    expect(screen.queryByTestId("charging-detail")).not.toBeInTheDocument();
+  });
+
+  it("never claims the car doesn't offer a signal it just hasn't reported", () => {
+    // supported_signals can be incomplete (a failed capability read plus the
+    // codes seen so far), so absence stays "not reported" (Codex on #96).
+    const charging = { ...fresh, signals: { ...fresh.signals, is_charging: true } };
+    render(<VehicleStateView vehicle={vehicle} state={charging} units="metric" />);
+    expect(within(card("Charging")).getByTestId("charging-power")).toHaveTextContent(
+      "Charging power not reported",
+    );
+    expect(card("Cable")).toHaveTextContent("Not reported");
+    expect(screen.queryByText(/not provided/i)).not.toBeInTheDocument();
+  });
+
+  it("shows the charging detail with its own time when it differs from the status's", () => {
+    const state: VehicleState = {
+      ...fresh,
+      signals: { ...fresh.signals, is_charging: false, charging_status_detail: "FULLY_CHARGED" },
+      signal_recorded_at: {
+        ...fresh.signal_recorded_at,
+        is_charging: "2026-11-06T18:52:00Z",
+        charging_status_detail: "2026-11-06T18:50:00Z",
+      },
+    };
+    render(<VehicleStateView vehicle={vehicle} state={state} units="metric" />);
+    const detail = within(card("Charging")).getByTestId("charging-detail");
+    expect(detail).toHaveTextContent("Fully charged");
+    expect(detail.querySelector("time")).toHaveAttribute("datetime", "2026-11-06T18:50:00Z");
+  });
+
+  it("hides a charging detail older than the status: it may be from an earlier session", () => {
+    const state: VehicleState = {
+      ...fresh,
+      signals: { ...fresh.signals, is_charging: true, charging_status_detail: "FULLY_CHARGED" },
+      signal_recorded_at: {
+        ...fresh.signal_recorded_at,
+        is_charging: "2026-11-06T18:52:00Z",
+        charging_status_detail: "2026-11-06T12:00:00Z",
+      },
+    };
+    render(<VehicleStateView vehicle={vehicle} state={state} units="metric" />);
+    expect(card("Charging")).toHaveTextContent("Charging");
+    expect(screen.queryByTestId("charging-detail")).not.toBeInTheDocument();
   });
 
   it("shows the demo account a neutral simulated-data note instead of the stale banner", () => {
@@ -146,6 +270,7 @@ describe("VehicleStateView", () => {
     const note = screen.getByTestId("demo-data-note");
     expect(note).toHaveTextContent(/Simulated data, refreshed daily\. Last reading/);
     expect(note.querySelector("time")).toHaveAttribute("datetime", fresh.recorded_at);
+    expect(screen.getByText("Simulated data")).toHaveAttribute("data-freshness", "simulated");
     expect(screen.queryByTestId("stale-banner")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     // The demo account can't call Smartcar, so it isn't offered Refresh.

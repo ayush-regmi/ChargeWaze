@@ -31,6 +31,17 @@ test("Garage lists the connected vehicle and the Dashboard shows its state", asy
   await expect(card).toBeVisible();
   // The only vehicle is not primary yet; the Dashboard falls back to it.
   await expect(page.getByRole("button", { name: /set as primary/i })).toBeVisible();
+  // Chips carry the latest values, not bare capability names (P7-F5).
+  const readings = page.getByRole("list", { name: "Latest readings" });
+  await expect(readings.locator('[data-signal="soc"]')).toContainText("64%");
+  await expect(readings.locator('[data-signal="charging_status"]')).toHaveAttribute(
+    "data-tone",
+    "success",
+  );
+  await expect(page.getByRole("button", { name: "Disconnect" })).toHaveAttribute(
+    "data-variant",
+    "destructive",
+  );
 
   await page.getByRole("link", { name: "Dashboard" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
@@ -55,6 +66,10 @@ async function expectDashboardState(page: import("@playwright/test").Page) {
   await expect(page.getByRole("paragraph").filter({ hasText: /^Last update/ })).toBeVisible();
   await expect(page.getByTestId("stale-banner")).toHaveCount(0);
   await expect(page.getByTestId("awaiting-first-update")).toHaveCount(0);
+  // Scoped: after client navigation the Garage page stays mounted, hidden.
+  const overview = page.getByRole("region", { name: "Vehicle overview" });
+  await expect(overview.locator('[data-freshness="fresh"]')).toHaveText("Up to date");
+  await expect(overview.getByTestId("vehicle-illustration")).toBeVisible();
 
   const battery = page.getByRole("region", { name: "Battery" });
   await expect(battery).toContainText("64");
@@ -72,4 +87,6 @@ async function expectDashboardState(page: import("@playwright/test").Page) {
   await expect(charging).toContainText("Charging");
   await expect(charging).not.toContainText("Not charging");
   await expect(charging).not.toContainText("Not reported");
+  // Charging is live/good: green (ADR 0014).
+  await expect(charging).toHaveAttribute("data-tone", "success");
 }

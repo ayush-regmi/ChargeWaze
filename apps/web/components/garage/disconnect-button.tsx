@@ -49,7 +49,7 @@ export function DisconnectButton({
       }}
     >
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="destructive" size="sm">
           Disconnect
         </Button>
       </AlertDialogTrigger>
