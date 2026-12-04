@@ -4,20 +4,15 @@ import { Tabs } from "radix-ui";
 
 import { cn } from "@/lib/utils";
 
-import {
-  SCREEN_HEIGHT,
-  SCREEN_WIDTH,
-  SCREENS,
-  type Screen,
-  screenSrc,
-  screenSrcSet,
-} from "./screens";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, SCREENS, type Screen } from "./screens";
+import { FullShotLink, Shot } from "./shot";
 
 /**
- * Three tabs that swap app screenshots (Analytics, Trip planner, Charging),
+ * Three tabs that swap app screenshots (Trip planner, Chargers, Analytics),
  * as on Dub's landing page. The first tab is selected by default and its
- * screenshot is the one loaded eagerly. Radix Tabs gives the tablist roles
- * and arrow-key navigation.
+ * screenshot is the one loaded eagerly. On phones each tab shows a readable
+ * crop, with a link to the full screenshot. Radix Tabs gives the tablist
+ * roles and arrow-key navigation.
  */
 export function Showcase() {
   return (
@@ -60,41 +55,21 @@ export function Showcase() {
 }
 
 function ScreenFrame({ screen, eager }: { screen: Screen; eager: boolean }) {
-  const img = {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
-    sizes: "(min-width: 1152px) 1088px, 96vw",
-    decoding: "async",
-    loading: eager ? "eager" : "lazy",
-    draggable: false,
-  } as const;
   return (
     <figure className="relative">
       <div className="rounded-2xl border border-border bg-card/60 p-1.5 sm:p-2">
         <div className="overflow-hidden rounded-xl border border-border bg-background">
-          {/* Both themes are in the markup and the `.dark` class on <html>
-              picks one (ADR 0014), like the car illustration. Plain <img>:
-              the files are already sized and compressed. */}
-          {/* eslint-disable-next-line @next/next/no-img-element -- pre-optimized static derivatives */}
-          <img
-            {...img}
+          <Shot
+            id={screen.id}
             alt={screen.alt}
-            src={screenSrc(screen.id, "light")}
-            srcSet={screenSrcSet(screen.id, "light")}
-            data-theme-image="light"
-            className="block h-auto w-full select-none dark:hidden"
-          />
-          {/* eslint-disable-next-line @next/next/no-img-element -- pre-optimized static derivatives */}
-          <img
-            {...img}
-            alt={screen.alt}
-            src={screenSrc(screen.id, "dark")}
-            srcSet={screenSrcSet(screen.id, "dark")}
-            data-theme-image="dark"
-            className="hidden h-auto w-full select-none dark:block"
+            width={SCREEN_WIDTH}
+            height={SCREEN_HEIGHT}
+            sizes="(min-width: 1152px) 1088px, 96vw"
+            eager={eager}
           />
         </div>
       </div>
+      <FullShotLink id={screen.id} className="mt-2" />
       <figcaption className="relative mt-3 flex items-start gap-3 rounded-xl bg-foreground p-4 text-background sm:mx-10 sm:-mt-14 sm:items-center sm:p-5">
         <span
           aria-hidden

@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { GitHubIcon } from "./github-icon";
 import { GITHUB_REPO_URL } from "./links";
 
-/** Landing header: logo, GitHub, Sign in / Sign up (P7-F1). */
+/** Landing header: logo, GitHub (the page's one source link, P7-F14), Sign in / Sign up (P7-F1). */
 export function LandingHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur">

@@ -1,13 +1,18 @@
 import Link from "next/link";
-import { Briefcase } from "lucide-react";
+import { ArrowUpRight, Briefcase } from "lucide-react";
 
 import { Logo } from "@/components/brand/logo";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-import { GitHubIcon } from "./github-icon";
-import { GITHUB_REPO_URL, RECRUIT_URL } from "./links";
+import { GITHUB_PROFILE_URL, LINKEDIN_URL, RECRUIT_URL } from "./links";
 
-/** "Still in development": join me (GitHub) / recruit me (LinkedIn). */
+const external = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+/**
+ * "Still in development", and the one recruiting line (P7-F14). The source
+ * link lives in the header only.
+ */
 export function JoinSection() {
   return (
     <section aria-labelledby="join-title" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
@@ -16,30 +21,21 @@ export function JoinSection() {
           ChargeWaze is still in development
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-pretty text-muted-foreground">
-          It&apos;s an open-source project that grows one feature at a time.
-          Want to help build it? Join me on GitHub. Want someone who builds
-          like this on your project? Recruit me.
+          It&apos;s an open-source project, built by one developer and growing
+          one feature at a time.
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <a
-            href={GITHUB_REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ size: "lg" })}
-          >
-            <GitHubIcon />
-            Join me
-          </a>
-          <a
-            href={RECRUIT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "outline", size: "lg" })}
-          >
-            <Briefcase aria-hidden />
-            Recruit me
-          </a>
-        </div>
+        <a
+          href={RECRUIT_URL}
+          {...external}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
+            "mt-8 h-auto max-w-full py-2.5 text-center whitespace-normal",
+          )}
+        >
+          <Briefcase aria-hidden />
+          I&apos;m looking for software engineering opportunities
+          <ArrowUpRight aria-hidden />
+        </a>
       </div>
     </section>
   );
@@ -52,9 +48,16 @@ export function LandingFooter() {
         <Link href="/" aria-label="ChargeWaze home">
           <Logo />
         </Link>
-        <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer" className="link">
-          Source on GitHub
-        </a>
+        <p>
+          Built by Ayush Regmi ·{" "}
+          <a href={GITHUB_PROFILE_URL} {...external} className="link">
+            GitHub
+          </a>{" "}
+          ·{" "}
+          <a href={LINKEDIN_URL} {...external} className="link">
+            LinkedIn
+          </a>
+        </p>
       </div>
     </footer>
   );
