@@ -102,4 +102,21 @@ describe("StationFilters", () => {
     expect([...radius.options].map((o) => o.text)).toEqual(["5 mi", "10 mi", "25 mi", "50 mi"]);
     expect(radius.selectedOptions[0].text).toBe("25 mi");
   });
+
+  it("lays the selects out two per row when compact, full row by default", () => {
+    const props = {
+      filters: EMPTY_FILTERS,
+      units: "imperial" as const,
+      vehicleConnectors: [],
+      networkOptions: [],
+      onChange: vi.fn(),
+    };
+    const { rerender } = render(<StationFilters {...props} />);
+    const form = screen.getByRole("form", { name: "Station filters" });
+    expect(form).toHaveClass("lg:grid-cols-5");
+    rerender(<StationFilters {...props} compact />);
+    expect(form).toHaveClass("grid-cols-2");
+    expect(form).not.toHaveClass("lg:grid-cols-5");
+    expect(screen.getByRole("group", { name: "Connectors" })).toHaveClass("col-span-2");
+  });
 });
