@@ -1,12 +1,15 @@
+import { LogOut } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+
+/** Posts to the sign-out route, which ends the Supabase session. Solid red (ADR 0014). */
 export function SignOutButton() {
   return (
-    <form action="/auth/sign-out" method="post" className="inline">
-      <button
-        type="submit"
-        className="rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-accent"
-      >
+    <form action="/auth/sign-out" method="post">
+      <Button type="submit" variant="destructive">
+        <LogOut aria-hidden />
         Sign out
-      </button>
+      </Button>
     </form>
   );
 }

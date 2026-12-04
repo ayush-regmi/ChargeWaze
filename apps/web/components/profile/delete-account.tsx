@@ -44,7 +44,7 @@ export function DeleteAccount() {
   return (
     <section
       aria-label="Delete account"
-      className="space-y-3 rounded-lg border border-border bg-background p-6"
+      className="space-y-3 rounded-lg border border-destructive/30 bg-background p-6"
     >
       <h2 className="text-sm font-medium">Delete account</h2>
       <p className="text-sm text-muted-foreground">
@@ -64,7 +64,7 @@ export function DeleteAccount() {
         }}
       >
         <AlertDialogTrigger asChild>
-          <Button variant="outline">Delete account</Button>
+          <Button variant="destructive">Delete account</Button>
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>

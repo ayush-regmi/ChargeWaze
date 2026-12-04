@@ -11,18 +11,24 @@ from app.db.session import get_db
 from app.integrations.smartcar.client import SmartcarClient, get_smartcar_client
 from app.integrations.supabase.admin import SupabaseAdminClient, get_supabase_admin
 from app.modules.auth.dependencies import AuthenticatedUser, get_current_user
+from app.modules.users.models import Profile
 from app.modules.users.privacy import delete_account, latest_consent, record_consent
 from app.modules.users.privacy_models import CONSENT_KINDS
 from app.modules.users.schemas import (
     ConsentCreate,
     ConsentStatus,
     MeResponse,
+    MeUpdate,
     PrivacyResponse,
     RetentionOut,
     UserPreferencesOut,
     UserPreferencesUpdate,
 )
-from app.modules.users.service import get_or_create_profile, update_preferences
+from app.modules.users.service import (
+    get_or_create_profile,
+    update_display_name,
+    update_preferences,
+)
 from app.modules.vehicles.garage import is_connected_vehicle
 
 router = APIRouter(tags=["users"])
@@ -48,13 +54,41 @@ def read_me(
 
     profile = get_or_create_profile(db, user_id=current_user.user_id, display_name=display_name)
     db.commit()
-    db.refresh(profile)
-    assert profile.preferences is not None  # seeded by the service above
+    return _me_response(db, profile, current_user)
 
+
+@router.patch(
+    "/me",
+    response_model=MeResponse,
+    responses={
+        403: {"model": ErrorEnvelope, "description": "FORBIDDEN (DEMO_READ_ONLY)."},
+        422: {"model": ErrorEnvelope, "description": "VALIDATION_ERROR."},
+    },
+)
+def patch_me(
+    body: MeUpdate,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MeResponse:
+    """Update the caller's display name (api §3.1e). Returns the whole profile.
+
+    The name is trimmed and must be 1-128 characters. ``GET /me`` only reads
+    the sign-in provider's name when it creates the profile, so a name saved
+    here is never overwritten.
+    """
+
+    profile = update_display_name(db, user_id=current_user.user_id, display_name=body.display_name)
+    db.commit()
+    return _me_response(db, profile, current_user)
+
+
+def _me_response(db: Session, profile: Profile, user: AuthenticatedUser) -> MeResponse:
+    db.refresh(profile)
+    assert profile.preferences is not None  # seeded by get_or_create_profile
     return MeResponse(
         id=profile.id,
         display_name=profile.display_name,
-        email=current_user.email,
+        email=user.email,
         created_at=profile.created_at,
         preferences=UserPreferencesOut.model_validate(profile.preferences),
     )
