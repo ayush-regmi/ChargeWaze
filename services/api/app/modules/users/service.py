@@ -7,7 +7,8 @@ from collections.abc import Callable
 from decimal import Decimal
 
 from fastapi import status
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.errors import ApiError
@@ -55,6 +56,11 @@ def get_or_create_profile(
     Supabase ``auth.users.id`` on the first authenticated request from a given
     user. Default ``user_preferences`` are seeded in the same transaction.
 
+    Safe under concurrency: a first sign-in can fire several requests at once
+    that all land here before any of them commits. Both rows are written with
+    ``INSERT ... ON CONFLICT DO NOTHING``, so the losers wait for the winner's
+    transaction and then read its row instead of failing on ``profiles_pkey``.
+
     A deleted account (``account_deletions`` tombstone, P6-F5) is never
     recreated: its access token can stay valid until it expires, so this
     answers ``401`` instead.
@@ -63,8 +69,8 @@ def get_or_create_profile(
     profile = db.get(Profile, user_id)
     if profile is not None:
         if profile.preferences is None:
-            db.add(UserPreferences(user_id=user_id))
-            db.flush()
+            _seed_preferences(db, user_id=user_id)
+            db.refresh(profile, ["preferences"])
         return profile
 
     if is_account_deleted(db, user_id=user_id):
@@ -74,11 +80,23 @@ def get_or_create_profile(
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
 
-    profile = Profile(id=user_id, display_name=display_name)
-    db.add(profile)
-    db.add(UserPreferences(user_id=user_id))
-    db.flush()
-    return profile
+    db.execute(
+        pg_insert(Profile)
+        .values(id=user_id, display_name=display_name)
+        .on_conflict_do_nothing(index_elements=["id"])
+    )
+    _seed_preferences(db, user_id=user_id)
+    return db.execute(select(Profile).where(Profile.id == user_id)).scalar_one()
+
+
+def _seed_preferences(db: Session, *, user_id: uuid.UUID) -> None:
+    """Insert default ``user_preferences`` unless a concurrent request already did."""
+
+    db.execute(
+        pg_insert(UserPreferences)
+        .values(user_id=user_id)
+        .on_conflict_do_nothing(index_elements=["user_id"])
+    )
 
 
 def update_display_name(db: Session, *, user_id: uuid.UUID, display_name: str) -> Profile:
