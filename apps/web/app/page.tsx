@@ -1,0 +1,41 @@
+import type { Metadata } from "next";
+
+import { Features } from "@/components/landing/features";
+import { LandingHeader } from "@/components/landing/header";
+import { Hero } from "@/components/landing/hero";
+import { JoinSection, LandingFooter } from "@/components/landing/join";
+import { Showcase } from "@/components/landing/showcase";
+import { env } from "@/lib/env";
+
+export const metadata: Metadata = {
+  title: "ChargeWaze: plan EV trips around real charging",
+  description:
+    "ChargeWaze reads your car's battery, finds chargers that fit it, and plans the fastest route that never drops below your reserve.",
+};
+
+/**
+ * Public landing page (P7-F1, P7-D7). Static: it never reads the session.
+ * Its sign-in and sign-up links send a signed-in visitor on to /dashboard
+ * (proxy.ts).
+ */
+export default function LandingPage() {
+  return (
+    <div className="bg-grid flex min-h-full flex-col">
+      <LandingHeader />
+      <main className="flex-1">
+        <Hero demo={env.demoCredentials} />
+        <section
+          aria-label="A look at the app"
+          className="border-y border-border bg-muted/50 px-4 py-12 sm:px-6 sm:py-16"
+        >
+          <div className="mx-auto max-w-6xl">
+            <Showcase />
+          </div>
+        </section>
+        <Features />
+        <JoinSection />
+      </main>
+      <LandingFooter />
+    </div>
+  );
+}
