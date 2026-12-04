@@ -33,6 +33,7 @@ Last updated 2026-12-03 (M-19: rebuild the bZ legs after P7-F10. M-18: the publi
 | M-17 | Per-vehicle baseline on the real bZ changes the plan (P4-F8) | Real keys, connected vehicle | Nothing (confidence) | open |
 | M-18 | Public demo account seeded and reachable on production (P6-F2, ADR 0012) | M-14, production Supabase, Render, Vercel | P6-F6 demo script | pass (own-account check left) |
 | M-19 | After P7-F10 deploys: full recompute of the bZ's legs; bounded legs after a park become `medium` with energy (ADR 0015) | M-14, owner signed in on production | Analytics showing the owner's real drives | open |
+| M-20 | Password recovery email on production: link lands on `/reset-password`, new password works, expired link and demo refused (P7-F15) | M-14, Supabase settings in deployment §2.1, an own test account, a mailbox | Telling users "Forgot password?" works | open |
 
 
 ---
@@ -500,3 +501,19 @@ Afterwards, new drives are classified with the new rules automatically after eac
 | Date | Legs before (high / medium / low) | Legs after | Analytics shows drives | Notes |
 |---|---|---|---|---|
 | | | | | |
+
+### M-20 · Password recovery on production (P7-F15)
+
+Do the three Supabase steps in [`deployment.md`](deployment.md) §2.1 first (redirect URL, reset email template, SMTP if the account isn't on the project's team). Use a test account whose mailbox you can read, not the demo account, and not one you can't afford to lock yourself out of.
+
+1. **Request a link.** Signed out, open `https://chargewaze.vercel.app/sign-in` and click **Forgot password?**. Enter the test account's email and click **Send reset link**. Expected: "If an account exists for that email, we've sent a link to reset your password." Repeat with an address that has no account: the same message.
+2. **Check the email.** It arrives within a minute or two, with the subject `Reset your ChargeWaze password`. The link starts with `https://chargewaze.vercel.app/auth/callback?token_hash=`.
+3. **Open the link on another device** (e.g. a phone, which also checks the template works cross-browser). Expected: `/reset-password`, titled "Set a new password", "For <your email>.", with the 8-character hint.
+4. **Set the new password.** Try a short one first: the browser refuses it. Then enter a valid one twice and click **Save new password**. Expected: you land on the Dashboard, signed in.
+5. **Sign in with it.** Sign out, then sign in with the new password. The old password no longer works.
+6. **Reuse the link.** Open the same email link again. Expected: `/forgot-password` with "That reset link has expired or was already used. Request a new one below."
+7. **Demo account.** On `/forgot-password`, enter the public demo email. Expected: "The demo account's password can't be changed." Nothing is sent.
+
+| Date | Email arrived (template, subject) | Cross-device link → reset page | New password signs in | Used link explained | Demo refused | Notes |
+|---|---|---|---|---|---|---|
+| | | | | | | |
