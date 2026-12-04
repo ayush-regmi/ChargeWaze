@@ -1,134 +1,78 @@
+import { Plus } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { BrowserSavedTrips } from "@/components/trips/browser-saved-trips";
-import { ObservationList, type ObservationFilter } from "@/components/trips/observation-list";
 import { TripList } from "@/components/trips/trip-list";
+import { buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { requireSessionApi } from "@/lib/session-api";
 import type { UnitSystem } from "@/lib/units";
 
-const SAVED_TRIPS_PAGE_LIMIT = 20;
-const OBSERVED_PAGE_LIMIT = 20;
+import { cursorParam, ExpiredPage, historyHref, one, type RawParams } from "../_lists/paging";
 
-// The API's cursor is opaque base64url (api-contracts §3.8, max 512 chars).
-// Anything else is dropped instead of being echoed back to the API.
-const CURSOR_RE = /^[A-Za-z0-9_=-]{1,512}$/;
+export const metadata: Metadata = { title: "Saved plans" };
 
-type RawParams = Record<string, string | string[] | undefined>;
+const PAGE_LIMIT = 20;
+
 type SearchParams = Promise<RawParams>;
-type View = "saved" | "observed";
 
-function one(params: RawParams, key: string): string | null {
-  const v = params[key];
-  return typeof v === "string" ? v : null;
+function savedHref(cursor: string | null = null): string {
+  return cursor ? `/trips/saved?cursor=${encodeURIComponent(cursor)}` : "/trips/saved";
 }
 
-/** `/trips/saved` URLs for the observed tab (P5-F6 links to the needs-review one). */
-function observedHref(filter: ObservationFilter, cursor: string | null = null): string {
-  const q = new URLSearchParams({ view: "observed" });
-  if (filter === "needs_review") q.set("review", "needs_review");
-  if (cursor) q.set("cursor", cursor);
-  return `/trips/saved?${q.toString()}`;
-}
-
-function Tabs({ view }: { view: View }) {
-  const tabs: { key: View; label: string; href: string }[] = [
-    { key: "saved", label: "Saved plans", href: "/trips/saved" },
-    { key: "observed", label: "Observed drives", href: observedHref("all") },
-  ];
-  return (
-    <nav aria-label="Trip history" className="flex gap-4 border-b border-border text-sm">
-      {tabs.map((t) => (
-        <Link
-          key={t.key}
-          href={t.href}
-          aria-current={view === t.key ? "page" : undefined}
-          className={
-            view === t.key
-              ? "-mb-px border-b-2 border-primary pb-2 font-medium"
-              : "pb-2 text-muted-foreground hover:text-foreground"
-          }
-        >
-          {t.label}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-export default function SavedTripsPage({ searchParams }: { searchParams: SearchParams }) {
+/**
+ * Saved plans: trips the user saved from the planner, newest first. The
+ * "Observed drives" tab that lived here (`?view=observed`) is now Drive
+ * history (`/trips/history`, P7-F13); old links redirect there.
+ */
+export default function SavedPlansPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <section className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title="Saved plans"
+        description="Plans you saved, newest first. Each one shows the plan as it was made."
+        actions={
+          <Link href="/trips" className={buttonVariants({ size: "sm" })}>
+            <Plus aria-hidden />
+            Plan a trip
+          </Link>
+        }
+      />
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading trips…</p>}>
-        <TripHistory searchParams={searchParams} />
+        <SavedPlans searchParams={searchParams} />
       </Suspense>
     </section>
   );
 }
 
-async function TripHistory({ searchParams }: { searchParams: SearchParams }) {
+async function SavedPlans({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const params = await searchParams;
-  const view: View = one(params, "view") === "observed" ? "observed" : "saved";
-  const raw = one(params, "cursor");
-  const cursor = raw && CURSOR_RE.test(raw) ? raw : null;
+  const cursor = cursorParam(params);
+  if (one(params, "view") === "observed") {
+    redirect(
+      historyHref(one(params, "review") === "needs_review" ? "needs_review" : "all", cursor),
+    );
+  }
 
-  return (
-    <>
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {view === "saved" ? "Saved trips" : "Observed drives"}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {view === "saved"
-            ? "Plans you saved, newest first. Each one shows the plan as it was made."
-            : "Drives recorded from your car, newest first. Check the ones marked for review."}
-        </p>
-      </div>
-      <Tabs view={view} />
-      {view === "saved" ? (
-        <SavedTrips cursor={cursor} />
-      ) : (
-        <ObservedDrives
-          cursor={cursor}
-          filter={one(params, "review") === "needs_review" ? "needs_review" : "all"}
-        />
-      )}
-    </>
-  );
-}
-
-function ExpiredPage({ href }: { href: string }) {
-  return (
-    <p role="alert" className="text-sm text-foreground">
-      That page link has expired.{" "}
-      <Link href={href} className="link">
-        Go to the first page
-      </Link>
-      .
-    </p>
-  );
-}
-
-async function SavedTrips({ cursor }: { cursor: string | null }) {
-  const api = await requireSessionApi(
-    cursor ? `/trips/saved?cursor=${encodeURIComponent(cursor)}` : "/trips/saved",
-  );
-
+  const api = await requireSessionApi(savedHref(cursor));
   const [{ data: me }, list] = await Promise.all([
     api.GET("/api/v1/me"),
     api
       .GET("/api/v1/trips", {
         params: {
-          query: { saved: true, limit: SAVED_TRIPS_PAGE_LIMIT, ...(cursor ? { cursor } : {}) },
+          query: { saved: true, limit: PAGE_LIMIT, ...(cursor ? { cursor } : {}) },
         },
       })
       .catch(() => null),
   ]);
   const units: UnitSystem = me?.preferences.units ?? "imperial";
 
-  if (list?.response.status === 422 && cursor) return <ExpiredPage href="/trips/saved" />;
+  if (list?.response.status === 422 && cursor) return <ExpiredPage href={savedHref()} />;
   if (!list?.data) {
     return (
       <p role="alert" className="text-sm text-destructive">
@@ -144,55 +88,9 @@ async function SavedTrips({ cursor }: { cursor: string | null }) {
       <TripList
         items={list.data.items}
         units={units}
-        nextHref={next ? `/trips/saved?cursor=${encodeURIComponent(next)}` : null}
-        firstHref={cursor ? "/trips/saved" : null}
+        nextHref={next ? savedHref(next) : null}
+        firstHref={cursor ? savedHref() : null}
       />
     </>
-  );
-}
-
-async function ObservedDrives({
-  cursor,
-  filter,
-}: {
-  cursor: string | null;
-  filter: ObservationFilter;
-}) {
-  const api = await requireSessionApi(observedHref(filter, cursor));
-  const [{ data: me }, list] = await Promise.all([
-    api.GET("/api/v1/me"),
-    api
-      .GET("/api/v1/observed-trips", {
-        params: {
-          query: {
-            limit: OBSERVED_PAGE_LIMIT,
-            ...(filter === "needs_review" ? { review_status: ["needs_review" as const] } : {}),
-            ...(cursor ? { cursor } : {}),
-          },
-        },
-      })
-      .catch(() => null),
-  ]);
-  const units: UnitSystem = me?.preferences.units ?? "imperial";
-
-  if (list?.response.status === 422 && cursor) return <ExpiredPage href={observedHref(filter)} />;
-  if (!list?.data) {
-    return (
-      <p role="alert" className="text-sm text-destructive">
-        Couldn&apos;t load your drives. Please refresh to try again.
-      </p>
-    );
-  }
-
-  const next = list.data.next_cursor;
-  return (
-    <ObservationList
-      items={list.data.items}
-      units={units}
-      filter={filter}
-      filterHrefs={{ all: observedHref("all"), needs_review: observedHref("needs_review") }}
-      nextHref={next ? observedHref(filter, next) : null}
-      firstHref={cursor ? observedHref(filter) : null}
-    />
   );
 }

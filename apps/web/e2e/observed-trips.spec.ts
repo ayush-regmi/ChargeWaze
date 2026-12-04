@@ -87,13 +87,16 @@ test.beforeAll(async () => {
 
 async function openNeedsReview(page: Page): Promise<Locator> {
   await page.goto("/trips/saved");
-  await page.getByRole("link", { name: "Observed drives" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Observed drives" })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Drive history" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Drive history" })).toBeVisible();
   await page
     .getByRole("navigation", { name: "Filter observed drives" })
     .getByRole("link", { name: "Needs review" })
     .click();
-  await expect(page).toHaveURL(/view=observed&review=needs_review/);
+  await expect(page).toHaveURL(/\/trips\/history\?review=needs_review$/);
   return page.getByTestId("observed-drive");
 }
 
@@ -143,9 +146,14 @@ test("lists inferred drives for review and confirms or rejects them", async ({ p
   await expect(drives.first().getByRole("button", { name: /^Reject / })).toBeVisible();
 });
 
-test("Saved plans tab still lists saved trips", async ({ page }) => {
-  await page.goto("/trips/saved?view=observed");
-  await page.getByRole("navigation", { name: "Trip history" }).getByRole("link", { name: "Saved plans" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Saved trips" })).toBeVisible();
+test("the old observed-drives URL redirects to Drive history", async ({ page }) => {
+  await page.goto("/trips/saved?view=observed&review=needs_review");
+  await expect(page).toHaveURL(/\/trips\/history\?review=needs_review$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Drive history" })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Saved plans" })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: "Saved plans" })).toBeVisible();
   await expect(page).toHaveURL(/\/trips\/saved$/);
 });

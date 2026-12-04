@@ -16,9 +16,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ChargeWaze",
+  // Pages set a short title ("Saved plans"); the tab reads "Saved plans · ChargeWaze".
+  title: { default: "ChargeWaze", template: "%s · ChargeWaze" },
   description:
-    "EV intelligence and charging-aware route planning. See docs/product-requirements.md.",
+    "Plan EV road trips around chargers that fit your car, and see how your drives and charging really went.",
 };
 
 /**

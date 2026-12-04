@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -9,6 +10,8 @@ import { parseStoredPlan } from "@/components/trips/plan-payload";
 import { TripDetail } from "@/components/trips/trip-detail";
 import { requireSessionApi } from "@/lib/session-api";
 import type { UnitSystem } from "@/lib/units";
+
+export const metadata: Metadata = { title: "Saved plan" };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
