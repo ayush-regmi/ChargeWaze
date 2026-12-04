@@ -5,7 +5,8 @@ import { env } from "@/lib/env";
 
 /**
  * Keeps Supabase session cookies fresh and redirects signed-out users away
- * from authenticated app routes. Follows the pattern in the Supabase +
+ * from authenticated app routes (everything except the landing page at `/`
+ * and the auth pages). Follows the pattern in the Supabase +
  * Next.js App Router guide.
  */
 export async function proxy(request: NextRequest) {
@@ -36,8 +37,11 @@ export async function proxy(request: NextRequest) {
   const isAuthPage =
     pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
   const isAuthHandler = pathname.startsWith("/auth/");
+  // The landing page (P7-D7) is public. Its CTAs go to /sign-in and
+  // /sign-up, which send a signed-in user on to /dashboard (below).
+  const isLanding = pathname === "/";
 
-  if (!user && !isAuthPage && !isAuthHandler) {
+  if (!user && !isAuthPage && !isAuthHandler && !isLanding) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.searchParams.set("next", pathname);
