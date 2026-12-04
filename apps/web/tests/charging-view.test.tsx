@@ -7,9 +7,13 @@ import {
   withView,
   type FavoriteStation,
 } from "@/app/(app)/charging/_components/charging-tab";
+import {
+  DEFAULT_CHARGING_FILTERS,
+  parseChargingFilters,
+} from "@/app/(app)/charging/_components/charging-filters";
 import { ChargingView } from "@/app/(app)/charging/_components/charging-view";
 import type { MapViewProps } from "@/components/map/types";
-import { EMPTY_FILTERS, parseFilters, type ChargingFilters } from "@/lib/stations";
+import { EMPTY_FILTERS, type ChargingFilters } from "@/lib/stations";
 
 import { clearGeolocationStub, stubGeolocation } from "./geolocation-stub";
 import { makeStation } from "./station-fixture";
@@ -38,7 +42,7 @@ const vehicle = { id: "veh-1", title: "2026 Toyota bZ", connectors: ["NACS" as c
 function renderView(props: Partial<Parameters<typeof ChargingView>[0]> = {}) {
   return render(
     <ChargingView
-      filters={{ ...EMPTY_FILTERS, location: FREDERICK }}
+      filters={{ ...DEFAULT_CHARGING_FILTERS, location: FREDERICK }}
       units="imperial"
       vehicle={vehicle}
       result={{ items: [], more: false, unknownPowerCount: 0 }}
@@ -53,7 +57,7 @@ function renderView(props: Partial<Parameters<typeof ChargingView>[0]> = {}) {
 function lastNavigatedFilters(): ChargingFilters {
   const calls = [...router.replace.mock.calls, ...router.push.mock.calls];
   const url = String(calls.at(-1)?.[0]);
-  return parseFilters(new URL(url, "http://x").searchParams);
+  return parseChargingFilters(new URL(url, "http://x").searchParams);
 }
 
 beforeEach(() => {
@@ -170,13 +174,13 @@ describe("ChargingView", () => {
     fireEvent.click(screen.getByRole("button", { name: "CCS1" }));
     expect(router.replace).toHaveBeenCalledTimes(1);
     expect(lastNavigatedFilters()).toEqual({
-      ...EMPTY_FILTERS,
+      ...DEFAULT_CHARGING_FILTERS,
       location: FREDERICK,
       connectors: ["CCS1", "NACS"],
     });
 
-    fireEvent.change(screen.getByLabelText("Charging level"), { target: { value: "dc_fast" } });
-    expect(lastNavigatedFilters()).toMatchObject({ level: "dc_fast", location: FREDERICK });
+    fireEvent.change(screen.getByLabelText("Charging level"), { target: { value: "level2" } });
+    expect(lastNavigatedFilters()).toMatchObject({ level: "level2", location: FREDERICK });
   });
 
   it("keeps an earlier edit whose navigation hasn't finished (review fix)", () => {
@@ -184,26 +188,26 @@ describe("ChargingView", () => {
     // as it does in the app while the server navigation is in flight.
     renderView();
     fireEvent.click(screen.getByRole("button", { name: "CCS1" }));
-    fireEvent.change(screen.getByLabelText("Charging level"), { target: { value: "dc_fast" } });
+    fireEvent.change(screen.getByLabelText("Charging level"), { target: { value: "level2" } });
 
     expect(router.replace).toHaveBeenCalledTimes(2);
-    const second = parseFilters(
+    const second = parseChargingFilters(
       new URL(String(router.replace.mock.calls[1][0]), "http://x").searchParams,
     );
     expect(second).toEqual({
-      ...EMPTY_FILTERS,
+      ...DEFAULT_CHARGING_FILTERS,
       location: FREDERICK,
       connectors: ["CCS1", "NACS"],
-      level: "dc_fast",
+      level: "level2",
     });
     // The controls and the detail links show the merged state too.
     expect(screen.getByRole("button", { name: "CCS1", pressed: true })).toBeInTheDocument();
-    expect(screen.getByLabelText("Charging level")).toHaveValue("dc_fast");
+    expect(screen.getByLabelText("Charging level")).toHaveValue("level2");
   });
 
   it("keeps pending filter edits when the location changes", () => {
     renderView();
-    fireEvent.change(screen.getByLabelText("Minimum power"), { target: { value: "150" } });
+    fireEvent.change(screen.getByLabelText("Minimum power"), { target: { value: "50" } });
     // "Use my location" goes through the browser's geolocation API.
     const getCurrentPosition = vi.fn((ok: PositionCallback) =>
       ok({ coords: { latitude: 40.1, longitude: -76.9 } } as GeolocationPosition),
@@ -215,7 +219,7 @@ describe("ChargingView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Use my location" }));
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(lastNavigatedFilters()).toMatchObject({
-      minPowerKw: 150,
+      minPowerKw: 50,
       location: { lat: 40.1, lon: -76.9, label: "My location" },
     });
   });
@@ -232,21 +236,21 @@ describe("ChargingView", () => {
         networkOptions={[]}
       />
     );
-    const base = { ...EMPTY_FILTERS, location: FREDERICK };
+    const base = { ...DEFAULT_CHARGING_FILTERS, location: FREDERICK };
     fireEvent.click(screen.getByRole("button", { name: "CCS1" }));
-    fireEvent.change(screen.getByLabelText("Charging level"), { target: { value: "dc_fast" } });
+    fireEvent.change(screen.getByLabelText("Charging level"), { target: { value: "level2" } });
 
     // The first navigation lands while the second is still pending: keep the second.
     rerender(view({ ...base, connectors: ["CCS1", "NACS"] }));
-    expect(screen.getByLabelText("Charging level")).toHaveValue("dc_fast");
+    expect(screen.getByLabelText("Charging level")).toHaveValue("level2");
 
     // The second lands.
-    rerender(view({ ...base, connectors: ["CCS1", "NACS"], level: "dc_fast" }));
-    expect(screen.getByLabelText("Charging level")).toHaveValue("dc_fast");
+    rerender(view({ ...base, connectors: ["CCS1", "NACS"], level: "level2" }));
+    expect(screen.getByLabelText("Charging level")).toHaveValue("level2");
 
     // Back/forward to an unrelated URL wins over local state.
-    rerender(view({ ...base, level: "level2" }));
-    expect(screen.getByLabelText("Charging level")).toHaveValue("level2");
+    rerender(view({ ...base, level: null }));
+    expect(screen.getByLabelText("Charging level")).toHaveValue("");
     expect(screen.getByRole("button", { name: "CCS1", pressed: false })).toBeInTheDocument();
   });
 
@@ -273,6 +277,54 @@ describe("ChargingView", () => {
   it("shows the empty state and the truncation note", () => {
     renderView({ result: { items: [], more: false, unknownPowerCount: 0 } });
     expect(screen.getByText(/No stations match these filters/)).toBeInTheDocument();
+  });
+
+  it("offers to drop the level and power defaults when nothing matches", () => {
+    renderView({ result: { items: [], more: false, unknownPowerCount: 0 } });
+    fireEvent.click(screen.getByRole("button", { name: "Show all levels and power" }));
+    expect(lastNavigatedFilters()).toEqual({
+      ...DEFAULT_CHARGING_FILTERS,
+      location: FREDERICK,
+      level: null,
+      minPowerKw: null,
+    });
+    const url = String(router.replace.mock.lastCall?.[0]);
+    expect(url).toContain("level=any");
+    expect(url).toContain("min_kw=any");
+  });
+
+  it("has no such button once level and power are already open", () => {
+    renderView({
+      filters: { ...EMPTY_FILTERS, location: FREDERICK },
+      result: { items: [], more: false, unknownPowerCount: 0 },
+    });
+    expect(screen.getByText(/No stations match these filters/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show all levels and power" })).toBeNull();
+  });
+
+  it("shows the default filters: DC fast, 150 kW or more, 10 mi", () => {
+    renderView();
+    expect(screen.getByLabelText("Charging level")).toHaveValue("dc_fast");
+    expect(screen.getByLabelText("Minimum power")).toHaveValue("150");
+    expect(screen.getByLabelText("Radius")).toHaveDisplayValue("10 mi");
+    expect(screen.getByLabelText("Network")).toHaveValue("");
+  });
+
+  it("keeps the default radius out of the URL and writes another one", () => {
+    renderView();
+    fireEvent.change(screen.getByLabelText("Radius"), { target: { value: "40.23" } });
+    expect(String(router.replace.mock.lastCall?.[0])).toContain("radius=40.23");
+    fireEvent.change(screen.getByLabelText("Radius"), { target: { value: "16.09" } });
+    expect(String(router.replace.mock.lastCall?.[0])).not.toContain("radius=");
+    expect(screen.getByLabelText("Radius")).toHaveDisplayValue("10 mi");
+  });
+
+  it("lays the list and the map out in the shared map pane", () => {
+    renderView();
+    const pane = screen.getByTestId("map-pane");
+    expect(within(pane).getByTestId("map-stub")).toBeInTheDocument();
+    expect(within(pane).getByRole("region", { name: "Stations" })).toBeInTheDocument();
+    expect(within(pane).getByRole("form", { name: "Station filters" })).toBeInTheDocument();
   });
 
   it("says when only the nearest stations are shown", () => {
@@ -313,7 +365,7 @@ describe("ChargingView Favorites tab", () => {
     expect(nearby).toHaveAttribute("aria-current", "page");
     expect(favs).not.toHaveAttribute("aria-current");
     expect(favs.getAttribute("href")).toMatch(/^\/charging\?lat=.*&view=favorites$/);
-    expect(parseFilters(new URL(favs.getAttribute("href")!, "http://x").searchParams).location)
+    expect(parseChargingFilters(new URL(favs.getAttribute("href")!, "http://x").searchParams).location)
       .toMatchObject({ label: "Frederick, MD" });
   });
 
@@ -378,6 +430,13 @@ describe("ChargingView Favorites tab", () => {
     expect(screen.getByRole("link", { name: "Near" }).getAttribute("href")).not.toMatch(/view=/);
   });
 
+  it("lays the favorites and their map out in the shared map pane", () => {
+    renderView({ view: "favorites", favorites: [favorite(makeStation({ name: "Fav" }))] });
+    const pane = screen.getByTestId("map-pane");
+    expect(within(pane).getByTestId("map-stub")).toBeInTheDocument();
+    expect(within(pane).getByRole("region", { name: "Favorite stations" })).toBeInTheDocument();
+  });
+
   it("has an empty state", () => {
     renderView({ view: "favorites", favorites: [] });
     expect(screen.getByText(/No favorite stations yet/)).toBeInTheDocument();
@@ -421,6 +480,18 @@ describe("stationPageLinks", () => {
     expect(stationPageLinks("s1", {})).toEqual({ back: "/charging", self: "/charging/s1" });
     const { back } = stationPageLinks("s1", { view: "https://evil.test", next: "//evil.test" });
     expect(back).toBe("/charging");
+  });
+
+  it("keeps explicit filters and leaves the defaults implicit", () => {
+    const { back } = stationPageLinks("s1", {
+      lat: "39.4143",
+      lon: "-77.4105",
+      level: "any",
+      min_kw: "50",
+      radius: "40.23",
+    });
+    expect(back).toBe("/charging?lat=39.4143&lon=-77.4105&level=any&min_kw=50&radius=40.23");
+    expect(stationPageLinks("s1", { level: "dc_fast", min_kw: "150" }).back).toBe("/charging");
   });
 
   it("keeps the tab without filters", () => {

@@ -1,6 +1,6 @@
 import type { components } from "@chargewaze/api-client";
 
-import { parseFilters, serializeFilters } from "@/lib/stations";
+import { parseChargingFilters, serializeChargingFilters } from "./charging-filters";
 
 /**
  * The `/charging` tabs (phase3_plan.md F8). A plain module, not a client one,
@@ -33,7 +33,7 @@ export function stationPageLinks(
   stationId: string,
   params: Record<string, string | string[] | undefined>,
 ): { back: string; self: string } {
-  const qs = serializeFilters(parseFilters(params));
+  const qs = serializeChargingFilters(parseChargingFilters(params));
   const view = parseChargingView(params);
   return {
     back: withView(qs ? `/charging?${qs}` : "/charging", view),

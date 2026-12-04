@@ -24,6 +24,8 @@ const selectClass = `${fieldClass} w-full px-2`;
  * Station filters: connector (multi-select), network, charging level, minimum
  * power and radius. Controlled: the page keeps the state in the URL. With no
  * explicit connector choice the vehicle's connectors are selected (F6).
+ * `compact` lays the selects out two per row, for a narrow column beside a
+ * map (the Charging page); the default spreads them across a full-width row.
  */
 export function StationFilters({
   filters,
@@ -31,6 +33,7 @@ export function StationFilters({
   vehicleConnectors,
   networkOptions,
   showRadius = true,
+  compact = false,
   onChange,
 }: {
   filters: ChargingFilters;
@@ -38,6 +41,7 @@ export function StationFilters({
   vehicleConnectors: readonly ConnectorType[];
   networkOptions: readonly string[];
   showRadius?: boolean;
+  compact?: boolean;
   onChange: (next: ChargingFilters) => void;
 }) {
   const id = useId();
@@ -54,9 +58,11 @@ export function StationFilters({
     <form
       aria-label="Station filters"
       onSubmit={(e) => e.preventDefault()}
-      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+      className={cn("grid", compact ? "grid-cols-2 gap-3" : "gap-4 sm:grid-cols-2 lg:grid-cols-5")}
     >
-      <fieldset className="space-y-1 sm:col-span-2 lg:col-span-5">
+      <fieldset
+        className={cn("space-y-1", compact ? "col-span-2" : "sm:col-span-2 lg:col-span-5")}
+      >
         <legend className="text-sm font-medium">Connectors</legend>
         <div className="flex flex-wrap items-center gap-2">
           {CONNECTOR_TYPES.map((type) => {

@@ -6,8 +6,6 @@ import type { ApiClient } from "@/lib/api";
 import { requireSessionApi } from "@/lib/session-api";
 import {
   STATIONS_PAGE_LIMIT,
-  parseFilters,
-  serializeFilters,
   stationsErrorCode,
   toStationsQuery,
   vehicleConnectorTypes,
@@ -16,6 +14,12 @@ import {
 import type { UnitSystem } from "@/lib/units";
 import { pickDashboardVehicle, vehicleTitle } from "@/lib/vehicles";
 
+import {
+  normalizeRadius,
+  parseChargingFilters,
+  serializeChargingFilters,
+  withRadius,
+} from "./_components/charging-filters";
 import { parseChargingView, withView, type FavoriteStation } from "./_components/charging-tab";
 import { ChargingView, type ChargingResult, type ChargingVehicle } from "./_components/charging-view";
 
@@ -59,16 +63,19 @@ async function loadVehicle(
 async function Charging({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const params = await searchParams;
-  const filters = parseFilters(params);
+  const parsed = parseChargingFilters(params);
   const view = parseChargingView(params);
-  const qs = serializeFilters(filters);
+  const qs = serializeChargingFilters(parsed);
   const api = await requireSessionApi(withView(qs ? `/charging?${qs}` : "/charging", view));
 
   const { data: me } = await api.GET("/api/v1/me");
   const units: UnitSystem = me?.preferences.units ?? "imperial";
   const vehicle = await loadVehicle(api, me?.preferences.primary_vehicle_id);
+  // The view keeps the default radius as null (it depends on the units); the
+  // search needs the number.
+  const filters = normalizeRadius(parsed, units);
 
-  const query = toStationsQuery(filters, {
+  const query = toStationsQuery(withRadius(filters, units), {
     vehicleId: vehicle?.id ?? null,
     vehicleConnectors: vehicle?.connectors ?? [],
     units,

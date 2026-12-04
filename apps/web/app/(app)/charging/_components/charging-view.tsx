@@ -6,6 +6,7 @@ import { useMemo, useState, useTransition } from "react";
 
 import { DataAttribution } from "@/components/map/attribution";
 import { LazyMapView } from "@/components/map/lazy-map-view";
+import { MapPane } from "@/components/map/map-pane";
 import type { Place } from "@/components/places/actions";
 import { PlaceSearch } from "@/components/places/place-search";
 import { useAutoLocate } from "@/components/places/browser-location";
@@ -13,10 +14,9 @@ import { UseMyLocation } from "@/components/places/use-my-location";
 import { StationCard } from "@/components/stations/station-card";
 import { StationFilters } from "@/components/stations/station-filters";
 import { StationsEmpty, StationsError } from "@/components/stations/station-states";
+import { Button } from "@/components/ui/button";
 import { formatDistanceText } from "@/lib/geo-format";
 import {
-  EMPTY_FILTERS,
-  serializeFilters,
   sortByDistance,
   type ChargingFilters,
   type ConnectorType,
@@ -25,6 +25,13 @@ import {
 } from "@/lib/stations";
 import type { UnitSystem } from "@/lib/units";
 
+import {
+  DEFAULT_CHARGING_FILTERS,
+  hasPowerFilters,
+  normalizeRadius,
+  serializeChargingFilters,
+  withRadius,
+} from "./charging-filters";
 import { withView, type ChargingTab, type FavoriteStation } from "./charging-tab";
 import { useUrlFilters } from "./use-url-filters";
 
@@ -42,8 +49,9 @@ export type ChargingResult = {
   unknownPowerCount: number;
 };
 
+/** `/charging` for a filter state; the default radius is null (see charging-filters). */
 export function chargingHref(filters: ChargingFilters): string {
-  const qs = serializeFilters(filters);
+  const qs = serializeChargingFilters(filters);
   return qs ? `/charging?${qs}` : "/charging";
 }
 
@@ -80,7 +88,9 @@ export function ChargingView({
   // `current`, so a quick second edit doesn't drop the first.
   const [current, setCurrent] = useUrlFilters(filters);
 
-  const go = (next: ChargingFilters, mode: "push" | "replace" = "replace") => {
+  const go = (edit: ChargingFilters, mode: "push" | "replace" = "replace") => {
+    // Picking the default radius stores null, as the URL it lands on does.
+    const next = normalizeRadius(edit, units);
     setCurrent(next);
     startTransition(() => {
       router[mode](chargingHref(next), { scroll: false });
@@ -102,7 +112,7 @@ export function ChargingView({
       })),
     [rows],
   );
-  const detailQuery = serializeFilters(current);
+  const detailQuery = serializeChargingFilters(current);
   // Undefined (no star shown) when the favorites couldn't be loaded.
   const favoriteIds = useMemo(
     () => (favorites ? new Set(favorites.map((f) => f.id)) : null),
@@ -164,6 +174,17 @@ export function ChargingView({
     );
   }
 
+  const map = (
+    <LazyMapView
+      label="Charging stations map"
+      center={center}
+      stations={mapStations}
+      selectedStationId={selectedId}
+      onSelect={selectStation}
+      className="h-full"
+    />
+  );
+
   return (
     <div className="space-y-5">
       {tabs}
@@ -179,48 +200,40 @@ export function ChargingView({
         <UseMyLocation onLocate={(p) => setMyLocation(p, "push")} />
       </div>
 
-      {vehicle === null ? (
-        <p className="rounded-md bg-muted px-3 py-2 text-sm text-foreground">
-          Showing every connector type.{" "}
-          <Link href="/garage" className="font-medium underline-offset-2 hover:underline">
-            Connect a vehicle
-          </Link>{" "}
-          to filter by its connectors and see which stations are compatible.
-        </p>
-      ) : vehicle.connectors.length === 0 ? (
-        <p className="rounded-md bg-muted px-3 py-2 text-sm text-foreground">
-          Your {vehicle.title}&apos;s connectors aren&apos;t set, so compatibility can&apos;t be
-          checked.{" "}
-          <Link
-            href={`/garage/${vehicle.id}`}
-            className="font-medium underline-offset-2 hover:underline"
-          >
-            Add them in the Garage
-          </Link>
-          .
-        </p>
-      ) : null}
-
-      <StationFilters
-        filters={current}
-        units={units}
-        vehicleConnectors={vehicle?.connectors ?? []}
-        networkOptions={networkOptions}
-        onChange={(next) => go(next)}
-      />
-
       {/* The map is always shown (ADR 0013): the whole US until there's a place. */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="h-80 lg:sticky lg:top-4 lg:h-[36rem]">
-            <LazyMapView
-              label="Charging stations map"
-              center={center}
-              stations={mapStations}
-              selectedStationId={selectedId}
-              onSelect={selectStation}
-              className="h-full"
-            />
-          </div>
+      <MapPane map={map}>
+        <div className="space-y-5">
+          {vehicle === null ? (
+            <p className="rounded-md bg-muted px-3 py-2 text-sm text-foreground">
+              Showing every connector type.{" "}
+              <Link href="/garage" className="font-medium underline-offset-2 hover:underline">
+                Connect a vehicle
+              </Link>{" "}
+              to filter by its connectors and see which stations are compatible.
+            </p>
+          ) : vehicle.connectors.length === 0 ? (
+            <p className="rounded-md bg-muted px-3 py-2 text-sm text-foreground">
+              Your {vehicle.title}&apos;s connectors aren&apos;t set, so compatibility can&apos;t
+              be checked.{" "}
+              <Link
+                href={`/garage/${vehicle.id}`}
+                className="font-medium underline-offset-2 hover:underline"
+              >
+                Add them in the Garage
+              </Link>
+              .
+            </p>
+          ) : null}
+
+          <StationFilters
+            filters={withRadius(current, units)}
+            units={units}
+            vehicleConnectors={vehicle?.connectors ?? []}
+            networkOptions={networkOptions}
+            compact
+            onChange={(next) => go(next)}
+          />
+
           <section aria-label="Stations" aria-busy={pending || undefined} className="space-y-3">
             {center === null ? (
               <StationsEmpty>
@@ -230,7 +243,7 @@ export function ChargingView({
               <StationsError
                 code={error}
                 onRetry={() => startTransition(() => router.refresh())}
-                onReset={() => go({ ...EMPTY_FILTERS, location: current.location })}
+                onReset={() => go({ ...DEFAULT_CHARGING_FILTERS, location: current.location })}
               />
             ) : result ? (
               <>
@@ -251,7 +264,25 @@ export function ChargingView({
                   </p>
                 ) : null}
                 {rows.length === 0 ? (
-                  <StationsEmpty />
+                  hasPowerFilters(current) ? (
+                    <StationsEmpty>
+                      <span className="block">
+                        No stations match these filters. Level 2 or lower-power chargers may be
+                        nearby.
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="mt-3"
+                        onClick={() => go({ ...current, level: null, minPowerKw: null })}
+                      >
+                        Show all levels and power
+                      </Button>
+                    </StationsEmpty>
+                  ) : (
+                    <StationsEmpty />
+                  )
                 ) : (
                   <ol className="space-y-2">
                     {rows.map(({ station, distanceKm }) => (
@@ -272,7 +303,8 @@ export function ChargingView({
             ) : null}
             <DataAttribution />
           </section>
-      </div>
+        </div>
+      </MapPane>
     </div>
   );
 }
@@ -366,8 +398,8 @@ function FavoritesPanel({
     );
   }
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="h-80 lg:sticky lg:top-4 lg:h-[36rem]">
+    <MapPane
+      map={
         <LazyMapView
           label="Favorite stations map"
           center={center}
@@ -376,7 +408,8 @@ function FavoritesPanel({
           onSelect={setSelectedId}
           className="h-full"
         />
-      </div>
+      }
+    >
       <section
         aria-label="Favorite stations"
         aria-busy={pending || undefined}
@@ -408,6 +441,6 @@ function FavoritesPanel({
         </ol>
         <DataAttribution />
       </section>
-    </div>
+    </MapPane>
   );
 }

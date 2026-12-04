@@ -83,6 +83,9 @@ test("star a station, keep it across sign-out, then unstar it", async ({
   const favorites = page.getByRole("region", { name: "Favorite stations" });
   await expect(favorites.getByRole("article", { name })).toBeVisible();
   await expect(favorites.getByRole("status")).toHaveText("1 favorite station");
+  // Listed beside the shared sticky map (P7-F4).
+  await expect(page.getByTestId("map-pane").getByRole("region", { name: "Favorite stations" }))
+    .toBeVisible();
 
   // Open it from the list; "Back" returns to the Favorites tab, not Nearby.
   await favorites.getByRole("link", { name }).click();
