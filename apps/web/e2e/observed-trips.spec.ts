@@ -93,7 +93,7 @@ async function openNeedsReview(page: Page): Promise<Locator> {
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Drive history" })).toBeVisible();
   await page
-    .getByRole("navigation", { name: "Filter observed drives" })
+    .getByRole("navigation", { name: "Filter drive history" })
     .getByRole("link", { name: "Needs review" })
     .click();
   await expect(page).toHaveURL(/\/trips\/history\?review=needs_review$/);
@@ -135,7 +135,7 @@ test("lists inferred drives for review and confirms or rejects them", async ({ p
 
   // "All drives" keeps the confirmed drive and hides the rejected one (§3.18 default).
   await page
-    .getByRole("navigation", { name: "Filter observed drives" })
+    .getByRole("navigation", { name: "Filter drive history" })
     .getByRole("link", { name: "All drives" })
     .click();
   drives = page.getByTestId("observed-drive");
