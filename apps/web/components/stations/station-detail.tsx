@@ -29,9 +29,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /**
  * Station detail (phase3_plan F6): connectors, operator/network, address,
  * access, status and freshness. Missing values read "Not reported"; nothing
- * is derived or guessed (PRD §7).
+ * is derived or guessed (PRD §7). `directions` is the map with the drive
+ * there (P7-F18), shown above the open-in-maps links.
  */
-export function StationDetail({ station }: { station: Station }) {
+export function StationDetail({
+  station,
+  directions,
+}: {
+  station: Station;
+  directions?: ReactNode;
+}) {
   const address = addressLines(station);
   const links = directionsLinks(station.location);
   return (
@@ -55,6 +62,31 @@ export function StationDetail({ station }: { station: Station }) {
           this is the last copy ChargeWaze saved.
         </p>
       ) : null}
+
+      <section aria-labelledby="directions-title" className="space-y-3">
+        <h2 id="directions-title" className="text-sm font-medium">
+          Directions
+        </h2>
+        {directions}
+        <div className="flex flex-wrap gap-3 text-sm">
+          <a
+            href={links.google}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium link"
+          >
+            Open in Google Maps
+          </a>
+          <a
+            href={links.apple}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium link"
+          >
+            Open in Apple Maps
+          </a>
+        </div>
+      </section>
 
       <section aria-labelledby="connectors-title" className="space-y-2">
         <h2 id="connectors-title" className="text-sm font-medium">
@@ -124,29 +156,6 @@ export function StationDetail({ station }: { station: Station }) {
         </Row>
       </dl>
 
-      <section aria-labelledby="directions-title" className="space-y-2">
-        <h2 id="directions-title" className="text-sm font-medium">
-          Directions
-        </h2>
-        <div className="flex flex-wrap gap-3 text-sm">
-          <a
-            href={links.google}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium link"
-          >
-            Open in Google Maps
-          </a>
-          <a
-            href={links.apple}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium link"
-          >
-            Open in Apple Maps
-          </a>
-        </div>
-      </section>
 
       <DataAttribution />
     </article>

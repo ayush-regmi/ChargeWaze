@@ -45,7 +45,7 @@ export function StationsError({
 export function StationsEmpty({ children }: { children?: ReactNode }) {
   return (
     <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-      {children ?? "No stations match these filters. Try a larger radius or fewer filters."}
+      {children ?? "No chargers match these filters. Try a larger radius or fewer filters."}
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function StationsEmpty({ children }: { children?: ReactNode }) {
 export function StationsLoading() {
   return (
     <p role="status" className="text-sm text-muted-foreground">
-      Loading stations…
+      Loading chargers…
     </p>
   );
 }

@@ -1,0 +1,46 @@
+{
+ "_fixture_note": "Hand-made for the Chargers e2e (P7-F18): a short drive across Frederick, MD, from the e2e browser location to the POTOMAC EDISON chargers. Not a real Mapbox route; only the fields the adapter reads.",
+ "code": "Ok",
+ "routes": [
+  {
+   "distance": 2414.0,
+   "duration": 420.0,
+   "weight": 450.0,
+   "weight_name": "auto",
+   "geometry": "_nsdjAnjxsrC_gEnoBgfFfmE_`FfiBeqEpzA",
+   "legs": [
+    {
+     "summary": "West 7th Street",
+     "admins": [
+      {
+       "iso_3166_1": "US",
+       "iso_3166_1_alpha3": "USA"
+      }
+     ],
+     "distance": 2414.0,
+     "duration": 420.0,
+     "steps": [],
+     "weight": 450.0
+    }
+   ]
+  }
+ ],
+ "waypoints": [
+  {
+   "distance": 3.1,
+   "location": [
+    -77.411,
+    39.414
+   ],
+   "name": ""
+  },
+  {
+   "distance": 5.2,
+   "location": [
+    -77.419265,
+    39.427863
+   ],
+   "name": "West 7th Street"
+  }
+ ]
+}

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { decodePolyline, toLngLat, PolylineDecodeError } from "@/lib/polyline";
 
+import { legendItems, MapLegend } from "./map-legend";
 import { mapboxPublicToken } from "./token";
 import type { MapPoint, MapRoute, MapSegment, MapStation, MapViewProps } from "./types";
 
@@ -32,8 +33,10 @@ export function basemapConfig(dark: boolean) {
 /**
  * Colors drawn on top of the base map. Hex, because Mapbox can't read the
  * CSS tokens; they mirror app/globals.css. The selected route and plan stops
- * are brand purple, compatible stations green (live/good), highlighted
- * segments red.
+ * are brand purple, highlighted segments red. Ordinary chargers are a neutral
+ * slate: green (live/good, ADR 0014) is kept for the user's own location and
+ * for a charger a provider reports as available now, so a pin never suggests
+ * "free right now" when nobody said so (P7-F18).
  */
 export function mapPalette(dark: boolean) {
   return {
@@ -42,9 +45,10 @@ export function mapPalette(dark: boolean) {
     route: dark ? "#a78bfa" : "#7c3aed",
     routeInfeasible: "#9ca3af",
     routeAlternative: dark ? "#64748b" : "#94a3b8",
-    compatible: "#16a34a",
-    incompatible: "#9ca3af",
-    unknownCompat: "#0ea5e9",
+    station: dark ? "#94a3b8" : "#64748b",
+    incompatible: dark ? "#525252" : "#d1d5db",
+    available: "#16a34a",
+    live: "#16a34a",
     segment: "#dc2626",
   } as const;
 }
@@ -62,6 +66,16 @@ const CENTER_LAYER = "cw-center";
 
 type Palette = ReturnType<typeof mapPalette>;
 
+export type SavedCamera = { center: [number, number]; zoom: number };
+
+/** The first view of a new map: the contiguous US. */
+export const DEFAULT_CAMERA: SavedCamera = { center: [-98.5, 39.8], zoom: 3 };
+
+function saveCamera(map: mapboxgl.Map): SavedCamera {
+  const c = map.getCenter();
+  return { center: [c.lng, c.lat], zoom: map.getZoom() };
+}
+
 function selectedRouteColor(palette: Palette, tone: "default" | "infeasible"): string {
   return tone === "infeasible" ? palette.routeInfeasible : palette.route;
 }
@@ -71,7 +85,7 @@ function selectedRouteColor(palette: Palette, tone: "default" | "infeasible"): s
  * user's own location (`centerTone="live"`, ADR 0014).
  */
 export function centerColor(palette: Palette, tone: "default" | "live"): string {
-  return tone === "live" ? palette.compatible : palette.text;
+  return tone === "live" ? palette.live : palette.text;
 }
 
 function isDark(): boolean {
@@ -101,7 +115,11 @@ function stationColor(palette: Palette): mapboxgl.ExpressionSpecification {
     "case",
     ["get", "stop"],
     palette.route,
-    ["match", ["get", "compat"], "yes", palette.compatible, "no", palette.incompatible, palette.unknownCompat],
+    ["get", "available"],
+    palette.available,
+    ["==", ["get", "compat"], "no"],
+    palette.incompatible,
+    palette.station,
   ];
 }
 
@@ -146,6 +164,7 @@ export function stationFeatures(
       compat: s.compatible === true ? "yes" : s.compatible === false ? "no" : "unknown",
       selected: s.id === selectedStationId,
       stop: s.kind === "stop",
+      available: s.available === true,
       label: s.label ?? "",
     },
   }));
@@ -206,12 +225,20 @@ export function MapView({
   onSelect,
   center = null,
   centerTone = "default",
+  centerLabel,
+  legend = true,
   label = "Map",
   className,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // The app theme, for the legend's swatches (the map layers repaint themselves).
+  const [dark, setDark] = useState(false);
+  // The camera when the map was last torn down (see the create effect).
+  const cameraRef = useRef<SavedCamera | null>(null);
+  // What the view was last fitted to; see the data effect below.
+  const lastFitKey = useRef<string | null>(null);
   // Latest callbacks, so the click handlers bound once at load stay current.
   const onSelectRef = useRef(onSelect);
   const onSelectRouteRef = useRef(onSelectRoute);
@@ -230,7 +257,13 @@ export function MapView({
     const token = mapboxPublicToken();
     if (!container || !token) return;
     let dark = isDark();
+    setDark(dark);
     const palette = mapPalette(dark);
+    // Re-created after a teardown (React hides a page kept for Back/Forward
+    // with <Activity>, which runs effect cleanups but keeps refs): start where
+    // the user left it. `lastFitKey` survives too, so the data effect won't
+    // refit while the data is unchanged. A first mount starts on the US.
+    const camera = cameraRef.current ?? DEFAULT_CAMERA;
     let map: mapboxgl.Map;
     try {
       map = new mapboxgl.Map({
@@ -238,8 +271,8 @@ export function MapView({
         accessToken: token,
         style: STYLE_URL,
         config: { basemap: basemapConfig(dark) },
-        center: [-98.5, 39.8],
-        zoom: 3,
+        center: camera.center,
+        zoom: camera.zoom,
         attributionControl: true,
       });
     } catch (e) {
@@ -347,6 +380,7 @@ export function MapView({
       const next = isDark();
       if (next === dark) return;
       dark = next;
+      setDark(next);
       map.setConfigProperty("basemap", "lightPreset", basemapConfig(dark).lightPreset);
       paintTheme(map, mapPalette(dark), toneRef.current, centerToneRef.current);
     });
@@ -354,6 +388,15 @@ export function MapView({
 
     return () => {
       observer.disconnect();
+      // Keep the view for a re-creation (Back to a page React kept hidden).
+      // Mid-animation or before any fit, the view isn't one to keep: forget
+      // the fit so the next map fits the data afresh.
+      if (lastFitKey.current !== null && !map.isMoving()) {
+        cameraRef.current = saveCamera(map);
+      } else {
+        cameraRef.current = null;
+        lastFitKey.current = null;
+      }
       mapRef.current = null;
       setLoaded(false);
       map.remove();
@@ -368,7 +411,6 @@ export function MapView({
     center,
     segments.map((s) => s.id),
   ]);
-  const lastFitKey = useRef<string | null>(null);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -419,14 +461,28 @@ export function MapView({
     fitKey,
   ]);
 
+  const key = legend
+    ? legendItems({ stations, center, centerTone, centerLabel }, mapPalette(dark))
+    : null;
+
   return (
     <div
-      ref={containerRef}
       role="region"
       aria-label={label}
       data-testid="map-view"
-      className={cn("h-full min-h-72 w-full overflow-hidden rounded-lg", className)}
-    />
+      className={cn("relative h-full min-h-72 w-full overflow-hidden rounded-lg", className)}
+    >
+      {/* Mapbox wants an empty container of its own. Inline position, since
+          mapbox-gl.css gives `.mapboxgl-map` `position: relative`. */}
+      <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
+      {key ? (
+        <MapLegend
+          items={key.items}
+          availabilityNote={key.availabilityNote}
+          halo={mapPalette(dark).halo}
+        />
+      ) : null}
+    </div>
   );
 }
 

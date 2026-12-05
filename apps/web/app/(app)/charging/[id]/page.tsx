@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { FavoriteToggle } from "@/components/stations/favorite-toggle";
 import { StationDetail } from "@/components/stations/station-detail";
+import { StationDirections } from "@/components/stations/station-directions";
 import { requireSessionApi } from "@/lib/session-api";
 import { pickDashboardVehicle } from "@/lib/vehicles";
 
@@ -66,7 +67,7 @@ async function Station({ params, searchParams }: Props) {
           href={back}
           className="text-sm text-muted-foreground underline-offset-[3px] hover:text-foreground hover:underline"
         >
-          ← Back to Charging
+          ← Back to Chargers
         </Link>
         {/* Without the favorites list we can't say whether it's starred, so no star. */}
         {data && favorites ? (
@@ -78,7 +79,12 @@ async function Station({ params, searchParams }: Props) {
         ) : null}
       </div>
       {data ? (
-        <StationDetail station={data} />
+        <StationDetail
+          station={data}
+          directions={
+            <StationDirections station={data} units={me?.preferences.units ?? "imperial"} />
+          }
+        />
       ) : (
         <p role="alert" className="text-sm text-destructive">
           Couldn&apos;t load this station. Please refresh to try again.

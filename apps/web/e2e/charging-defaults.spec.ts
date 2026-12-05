@@ -8,8 +8,8 @@ import { sessionCookie } from "./support/e2e-auth.mjs";
  * opened filter (`level=any`) surviving a reload, and the map pane: the map
  * stays in view, full height, while the list scrolls.
  *
- * The provider stub has no AFDC "nearest" fixture, so this checks the
- * controls, the URL and the layout, not the stations that come back.
+ * This checks the controls, the URL and the layout, not the stations that
+ * come back (the stub's AFDC "nearest" fixture ignores the filters).
  */
 
 const PLACE = "lat=39.414&lon=-77.411&place=Frederick";
@@ -58,7 +58,7 @@ test("the map stays in view at full height while the list scrolls", async ({ pag
   await page.goto(`/charging?${PLACE}`);
   const map = page.getByTestId("map-pane-map");
   await expect(map).toBeVisible();
-  await expect(page.getByTestId("map-pane").getByRole("region", { name: "Stations" })).toBeVisible();
+  await expect(page.getByTestId("map-pane").getByRole("region", { name: "Chargers" })).toBeVisible();
 
   // Make the page long enough to scroll, as a long station list does. Use a
   // stylesheet, not an element added to the list. The server-rendered page is
@@ -67,7 +67,7 @@ test("the map stays in view at full height while the list scrolls", async ({ pag
   // the page shrinks back and the scroll clamps (the CI flake). React leaves
   // <style> tags in <head> alone, so this holds whenever hydration lands.
   await page.addStyleTag({
-    content: '[data-testid="map-pane"] [aria-label="Stations"] { min-height: 2000px; }',
+    content: '[data-testid="map-pane"] [aria-label="Chargers"] { min-height: 2000px; }',
   });
   await page.mouse.wheel(0, 1500);
   await expect

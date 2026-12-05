@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import Link from "next/link";
 
 import { networkLabel } from "@/lib/networks";
@@ -11,13 +12,20 @@ import {
 } from "@/lib/stations";
 
 import { FavoriteToggle } from "./favorite-toggle";
+import { isOpenCriteria, matchStation, matchSummary, type MatchCriteria } from "./station-match";
 
-export function ConnectorChips({ connectors }: { connectors: readonly StationConnector[] }) {
+export function ConnectorChips({
+  connectors,
+  label = "Connectors",
+}: {
+  connectors: readonly StationConnector[];
+  label?: string;
+}) {
   if (connectors.length === 0) {
     return <p className="text-xs text-muted-foreground">Connector types not reported</p>;
   }
   return (
-    <ul aria-label="Connectors" className="flex flex-wrap gap-1.5">
+    <ul aria-label={label} className="flex flex-wrap gap-1.5">
       {connectors.map((c) => (
         <li
           key={c.type}
@@ -53,9 +61,66 @@ export function PowerUnknownBadge() {
 }
 
 /**
+ * The card's connector block when the list is filtered (P7-F18): first the
+ * connectors that meet every filter ("Matches your filters · 2 CCS1 ports, up
+ * to 200 kW"), then the rest under "Other connectors at this station".
+ */
+function MatchedConnectors({
+  connectors,
+  criteria,
+}: {
+  connectors: readonly StationConnector[];
+  criteria: MatchCriteria;
+}) {
+  if (connectors.length === 0) {
+    return <p className="text-xs text-muted-foreground">Connector types not reported</p>;
+  }
+  const match = matchStation(connectors, criteria);
+  return (
+    <div className="space-y-2">
+      {match.kind === "yes" ? (
+        <p data-testid="station-match" className="flex items-start gap-1.5 text-sm">
+          <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+          <span>
+            <span className="font-medium">Matches your filters</span>
+            <span className="text-muted-foreground"> · </span>
+            {matchSummary(match.matching)}
+          </span>
+        </p>
+      ) : match.kind === "maybe" ? (
+        <p data-testid="station-match" className="text-sm">
+          <span className="font-medium">May match your filters</span>
+          <span className="text-muted-foreground"> · </span>
+          {matchSummary(match.matching)}
+        </p>
+      ) : (
+        <p data-testid="station-match" className="text-sm text-muted-foreground">
+          No single connector here meets every filter.
+        </p>
+      )}
+      {match.other.length > 0 ? (
+        <div className="space-y-1">
+          <p className="text-xs text-muted-foreground">
+            {match.kind === "none" ? "Connectors at this station" : "Other connectors at this station"}
+          </p>
+          <ConnectorChips
+            connectors={match.other}
+            label={match.kind === "none" ? "Connectors" : "Other connectors"}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
  * One station in a list. Shows only what the provider gave: connector counts
  * and power fall back to "unknown", and there is no availability badge
  * unless the API sends `live_availability` (always null in Phase 3).
+ *
+ * With `match` (the Chargers search's filters), the card leads with the
+ * connectors that meet them and drops the generic "Compatible" badge, which
+ * the match line says more precisely.
  */
 export function StationCard({
   station,
@@ -65,6 +130,7 @@ export function StationCard({
   onSelect,
   favorite,
   onFavoriteChange,
+  match,
 }: {
   station: Station;
   href: string;
@@ -75,9 +141,15 @@ export function StationCard({
   /** Whether the user starred it. Leave undefined to hide the star (F8). */
   favorite?: boolean;
   onFavoriteChange?: (favorite: boolean) => void;
+  /** The search's filters; omit for a plain connector list (Favorites). */
+  match?: MatchCriteria;
 }) {
+  const criteria = match && !isOpenCriteria(match) ? match : null;
   const unknownPower = hasUnknownPower(station);
   const liveAvailability = (station as { live_availability?: unknown }).live_availability;
+  const hasLive = liveAvailability !== null && liveAvailability !== undefined;
+  // With the match line, "Compatible" says nothing more; "Not compatible" still matters.
+  const compatibility = criteria && station.compatible ? null : station.compatible;
   return (
     <article
       aria-label={station.name}
@@ -119,16 +191,22 @@ export function StationCard({
           ) : null}
         </div>
       </div>
-      <ConnectorChips connectors={station.connectors} />
-      <div className="flex flex-wrap gap-1.5">
-        <CompatibilityBadge compatible={station.compatible} />
-        {unknownPower ? <PowerUnknownBadge /> : null}
-        {liveAvailability !== null && liveAvailability !== undefined ? (
-          <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-            Live availability reported
-          </span>
-        ) : null}
-      </div>
+      {criteria ? (
+        <MatchedConnectors connectors={station.connectors} criteria={criteria} />
+      ) : (
+        <ConnectorChips connectors={station.connectors} />
+      )}
+      {compatibility !== null || unknownPower || hasLive ? (
+        <div className="flex flex-wrap gap-1.5">
+          <CompatibilityBadge compatible={compatibility} />
+          {unknownPower ? <PowerUnknownBadge /> : null}
+          {hasLive ? (
+            <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+              Live availability reported
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </article>
   );
 }
