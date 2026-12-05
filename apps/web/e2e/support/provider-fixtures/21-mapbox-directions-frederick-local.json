@@ -1,0 +1,24 @@
+{
+  "description": "Directions for a short drive inside Frederick, MD (the station page map, P7-F18): both ends within 6 km of the e2e browser location. Hand-made 2.4 km route (data/mapbox-directions-frederick-local.json).",
+  "match": {
+    "method": "GET",
+    "pathPrefix": "/mapbox/directions/v5/mapbox/driving/",
+    "waypointsNear": {
+      "points": [
+        {
+          "lat": 39.414,
+          "lon": -77.411
+        },
+        {
+          "lat": 39.414,
+          "lon": -77.411
+        }
+      ],
+      "km": 6
+    }
+  },
+  "response": {
+    "status": 200,
+    "bodyFile": "data/mapbox-directions-frederick-local.json"
+  }
+}

@@ -7,8 +7,8 @@ import { sessionCookie } from "./support/e2e-auth.mjs";
  * already allowed, Charging and the Trip Planner start from it (rounded to
  * 3 decimals); without that permission, nothing asks for it on load.
  *
- * The provider stub has no AFDC "nearest" fixture, so this checks what the
- * page asks for (the URL and the From box), not the stations that come back.
+ * This checks what the page asks for (the URL and the From box), not the
+ * stations that come back.
  */
 
 const HERE = { latitude: 39.414_321, longitude: -77.410_987 };

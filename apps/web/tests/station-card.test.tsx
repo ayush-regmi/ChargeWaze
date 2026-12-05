@@ -81,4 +81,71 @@ describe("StationCard", () => {
     fireEvent.click(card);
     expect(onSelect).toHaveBeenCalledWith(makeStation().id);
   });
+
+  describe("with the search's filters (P7-F18)", () => {
+    const filters = { connectors: ["CCS1" as const], level: "dc_fast" as const, minPowerKw: 150 };
+    const station = makeStation({
+      connectors: [
+        { type: "CCS1", count: 2, power_kw: 200 },
+        { type: "CHAdeMO", count: 1, power_kw: 50 },
+      ],
+      max_power_kw: 200,
+    });
+
+    it("leads with the connectors that match and lists the rest apart", () => {
+      render(<StationCard station={station} href="/x" match={filters} />);
+      const card = screen.getByRole("article");
+      expect(screen.getByTestId("station-match")).toHaveTextContent(
+        "Matches your filters · 2 CCS1 ports, up to 200 kW",
+      );
+      expect(card).toHaveTextContent("Other connectors at this station");
+      const other = within(card).getByRole("list", { name: "Other connectors" });
+      expect(other).toHaveTextContent("CHAdeMO × 1 · 50 kW");
+      expect(other).not.toHaveTextContent("CCS1");
+      // The match line replaces the generic badge.
+      expect(card).not.toHaveTextContent(/\bCompatible\b/);
+    });
+
+    it("says so when no single connector meets every filter", () => {
+      render(
+        <StationCard
+          station={makeStation({
+            connectors: [
+              { type: "CCS1", count: 1, power_kw: 50 },
+              { type: "NACS", count: 8, power_kw: 250 },
+            ],
+          })}
+          href="/x"
+          match={filters}
+        />,
+      );
+      expect(screen.getByTestId("station-match")).toHaveTextContent(
+        "No single connector here meets every filter.",
+      );
+      expect(screen.getByRole("list", { name: "Connectors" })).toHaveTextContent("NACS");
+    });
+
+    it("still marks an incompatible station", () => {
+      render(
+        <StationCard
+          station={makeStation({ compatible: false })}
+          href="/x"
+          match={{ connectors: [], level: "dc_fast", minPowerKw: null }}
+        />,
+      );
+      expect(screen.getByRole("article")).toHaveTextContent("Not compatible");
+    });
+
+    it("keeps the plain chips when nothing is filtered", () => {
+      render(
+        <StationCard
+          station={station}
+          href="/x"
+          match={{ connectors: [], level: null, minPowerKw: null }}
+        />,
+      );
+      expect(screen.queryByTestId("station-match")).not.toBeInTheDocument();
+      expect(screen.getByRole("list", { name: "Connectors" })).toHaveTextContent("CCS1");
+    });
+  });
 });

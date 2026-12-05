@@ -13,10 +13,12 @@ import { useAutoLocate } from "@/components/places/browser-location";
 import { UseMyLocation } from "@/components/places/use-my-location";
 import { StationCard } from "@/components/stations/station-card";
 import { StationFilters } from "@/components/stations/station-filters";
+import type { MatchCriteria } from "@/components/stations/station-match";
 import { StationsEmpty, StationsError } from "@/components/stations/station-states";
 import { Button } from "@/components/ui/button";
 import { formatDistanceText } from "@/lib/geo-format";
 import {
+  effectiveConnectors,
   sortByDistance,
   type ChargingFilters,
   type ConnectorType,
@@ -34,6 +36,8 @@ import {
 } from "./charging-filters";
 import { withView, type ChargingTab, type FavoriteStation } from "./charging-tab";
 import { useUrlFilters } from "./use-url-filters";
+
+const MY_LOCATION = "My location";
 
 export type ChargingVehicle = {
   id: string;
@@ -98,6 +102,19 @@ export function ChargingView({
   };
 
   const center = filters.location;
+  // The browser's position is drawn green on the map (ADR 0014: live).
+  const centerTone = center?.label === MY_LOCATION ? "live" : "default";
+  // What the shown results were searched with: each card says which of its
+  // connectors meet it (P7-F18).
+  const vehicleConnectors = vehicle?.connectors;
+  const match = useMemo<MatchCriteria>(
+    () => ({
+      connectors: effectiveConnectors(filters, vehicleConnectors ?? []),
+      level: filters.level,
+      minPowerKw: filters.minPowerKw,
+    }),
+    [filters, vehicleConnectors],
+  );
   const rows = useMemo(
     () => (result && center ? sortByDistance(result.items, center) : []),
     [result, center],
@@ -136,7 +153,7 @@ export function ChargingView({
 
   const setMyLocation = (p: { lat: number; lon: number }, mode: "push" | "replace") => {
     setSelectedId(null);
-    go({ ...current, location: { ...p, label: "My location" } }, mode);
+    go({ ...current, location: { ...p, label: MY_LOCATION } }, mode);
   };
   // With no place yet, use the browser's location if the user already allowed
   // it (ADR 0013). `replace`, so Back doesn't land on the empty page first.
@@ -165,6 +182,7 @@ export function ChargingView({
         <FavoritesPanel
           favorites={favorites}
           center={center}
+          centerTone={centerTone}
           units={units}
           detailQuery={detailQuery}
           onChange={() => startTransition(() => router.refresh())}
@@ -176,8 +194,9 @@ export function ChargingView({
 
   const map = (
     <LazyMapView
-      label="Charging stations map"
+      label="Chargers map"
       center={center}
+      centerTone={centerTone}
       stations={mapStations}
       selectedStationId={selectedId}
       onSelect={selectStation}
@@ -209,7 +228,7 @@ export function ChargingView({
               <Link href="/garage" className="font-medium underline-offset-2 hover:underline">
                 Connect a vehicle
               </Link>{" "}
-              to filter by its connectors and see which stations are compatible.
+              to filter by its connectors and see which chargers are compatible.
             </p>
           ) : vehicle.connectors.length === 0 ? (
             <p className="rounded-md bg-muted px-3 py-2 text-sm text-foreground">
@@ -234,10 +253,10 @@ export function ChargingView({
             onChange={(next) => go(next)}
           />
 
-          <section aria-label="Stations" aria-busy={pending || undefined} className="space-y-3">
+          <section aria-label="Chargers" aria-busy={pending || undefined} className="space-y-3">
             {center === null ? (
               <StationsEmpty>
-                Search for a place or use your location to find charging stations nearby.
+                Search for a place or use your location to find chargers nearby.
               </StationsEmpty>
             ) : error ? (
               <StationsError
@@ -250,7 +269,7 @@ export function ChargingView({
                 <p role="status" className="text-sm text-muted-foreground">
                   {pending
                     ? "Updating…"
-                    : `${rows.length} ${rows.length === 1 ? "station" : "stations"}${
+                    : `${rows.length} ${rows.length === 1 ? "charger" : "chargers"}${
                         center.label ? ` near ${center.label}` : ""
                       }`}
                   {!pending && result.unknownPowerCount > 0
@@ -267,7 +286,7 @@ export function ChargingView({
                   hasPowerFilters(current) ? (
                     <StationsEmpty>
                       <span className="block">
-                        No stations match these filters. Level 2 or lower-power chargers may be
+                        No chargers match these filters. Level 2 or lower-power chargers may be
                         nearby.
                       </span>
                       <Button
@@ -294,6 +313,7 @@ export function ChargingView({
                           selected={station.id === selectedId}
                           onSelect={setSelectedId}
                           favorite={favoriteIds ? favoriteIds.has(station.id) : undefined}
+                          match={match}
                         />
                       </li>
                     ))}
@@ -324,7 +344,7 @@ function ChargingTabs({
       : "border-transparent text-muted-foreground hover:text-foreground";
   return (
     <nav
-      aria-label="Charging views"
+      aria-label="Chargers views"
       className="flex gap-4 border-b border-border text-sm font-medium"
     >
       <Link
@@ -353,6 +373,7 @@ function ChargingTabs({
 function FavoritesPanel({
   favorites,
   center,
+  centerTone,
   units,
   detailQuery,
   onChange,
@@ -360,6 +381,7 @@ function FavoritesPanel({
 }: {
   favorites: FavoriteStation[] | null;
   center: ChargingFilters["location"];
+  centerTone: "default" | "live";
   units: UnitSystem;
   detailQuery: string;
   onChange: () => void;
@@ -386,14 +408,14 @@ function FavoritesPanel({
   if (favorites === null) {
     return (
       <p role="alert" className="text-sm text-destructive">
-        Couldn&apos;t load your favorite stations. Please refresh to try again.
+        Couldn&apos;t load your favorite chargers. Please refresh to try again.
       </p>
     );
   }
   if (favorites.length === 0) {
     return (
       <StationsEmpty>
-        No favorite stations yet. Star a station to keep it here.
+        No favorite chargers yet. Star a charger to keep it here.
       </StationsEmpty>
     );
   }
@@ -401,8 +423,9 @@ function FavoritesPanel({
     <MapPane
       map={
         <LazyMapView
-          label="Favorite stations map"
+          label="Favorite chargers map"
           center={center}
+          centerTone={centerTone}
           stations={mapStations}
           selectedStationId={selectedId}
           onSelect={setSelectedId}
@@ -411,14 +434,14 @@ function FavoritesPanel({
       }
     >
       <section
-        aria-label="Favorite stations"
+        aria-label="Favorite chargers"
         aria-busy={pending || undefined}
         className="space-y-3"
       >
         <p role="status" className="text-sm text-muted-foreground">
           {pending
             ? "Updating…"
-            : `${rows.length} favorite ${rows.length === 1 ? "station" : "stations"}`}
+            : `${rows.length} favorite ${rows.length === 1 ? "charger" : "chargers"}`}
         </p>
         <ol className="space-y-2">
           {rows.map(({ station, distanceKm }) => (

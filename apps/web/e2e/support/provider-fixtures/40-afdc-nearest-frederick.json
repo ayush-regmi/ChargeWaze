@@ -1,0 +1,16 @@
+{
+  "description": "AFDC nearest around Frederick, MD (the Chargers page searching near Frederick): 10 DC fast stations within 5 km, from the cross-border route capture (see the _fixture_note in data/afdc-nearest-frederick.json). The stub doesn't apply the request's filters or radius.",
+  "match": {
+    "method": "GET",
+    "path": "/afdc/nearest.json",
+    "query": {
+      "latitude": "39.41",
+      "longitude": "-77.41"
+    }
+  },
+  "response": {
+    "status": 200,
+    "bodyFile": "data/afdc-nearest-frederick.json",
+    "paginate": "afdc"
+  }
+}

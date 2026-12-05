@@ -8,7 +8,7 @@ import { seedConnectedVehicle } from "./support/seed";
  * station, find it on the Favorites tab, sign out and back in, and it's still
  * there; unstar it and it's gone.
  *
- * The stub has no AFDC "nearest" fixture, so the station comes from the Trip
+ * The station comes from the Trip
  * Planner's along-route list (Frederick → Toronto, P3-F7's fixtures), which
  * caches it like any search does.
  */
@@ -35,9 +35,9 @@ async function pickPlace(page: Page, label: string, query: string) {
 /** Seeding keeps favorites, so start every attempt with none. */
 async function clearFavorites(page: Page) {
   await page.goto("/charging?view=favorites");
-  const empty = page.getByText("No favorite stations yet");
+  const empty = page.getByText("No favorite chargers yet");
   // The list streams in after load: wait for it (or the empty state) before counting.
-  await expect(empty.or(page.getByRole("region", { name: "Favorite stations" }))).toBeVisible();
+  await expect(empty.or(page.getByRole("region", { name: "Favorite chargers" }))).toBeVisible();
   const stars = page.getByRole("button", { name: /^Remove .* from favorites$/ });
   for (let n = await stars.count(); n > 0; n = await stars.count()) {
     await stars.first().click();
@@ -76,24 +76,24 @@ test("star a station, keep it across sign-out, then unstar it", async ({
   // It's on the Favorites tab.
   await page.goto("/charging");
   await page
-    .getByRole("navigation", { name: "Charging views" })
+    .getByRole("navigation", { name: "Chargers views" })
     .getByRole("link", { name: "Favorites" })
     .click();
   await expect(page).toHaveURL(/[?&]view=favorites/);
-  const favorites = page.getByRole("region", { name: "Favorite stations" });
+  const favorites = page.getByRole("region", { name: "Favorite chargers" });
   await expect(favorites.getByRole("article", { name })).toBeVisible();
-  await expect(favorites.getByRole("status")).toHaveText("1 favorite station");
+  await expect(favorites.getByRole("status")).toHaveText("1 favorite charger");
   // Listed beside the shared sticky map (P7-F4).
-  await expect(page.getByTestId("map-pane").getByRole("region", { name: "Favorite stations" }))
+  await expect(page.getByTestId("map-pane").getByRole("region", { name: "Favorite chargers" }))
     .toBeVisible();
 
   // Open it from the list; "Back" returns to the Favorites tab, not Nearby.
   await favorites.getByRole("link", { name }).click();
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
-  await page.getByRole("link", { name: "← Back to Charging" }).click();
+  await page.getByRole("link", { name: "← Back to Chargers" }).click();
   await expect(page).toHaveURL(/\/charging\?view=favorites$/);
   await expect(
-    page.getByRole("navigation", { name: "Charging views" }).getByRole("link", { name: "Favorites" }),
+    page.getByRole("navigation", { name: "Chargers views" }).getByRole("link", { name: "Favorites" }),
   ).toHaveAttribute("aria-current", "page");
   await expect(favorites.getByRole("article", { name })).toBeVisible();
 
@@ -109,7 +109,7 @@ test("star a station, keep it across sign-out, then unstar it", async ({
 
   // Unstar it from the list; it drops out.
   await favorites.getByRole("button", { name: `Remove ${name} from favorites` }).click();
-  await expect(page.getByText("No favorite stations yet")).toBeVisible();
+  await expect(page.getByText("No favorite chargers yet")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("No favorite stations yet")).toBeVisible();
+  await expect(page.getByText("No favorite chargers yet")).toBeVisible();
 });

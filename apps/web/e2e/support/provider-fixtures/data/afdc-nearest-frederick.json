@@ -1,0 +1,2175 @@
+{
+ "_fixture_note": "The stations within 5 km of Frederick, MD (39.414, -77.411) from fixtures/stations/afdc/nearby_route_cross_border_dc_fast.json, nearest first, with AFDC nearest's `distance` (mi) and `distance_km` recomputed from that point. For the Chargers e2e (P7-F18).",
+ "fuel_stations": [
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily",
+   "access_detail_code": null,
+   "cards_accepted": null,
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-11-17",
+   "distance": 1.05454,
+   "distance_km": 1.69713,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 1,
+       "power_kw": 62.5
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 62.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "ChargePoint Network",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "CHADEMO",
+    "J1772COMBO"
+   ],
+   "ev_dc_fast_num": 1,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": null,
+   "ev_network": "ChargePoint Network",
+   "ev_network_ids": {
+    "posts": [
+     "23409421"
+    ],
+    "station": [
+     "USCPIL13956671"
+    ]
+   },
+   "ev_network_web": "https://www.chargepoint.com",
+   "ev_other_evse": null,
+   "ev_pricing": null,
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": null,
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 307447,
+   "intersection_directions": "Nearby restrooms, dining, park, and shopping located within .3 miles along W 7th St. Stations owned and operated by Potomac Edison.",
+   "latitude": 39.427863,
+   "longitude": -77.419265,
+   "maximum_vehicle_class": null,
+   "open_date": "2023-08-18",
+   "owner_type_code": null,
+   "plus4": null,
+   "related_stations": [],
+   "restricted_access": false,
+   "state": "MD",
+   "station_name": "POTOMAC EDISON MAX KEHNE DC1",
+   "station_phone": "888-758-4389",
+   "status_code": "E",
+   "street_address": "1108 W 7th St",
+   "unverified": false,
+   "updated_at": "2026-11-17T02:35:33Z",
+   "zip": "21701"
+  },
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily",
+   "access_detail_code": null,
+   "cards_accepted": null,
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-11-17",
+   "distance": 1.05476,
+   "distance_km": 1.69746,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 1,
+       "power_kw": 62.5
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 62.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "ChargePoint Network",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "CHADEMO",
+    "J1772COMBO"
+   ],
+   "ev_dc_fast_num": 1,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": null,
+   "ev_network": "ChargePoint Network",
+   "ev_network_ids": {
+    "posts": [
+     "23409431"
+    ],
+    "station": [
+     "USCPIL13956681"
+    ]
+   },
+   "ev_network_web": "https://www.chargepoint.com",
+   "ev_other_evse": null,
+   "ev_pricing": null,
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": null,
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 307448,
+   "intersection_directions": "Nearby restrooms, dining, park, and shopping located within .3 miles along W 7th St. Stations owned and operated by Potomac Edison.",
+   "latitude": 39.427877,
+   "longitude": -77.419235,
+   "maximum_vehicle_class": null,
+   "open_date": "2023-08-18",
+   "owner_type_code": null,
+   "plus4": null,
+   "related_stations": [],
+   "restricted_access": false,
+   "state": "MD",
+   "station_name": "POTOMAC EDISON MAX KEHNE DC2",
+   "station_phone": "888-758-4389",
+   "status_code": "E",
+   "street_address": "1108 W 7th St",
+   "unverified": false,
+   "updated_at": "2026-11-17T02:35:33Z",
+   "zip": "21701"
+  },
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily",
+   "access_detail_code": null,
+   "cards_accepted": null,
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-11-17",
+   "distance": 1.16324,
+   "distance_km": 1.87205,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 304.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Blink Network",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 320.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Blink Network",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 304.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Blink Network",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 320.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Blink Network",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 304.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Blink Network",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 320.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Blink Network",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 304.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Blink Network",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 320.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Blink Network",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "J1772COMBO",
+    "TESLA"
+   ],
+   "ev_dc_fast_num": 8,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": null,
+   "ev_network": "Blink Network",
+   "ev_network_ids": {
+    "posts": [
+     "24164586-0cb4-42e5-8a1e-a5dcb58d6c1c",
+     "2cf2960d-ca63-4204-ac31-a8a2f3d33131",
+     "31c56040-fcc5-4b21-bcda-d6f1c2351539",
+     "68c853eb-273c-48c5-aab4-06c0948d4efb",
+     "76a79cbc-bd80-43ae-9873-fc0091ca2b32",
+     "cab3f7b9-d9e3-499a-a5d9-89363972cff6",
+     "e9d80562-180f-40e6-bd46-fbd9021ef567",
+     "ed5a6f0b-db5f-4199-b3ad-be36e70cff1f"
+    ],
+    "station": [
+     "1abd01a8-903d-429b-9d82-e27be3be9f98"
+    ]
+   },
+   "ev_network_web": "https://blinkcharging.com",
+   "ev_other_evse": null,
+   "ev_pricing": null,
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": null,
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 468367,
+   "intersection_directions": null,
+   "latitude": 39.40632249845856,
+   "longitude": -77.39160719964907,
+   "maximum_vehicle_class": null,
+   "open_date": "2026-09-10",
+   "owner_type_code": null,
+   "plus4": null,
+   "related_stations": [],
+   "restricted_access": false,
+   "state": "MD",
+   "station_name": "Royal Farms - Frederick - RFS 332",
+   "station_phone": "888-998-2546",
+   "status_code": "E",
+   "street_address": "75 Monocacy Boulevard",
+   "unverified": false,
+   "updated_at": "2026-11-17T00:08:40Z",
+   "zip": "21701"
+  },
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily",
+   "access_detail_code": null,
+   "cards_accepted": null,
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-11-17",
+   "distance": 1.20499,
+   "distance_km": 1.93925,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 1,
+       "power_kw": 40.0
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 40.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "ChargePoint Network",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "CHADEMO",
+    "J1772COMBO"
+   ],
+   "ev_dc_fast_num": 1,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": null,
+   "ev_network": "ChargePoint Network",
+   "ev_network_ids": {
+    "posts": [
+     "26111171"
+    ],
+    "station": [
+     "USCPIL16380031"
+    ]
+   },
+   "ev_network_web": "https://www.chargepoint.com",
+   "ev_other_evse": null,
+   "ev_pricing": null,
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": null,
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 355793,
+   "intersection_directions": null,
+   "latitude": 39.396843,
+   "longitude": -77.40695,
+   "maximum_vehicle_class": null,
+   "open_date": "2024-09-17",
+   "owner_type_code": null,
+   "plus4": null,
+   "related_stations": [],
+   "restricted_access": false,
+   "state": "MD",
+   "station_name": "IDEAL HYUNDAI STATION 4771",
+   "station_phone": "888-758-4389",
+   "status_code": "E",
+   "street_address": "5871 MD-355",
+   "unverified": false,
+   "updated_at": "2026-11-17T02:52:43Z",
+   "zip": "21704"
+  },
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily",
+   "access_detail_code": null,
+   "cards_accepted": null,
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-11-17",
+   "distance": 1.27594,
+   "distance_km": 2.05343,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 350.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Electrify America",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 350.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Electrify America",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 350.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Electrify America",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 350.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Electrify America",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "J1772COMBO"
+   ],
+   "ev_dc_fast_num": 4,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": null,
+   "ev_network": "Electrify America",
+   "ev_network_ids": {
+    "posts": [
+     "210245-01",
+     "210245-02",
+     "210245-03",
+     "210245-04"
+    ],
+    "station": [
+     "210245"
+    ]
+   },
+   "ev_network_web": "https://www.electrifyamerica.com",
+   "ev_other_evse": null,
+   "ev_pricing": null,
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": null,
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 170007,
+   "intersection_directions": null,
+   "latitude": 39.39557,
+   "longitude": -77.40949,
+   "maximum_vehicle_class": null,
+   "open_date": "2020-12-09",
+   "owner_type_code": null,
+   "plus4": null,
+   "related_stations": [],
+   "restricted_access": false,
+   "state": "MD",
+   "station_name": "Walmart 2233 (Frederick, MD)",
+   "station_phone": "833-632-2778",
+   "status_code": "E",
+   "street_address": "7400 Guilford Dr",
+   "unverified": false,
+   "updated_at": "2026-11-17T03:56:08Z",
+   "zip": "21704"
+  },
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily",
+   "access_detail_code": null,
+   "cards_accepted": "A D Debit M V",
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-10-13",
+   "distance": 1.29323,
+   "distance_km": 2.08126,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 325.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "TESLA"
+   ],
+   "ev_dc_fast_num": 12,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": null,
+   "ev_network": "Tesla",
+   "ev_network_web": "https://www.tesla.com/supercharger",
+   "ev_other_evse": null,
+   "ev_pricing": "$0.62 per kWh",
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": "GAS_STATION",
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 452776,
+   "intersection_directions": null,
+   "latitude": 39.395361,
+   "longitude": -77.408788,
+   "maximum_vehicle_class": "LD",
+   "open_date": "2026-03-06",
+   "owner_type_code": "P",
+   "plus4": null,
+   "related_stations": [],
+   "restricted_access": false,
+   "state": "MD",
+   "station_name": "Royal Farms - Tesla Supercharger",
+   "station_phone": "877-798-3752",
+   "status_code": "E",
+   "street_address": "5831 Buckeystown Pike",
+   "unverified": false,
+   "updated_at": "2026-10-13T00:25:45Z",
+   "zip": "21704"
+  },
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily",
+   "access_detail_code": null,
+   "cards_accepted": null,
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-01-13",
+   "distance": 1.59607,
+   "distance_km": 2.56862,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 1,
+       "power_kw": 50.0
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 50.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "IN_CHARGE",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "CHADEMO",
+    "J1772COMBO"
+   ],
+   "ev_dc_fast_num": 1,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": null,
+   "ev_network": "IN_CHARGE",
+   "ev_network_web": "https://inchargeus.com",
+   "ev_other_evse": null,
+   "ev_pricing": null,
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": "CAR_DEALER",
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 40025,
+   "intersection_directions": null,
+   "latitude": 39.391016,
+   "longitude": -77.408006,
+   "maximum_vehicle_class": "LD",
+   "open_date": "2012-08-18",
+   "owner_type_code": "P",
+   "plus4": null,
+   "related_stations": [
+    {
+     "access_code": "public",
+     "fuel_type_code": "ELEC",
+     "id": 449372
+    },
+    {
+     "access_code": "private",
+     "fuel_type_code": "ELEC",
+     "id": 48397
+    }
+   ],
+   "restricted_access": true,
+   "state": "MD",
+   "station_name": "Younger Nissan",
+   "station_phone": "301-662-0111",
+   "status_code": "E",
+   "street_address": "7418 Grove Rd",
+   "unverified": false,
+   "updated_at": "2026-02-02T23:16:24Z",
+   "zip": "21704"
+  },
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily",
+   "access_detail_code": null,
+   "cards_accepted": null,
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-01-13",
+   "distance": 1.59607,
+   "distance_km": 2.56862,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 1,
+       "power_kw": 50.0
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 50.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Non-Networked",
+     "port_count": 1
+    },
+    {
+     "charging_level": "2",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 1,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "Non-Networked",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "CHADEMO",
+    "J1772",
+    "J1772COMBO"
+   ],
+   "ev_dc_fast_num": 1,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": 1,
+   "ev_network": "Non-Networked",
+   "ev_network_web": null,
+   "ev_other_evse": null,
+   "ev_pricing": null,
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": "CAR_DEALER",
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 449372,
+   "intersection_directions": null,
+   "latitude": 39.391016,
+   "longitude": -77.408006,
+   "maximum_vehicle_class": "LD",
+   "open_date": "2012-08-18",
+   "owner_type_code": "P",
+   "plus4": null,
+   "related_stations": [
+    {
+     "access_code": "public",
+     "fuel_type_code": "ELEC",
+     "id": 40025
+    },
+    {
+     "access_code": "private",
+     "fuel_type_code": "ELEC",
+     "id": 48397
+    }
+   ],
+   "restricted_access": true,
+   "state": "MD",
+   "station_name": "Younger Nissan",
+   "station_phone": "301-662-0111",
+   "status_code": "E",
+   "street_address": "7418 Grove Rd",
+   "unverified": false,
+   "updated_at": "2026-02-02T23:16:24Z",
+   "zip": "21704"
+  },
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily",
+   "access_detail_code": null,
+   "cards_accepted": null,
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-11-17",
+   "distance": 1.65372,
+   "distance_km": 2.6614,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 1,
+       "power_kw": 24.0
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 0,
+       "power_kw": null
+      }
+     },
+     "funding_sources": [],
+     "network": "ChargePoint Network",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "J1772COMBO"
+   ],
+   "ev_dc_fast_num": 1,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": null,
+   "ev_network": "ChargePoint Network",
+   "ev_network_ids": {
+    "posts": [
+     "2519791"
+    ],
+    "station": [
+     "USCPIL2112651"
+    ]
+   },
+   "ev_network_web": "https://www.chargepoint.com",
+   "ev_other_evse": null,
+   "ev_pricing": null,
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": null,
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 154021,
+   "intersection_directions": "Next to Entrance",
+   "latitude": 39.390396,
+   "longitude": -77.40587,
+   "maximum_vehicle_class": null,
+   "open_date": "2020-02-27",
+   "owner_type_code": null,
+   "plus4": null,
+   "related_stations": [],
+   "restricted_access": false,
+   "state": "MD",
+   "station_name": "H-D FREDERICK DCFAST HOG",
+   "station_phone": "888-758-4389",
+   "status_code": "E",
+   "street_address": "5722 Urbana Pike",
+   "unverified": false,
+   "updated_at": "2026-11-17T01:45:31Z",
+   "zip": "21704"
+  },
+  {
+   "access_code": "public",
+   "access_days_time": "24 hours daily. NACS partner enabled.",
+   "access_detail_code": null,
+   "cards_accepted": "A D Debit M V",
+   "city": "Frederick",
+   "country": "US",
+   "date_last_confirmed": "2026-06-18",
+   "distance": 1.88251,
+   "distance_km": 3.0296,
+   "ev_charging_units": [
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 250.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 250.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 250.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 250.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 250.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 250.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 250.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    },
+    {
+     "charging_level": "dc_fast",
+     "connectors": {
+      "CHADEMO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J1772COMBO": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "J3271": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA1450": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA515": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "NEMA520": {
+       "port_count": 0,
+       "power_kw": null
+      },
+      "TESLA": {
+       "port_count": 1,
+       "power_kw": 250.0
+      }
+     },
+     "funding_sources": [],
+     "network": "Tesla",
+     "port_count": 1
+    }
+   ],
+   "ev_connector_types": [
+    "TESLA"
+   ],
+   "ev_dc_fast_num": 8,
+   "ev_level1_evse_num": null,
+   "ev_level2_evse_num": null,
+   "ev_network": "Tesla",
+   "ev_network_web": "https://www.tesla.com/supercharger",
+   "ev_other_evse": null,
+   "ev_pricing": null,
+   "ev_renewable_source": null,
+   "ev_workplace_charging": false,
+   "expected_date": null,
+   "facility_type": "GAS_STATION",
+   "fuel_type_code": "ELEC",
+   "funding_sources": null,
+   "geocode_status": "GPS",
+   "groups_with_access_code": "Public",
+   "id": 213146,
+   "intersection_directions": null,
+   "latitude": 39.386868,
+   "longitude": -77.40778,
+   "maximum_vehicle_class": "LD",
+   "open_date": "2022-03-23",
+   "owner_type_code": "P",
+   "plus4": null,
+   "related_stations": [],
+   "restricted_access": false,
+   "state": "MD",
+   "station_name": "Frederick, MD - Buckeystown Pike - Tesla Supercharger",
+   "station_phone": "877-798-3752",
+   "status_code": "E",
+   "street_address": "5601  Buckeystown Pike",
+   "unverified": false,
+   "updated_at": "2026-06-18T14:46:21Z",
+   "zip": "21704"
+  }
+ ],
+ "total_results": 10,
+ "station_counts": {
+  "fuels": {
+   "BD": {
+    "total": 0
+   },
+   "CNG": {
+    "total": 0
+   },
+   "E85": {
+    "total": 0
+   },
+   "ELEC": {
+    "stations": {
+     "total": 122
+    },
+    "total": 591
+   },
+   "HY": {
+    "total": 0
+   },
+   "LNG": {
+    "total": 0
+   },
+   "LPG": {
+    "total": 0
+   },
+   "RD": {
+    "total": 0
+   }
+  },
+  "total": 591
+ }
+}

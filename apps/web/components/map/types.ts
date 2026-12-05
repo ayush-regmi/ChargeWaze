@@ -22,6 +22,12 @@ export type MapStation = {
   name?: string;
   /** From the stations API: true / false with a vehicle, null without one. */
   compatible?: boolean | null;
+  /**
+   * True only when a provider reports the charger available right now; it is
+   * then drawn green. Nothing reports live availability yet (PRD §7), so
+   * every pin is the neutral charger colour.
+   */
+  available?: boolean | null;
   /** `stop`: a planned charging stop, drawn larger and in the route colour. */
   kind?: "station" | "stop";
   /** Short text drawn next to the marker (e.g. "16% → 61%" on a plan stop). */
@@ -60,6 +66,13 @@ export type MapViewProps = {
    * green for the user's own location (ADR 0014: green = live/good).
    */
   centerTone?: "default" | "live";
+  /**
+   * The centre marker's name in the legend. Defaults to "My location" for a
+   * `live` centre and "Search point" otherwise.
+   */
+  centerLabel?: string;
+  /** Show the small colour key over the map (default true). */
+  legend?: boolean;
   /** Accessible name for the map region. */
   label?: string;
   className?: string;

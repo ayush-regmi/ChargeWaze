@@ -32,7 +32,7 @@ export default function ChargingPage({ searchParams }: { searchParams: SearchPar
   return (
     <section className="mx-auto max-w-6xl space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Charging Stations</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Chargers</h1>
         <p className="text-sm text-muted-foreground">
           Find chargers near a place. Live availability is shown only when the provider reports
           it.

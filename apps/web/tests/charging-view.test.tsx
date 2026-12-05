@@ -135,16 +135,41 @@ describe("ChargingView", () => {
     });
   });
 
+  it("tells each card which of its connectors match the search (P7-F18)", () => {
+    const station = makeStation({
+      id: "s",
+      name: "Mixed",
+      connectors: [
+        { type: "NACS", count: 4, power_kw: 250 },
+        { type: "CHAdeMO", count: 1, power_kw: 50 },
+      ],
+      max_power_kw: 250,
+    });
+    renderView({ result: { items: [station], more: false, unknownPowerCount: 0 } });
+    // Default search: the car's NACS, DC fast, 150 kW or more.
+    expect(screen.getByTestId("station-match")).toHaveTextContent(
+      "Matches your filters · 4 NACS (Tesla) ports, up to 250 kW",
+    );
+    expect(screen.getByRole("list", { name: "Other connectors" })).toHaveTextContent("CHAdeMO");
+  });
+
+  it("draws the browser's own location green and a searched place in the text colour", () => {
+    renderView({ filters: { ...DEFAULT_CHARGING_FILTERS, location: { ...FREDERICK, label: "My location" } } });
+    expect(mapProps).toHaveBeenLastCalledWith(expect.objectContaining({ centerTone: "live" }));
+    renderView();
+    expect(mapProps).toHaveBeenLastCalledWith(expect.objectContaining({ centerTone: "default" }));
+  });
+
   it("lists stations nearest first with distance in the user's units", () => {
     const near = makeStation({ id: "near", name: "Near", location: { lat: 39.415, lon: -77.41 } });
     const far = makeStation({ id: "far", name: "Far", location: { lat: 39.6, lon: -77.41 } });
     renderView({ result: { items: [far, near], more: false, unknownPowerCount: 1 } });
 
-    const list = screen.getByRole("region", { name: "Stations" });
+    const list = screen.getByRole("region", { name: "Chargers" });
     const cards = within(list).getAllByRole("article");
     expect(cards.map((c) => c.getAttribute("aria-label"))).toEqual(["Near", "Far"]);
     expect(cards[1]).toHaveTextContent(/1\d mi/);
-    expect(list).toHaveTextContent("2 stations near Frederick, MD · 1 with unknown power");
+    expect(list).toHaveTextContent("2 chargers near Frederick, MD · 1 with unknown power");
     // Detail links keep the search, so Back returns to it.
     expect(within(cards[0]).getByRole("link")).toHaveAttribute(
       "href",
@@ -276,7 +301,7 @@ describe("ChargingView", () => {
 
   it("shows the empty state and the truncation note", () => {
     renderView({ result: { items: [], more: false, unknownPowerCount: 0 } });
-    expect(screen.getByText(/No stations match these filters/)).toBeInTheDocument();
+    expect(screen.getByText(/No chargers match these filters/)).toBeInTheDocument();
   });
 
   it("offers to drop the level and power defaults when nothing matches", () => {
@@ -298,7 +323,7 @@ describe("ChargingView", () => {
       filters: { ...EMPTY_FILTERS, location: FREDERICK },
       result: { items: [], more: false, unknownPowerCount: 0 },
     });
-    expect(screen.getByText(/No stations match these filters/)).toBeInTheDocument();
+    expect(screen.getByText(/No chargers match these filters/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Show all levels and power" })).toBeNull();
   });
 
@@ -323,7 +348,7 @@ describe("ChargingView", () => {
     renderView();
     const pane = screen.getByTestId("map-pane");
     expect(within(pane).getByTestId("map-stub")).toBeInTheDocument();
-    expect(within(pane).getByRole("region", { name: "Stations" })).toBeInTheDocument();
+    expect(within(pane).getByRole("region", { name: "Chargers" })).toBeInTheDocument();
     expect(within(pane).getByRole("form", { name: "Station filters" })).toBeInTheDocument();
   });
 
@@ -359,7 +384,7 @@ function favorite(station = makeStation(), favorited_at = "2026-11-19T12:00:00Z"
 describe("ChargingView Favorites tab", () => {
   it("links both tabs and keeps the filters", () => {
     renderView();
-    const tabs = screen.getByRole("navigation", { name: "Charging views" });
+    const tabs = screen.getByRole("navigation", { name: "Chargers views" });
     const nearby = within(tabs).getByRole("link", { name: "Nearby" });
     const favs = within(tabs).getByRole("link", { name: "Favorites" });
     expect(nearby).toHaveAttribute("aria-current", "page");
@@ -380,17 +405,17 @@ describe("ChargingView Favorites tab", () => {
       ],
     });
     expect(
-      within(screen.getByRole("navigation", { name: "Charging views" })).getByRole("link", {
+      within(screen.getByRole("navigation", { name: "Chargers views" })).getByRole("link", {
         name: "Favorites",
       }),
     ).toHaveAttribute("aria-current", "page");
     expect(screen.queryByRole("combobox", { name: "Search near" })).not.toBeInTheDocument();
-    const list = screen.getByRole("region", { name: "Favorite stations" });
+    const list = screen.getByRole("region", { name: "Favorite chargers" });
     expect(within(list).getAllByRole("article").map((a) => a.getAttribute("aria-label"))).toEqual([
       "Newer",
       "Older",
     ]);
-    expect(within(list).getByRole("status")).toHaveTextContent("2 favorite stations");
+    expect(within(list).getByRole("status")).toHaveTextContent("2 favorite chargers");
     expect(within(list).getAllByRole("button", { name: /Remove .* from favorites/ })).toHaveLength(2);
     expect(mapProps).toHaveBeenLastCalledWith(
       expect.objectContaining({ stations: expect.arrayContaining([expect.objectContaining({ id: "a" })]) }),
@@ -405,7 +430,7 @@ describe("ChargingView Favorites tab", () => {
         favorite(makeStation({ id: "near", name: "Near", location: { lat: 39.415, lon: -77.41 } })),
       ],
     });
-    const list = screen.getByRole("region", { name: "Favorite stations" });
+    const list = screen.getByRole("region", { name: "Favorite chargers" });
     const cards = within(list).getAllByRole("article");
     expect(cards.map((a) => a.getAttribute("aria-label"))).toEqual(["Near", "Far"]);
     expect(cards[0]).toHaveTextContent(/mi/);
@@ -434,18 +459,18 @@ describe("ChargingView Favorites tab", () => {
     renderView({ view: "favorites", favorites: [favorite(makeStation({ name: "Fav" }))] });
     const pane = screen.getByTestId("map-pane");
     expect(within(pane).getByTestId("map-stub")).toBeInTheDocument();
-    expect(within(pane).getByRole("region", { name: "Favorite stations" })).toBeInTheDocument();
+    expect(within(pane).getByRole("region", { name: "Favorite chargers" })).toBeInTheDocument();
   });
 
   it("has an empty state", () => {
     renderView({ view: "favorites", favorites: [] });
-    expect(screen.getByText(/No favorite stations yet/)).toBeInTheDocument();
+    expect(screen.getByText(/No favorite chargers yet/)).toBeInTheDocument();
     expect(screen.queryByTestId("map-stub")).not.toBeInTheDocument();
   });
 
   it("says when the favorites couldn't be loaded", () => {
     renderView({ view: "favorites", favorites: null });
-    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load your favorite stations");
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load your favorite chargers");
   });
 });
 
