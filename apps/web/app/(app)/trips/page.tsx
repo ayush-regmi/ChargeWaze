@@ -24,7 +24,7 @@ export default function TripsPage({ searchParams }: { searchParams: SearchParams
     <section className="mx-auto max-w-7xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Trip Planner</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Plan a trip</h1>
           <p className="text-sm text-muted-foreground">
             Compare driving routes, see the chargers along each one and plan where to charge.
           </p>
@@ -38,7 +38,7 @@ export default function TripsPage({ searchParams }: { searchParams: SearchParams
           )}
         >
           <BookmarkCheck aria-hidden />
-          Saved trips
+          Saved plans
         </Link>
       </div>
       <Suspense

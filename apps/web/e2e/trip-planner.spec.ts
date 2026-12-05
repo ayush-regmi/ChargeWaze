@@ -33,7 +33,7 @@ async function pickPlace(page: Page, label: string, query: string) {
 
 test("search a trip, compare routes and see the stations along each", async ({ page }) => {
   await page.goto("/trips");
-  await expect(page.getByRole("heading", { name: "Trip Planner" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Plan a trip" })).toBeVisible();
   // The Phase 3 next-release note was removed by P4-F6 (charging plans ship).
   await expect(page.getByTestId("next-release-note")).not.toBeAttached();
 
@@ -47,13 +47,18 @@ test("search a trip, compare routes and see the stations along each", async ({ p
   await expect(routeA).toHaveAttribute("aria-pressed", "true");
   await expect(routeA).toContainText("Shortest");
   await expect(routeA).toContainText("US → CA");
+  // Each card leads with its roads, not its letter (P7-F17).
+  await expect(routeA.getByTestId("route-headline")).toContainText(
+    "Via US-15 and the Queen Elizabeth Way",
+  );
+  await expect(routeB.getByTestId("route-headline")).toContainText("Via US-15 and I-99");
 
   const count = page.getByTestId("route-station-count");
   await expect(count).toHaveText(new RegExp(`^${ROUTE_A_STATIONS} stations within .* of Route A`));
   const list = page.getByRole("region", { name: "Chargers along the route" });
   await expect(list.getByRole("article")).toHaveCount(ROUTE_A_STATIONS);
   // The other route's stations load in the background (D15).
-  await expect(routeB.getByTestId("route-chargers")).toHaveText(/chargers? within/);
+  await expect(routeB.getByTestId("route-chargers")).toHaveText(/chargers? within .* of this route$/);
 
   await routeB.click();
   await expect(routeB).toHaveAttribute("aria-pressed", "true");

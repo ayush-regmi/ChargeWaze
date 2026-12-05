@@ -68,7 +68,7 @@ function withoutNulls(p: PlanPreferences | null): Partial<Preferences> {
 const INPUT = `${fieldClass} w-full`;
 
 /**
- * "Re-plan with different preferences" (phase4_plan F6). Starts from the
+ * "Adjust plan" (phase4_plan F6; named in P7-F17). Starts from the
  * stored preferences; only the keys that differ are sent as the request's
  * `preferences`, so the stored ones stay unchanged (edit them on Profile).
  * Validation is the Profile editor's (api §3.1a). `initial` (the settings of
@@ -79,11 +79,16 @@ export function PlanPreferencesPanel({
   initial: settings,
   pending,
   onReplan,
+  open,
+  onOpenChange,
 }: {
   stored: Preferences;
   initial: PlanRequestSettings;
   pending: boolean;
   onReplan: (request: ReplanRequest) => void;
+  /** Controlled open state, so "Adjust plan" can open it. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const id = useId();
   const initial = preferencesToFormValues({ ...stored, ...withoutNulls(settings.preferences) });
@@ -123,10 +128,15 @@ export function PlanPreferencesPanel({
     errors[key] ? { "aria-invalid": true, "aria-describedby": `${field}-error` } : {};
 
   return (
-    <details className="rounded-lg border border-border p-3 text-sm">
-      <summary className="cursor-pointer font-medium">Re-plan with different preferences</summary>
+    <details
+      className="rounded-lg border border-border p-3 text-sm"
+      data-testid="plan-adjust"
+      open={open}
+      onToggle={(e) => onOpenChange?.(e.currentTarget.open)}
+    >
+      <summary className="cursor-pointer font-medium">Plan settings</summary>
       <form
-        aria-label="Re-plan with different preferences"
+        aria-label="Adjust plan"
         className="mt-3 space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
@@ -198,7 +208,7 @@ export function PlanPreferencesPanel({
           Applies to this plan only. Change your saved preferences on the Profile page.
         </p>
         <Button type="submit" size="sm" disabled={pending}>
-          Re-plan
+          Update plan
         </Button>
       </form>
     </details>

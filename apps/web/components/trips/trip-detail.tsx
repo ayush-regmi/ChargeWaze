@@ -14,14 +14,16 @@ import type { UnitSystem } from "@/lib/units";
 
 import { DeleteTripButton } from "./delete-trip-button";
 import { OpenInMaps } from "./open-in-maps";
+import { infeasibleCopy } from "./infeasible-copy";
 import {
   formatMinutes,
   formatSoc,
-  INFEASIBLE_TITLES,
   parseStoredPlan,
   type PlanStop,
   type StoredPlan,
 } from "./plan-payload";
+import { routeHeadlines } from "./route-names";
+import { splitStationName, stationDetailLine } from "./station-name";
 import { PlanStatusBadge, tripTitle } from "./trip-list";
 import { TripMap } from "./trip-map";
 
@@ -42,8 +44,8 @@ const SOURCE_LABELS: Record<string, string> = {
   vehicle: "your vehicle specs",
   catalog: "the vehicle catalog",
   catalog_derived: "derived from published figures, not measured",
-  telemetry: "vehicle telemetry",
-  override: "entered by you",
+  telemetry: "reported by vehicle",
+  override: "entered manually",
 };
 
 function source(s: string | null): string {
@@ -51,70 +53,68 @@ function source(s: string | null): string {
 }
 
 function InfeasibleNotice({ plan, units }: { plan: StoredPlan; units: UnitSystem }) {
-  const code = plan.reason?.code ?? null;
-  const seg = plan.reason?.limiting_segment ?? null;
-  const from = formatDistanceText(seg?.from_km, units);
-  const to = formatDistanceText(seg?.to_km, units);
+  const copy = infeasibleCopy({
+    code: plan.reason?.code,
+    message: plan.reason?.message,
+    reserveSoc: plan.assumptions?.reserve_soc,
+    startingSoc: plan.starting_soc,
+    segment: plan.reason?.limiting_segment,
+    units,
+  });
   return (
     <div
       role="alert"
-      className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+      data-testid="trip-infeasible"
+      className="space-y-1 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm"
     >
-      <p className="font-semibold">
-        This trip can&apos;t be driven as planned
-        {code ? `: ${INFEASIBLE_TITLES[code] ?? code}` : ""}
+      <p className="font-semibold text-destructive">{copy.headline}</p>
+      {copy.detail ? <p>{copy.detail}</p> : null}
+      {copy.stretch ? <p>{copy.stretch}</p> : null}
+      <p className="text-xs text-muted-foreground">
+        This is the plan as it was saved. Plan the trip again to try another route or starting
+        charge.
       </p>
-      <p>{plan.reason?.message ?? "The plan didn't record a reason."}</p>
-      {from && to ? (
-        <p>
-          Problem stretch: from {from} to {to} along the route
-          {seg?.required_soc !== null && seg?.available_soc !== null
-            ? ` (needs ${formatSoc(seg?.required_soc)} charge, ${formatSoc(seg?.available_soc)} available)`
-            : ""}
-          .
-        </p>
-      ) : null}
     </div>
   );
 }
 
 function StopItem({ stop, units }: { stop: PlanStop; units: UnitSystem }) {
-  const name = stop.station.name ?? "Unnamed station";
+  const name = splitStationName(stop.station.name);
+  const title = name?.title ?? "Unnamed charger";
   const arrival = formatSoc(stop.arrival_soc) ?? MISSING;
   const departure = formatSoc(stop.departure_soc) ?? MISSING;
-  const details = [
-    stop.station.network ? networkLabel(stop.station.network) : null,
-    stop.station.connector,
-    stop.station.power_kw !== null ? `${stop.station.power_kw} kW` : null,
-  ].filter(Boolean);
+  const details = stationDetailLine(name, {
+    network: stop.station.network ? networkLabel(stop.station.network) : null,
+    connector: stop.station.connector,
+    powerKw: stop.station.power_kw,
+  });
+  // The full provider name stays on the tooltip and the station page.
+  const fullName = name && name.raw !== name.title ? name.raw : undefined;
   return (
-    <li className="space-y-1 p-4">
-      <p className="font-medium">
-        <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground">
-          {stop.sequence}
-        </span>
-        {stop.station.id ? (
-          <Link
-            href={`/charging/${stop.station.id}`}
-            className="link"
-          >
-            {name}
-          </Link>
-        ) : (
-          name
-        )}
-      </p>
-      {details.length > 0 ? (
-        <p className="text-sm text-muted-foreground">{details.join(" · ")}</p>
-      ) : null}
-      <p className="text-sm">
-        Arrive {arrival} → leave {departure} · charge{" "}
-        {formatMinutes(stop.charging_minutes) ?? MISSING}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        At {formatDistanceText(stop.distance_along_route_km, units) ?? MISSING} along the route ·
-        detour {formatMinutes(stop.detour_minutes) ?? MISSING} (estimate)
-      </p>
+    <li className="flex gap-3 p-4">
+      <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
+        {stop.sequence}
+      </span>
+      <div className="min-w-0 space-y-1">
+        <p className="font-medium">
+          {stop.station.id ? (
+            <Link href={`/charging/${stop.station.id}`} className="link" title={fullName}>
+              {title}
+            </Link>
+          ) : (
+            <span title={fullName}>{title}</span>
+          )}
+        </p>
+        {details ? <p className="text-sm text-muted-foreground">{details}</p> : null}
+        <p className="text-sm">
+          Arrive {arrival} → leave {departure} · charge{" "}
+          {formatMinutes(stop.charging_minutes) ?? MISSING}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          At {formatDistanceText(stop.distance_along_route_km, units) ?? MISSING} along the route ·
+          detour {formatMinutes(stop.detour_minutes) ?? MISSING} (estimate)
+        </p>
+      </div>
     </li>
   );
 }
@@ -137,6 +137,7 @@ export function TripDetail({
   const plan = parseStoredPlan(trip.plan);
   const title = tripTitle(plan?.origin?.label ?? null, plan?.destination?.label ?? null);
   const infeasible = trip.plan_status === "infeasible";
+  const routeVia = routeHeadlines([plan?.route?.summary])[0];
 
   return (
     <article aria-labelledby="trip-title" className="space-y-6">
@@ -157,7 +158,7 @@ export function TripDetail({
             <span>
               Planned <LocalTime iso={trip.created_at} />
             </span>
-            {plan?.route?.summary ? <span>· via {plan.route.summary}</span> : null}
+            {routeVia ? <span>· {routeVia}</span> : null}
           </div>
         </div>
         {deleteButton ?? <DeleteTripButton tripId={trip.id} tripName={title} />}
@@ -188,13 +189,23 @@ export function TripDetail({
               <Row label="Distance">
                 {formatDistanceText(plan.route?.distance_km, units) ?? MISSING}
               </Row>
-              <Row label="Starting charge">
+              <Row label="Starting battery">
                 {formatSoc(plan.starting_soc) ?? MISSING}
                 {plan.starting_soc_source ? ` (${source(plan.starting_soc_source)})` : ""}
               </Row>
               {plan.totals ? (
                 <>
+                  <Row label="Recommended stops">
+                    <span className="font-medium">
+                      {plan.stops.length === 0 ? "None needed" : plan.stops.length}
+                    </span>
+                  </Row>
                   <Row label="Arrival charge">{formatSoc(plan.arrival_soc) ?? MISSING}</Row>
+                  <Row label="Total time">
+                    <span className="font-medium">
+                      {formatMinutes(plan.totals.total_minutes) ?? MISSING}
+                    </span>
+                  </Row>
                   <Row label="Driving">{formatMinutes(plan.totals.drive_minutes) ?? MISSING}</Row>
                   <Row label="Charging">
                     {formatMinutes(plan.totals.charging_minutes) ?? MISSING}
@@ -202,13 +213,8 @@ export function TripDetail({
                   <Row label="Detours (estimate)">
                     {formatMinutes(plan.totals.detour_minutes) ?? MISSING}
                   </Row>
-                  <Row label="Stop overhead">
+                  <Row label="Extra time at stops">
                     {formatMinutes(plan.totals.stop_overhead_minutes) ?? MISSING}
-                  </Row>
-                  <Row label="Total time">
-                    <span className="font-medium">
-                      {formatMinutes(plan.totals.total_minutes) ?? MISSING}
-                    </span>
                   </Row>
                 </>
               ) : (

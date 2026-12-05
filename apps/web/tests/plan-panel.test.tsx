@@ -97,7 +97,8 @@ describe("PlanPanel", () => {
       startingSocOverride: null,
     });
     expect(result).toHaveAttribute("data-status", "feasible");
-    expect(within(result).getByText("1 charging stop · arrive with 15%")).toBeInTheDocument();
+    expect(within(result).getByTestId("plan-headline")).toHaveTextContent("1 recommended stop");
+    expect(result).toHaveTextContent("Arrive with 15% · 465 mi");
     const stop = within(result).getByTestId("plan-stop");
     expect(within(stop).getByTestId("plan-stop-soc")).toHaveTextContent("16% → 61%");
     expect(stop).toHaveTextContent("charge 15 min");
@@ -109,11 +110,18 @@ describe("PlanPanel", () => {
     const totals = within(result).getByTestId("plan-totals");
     expect(totals).toHaveTextContent("Total time9 h 43 min");
     expect(totals).toHaveTextContent("Detours (estimate)8 min");
-    expect(totals).toHaveTextContent("Distance465 mi");
+    expect(totals).toHaveTextContent("Extra time at stops");
+    expect(totals).not.toHaveTextContent("Stop overhead");
+    // The starting battery sits beside the summary, with where it came from.
+    const soc = within(result).getByTestId("plan-starting-soc");
+    expect(soc).toHaveTextContent("Starting battery·90%·Edit");
+    expect(soc).toHaveTextContent("Reported by vehicle");
+    expect(within(result).getByRole("heading", { name: "Open directions" })).toBeInTheDocument();
     const assumptions = within(result).getByTestId("plan-assumptions");
     expect(assumptions).toHaveTextContent("derived from published figures, not measured");
     expect(assumptions).toHaveTextContent("3 with unknown power");
-    expect(screen.getByRole("button", { name: "Plan again" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Adjust plan" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Plan again" })).not.toBeInTheDocument();
     const google = within(result).getByRole("link", { name: "Open in Google Maps" });
     expect(new URL(google.getAttribute("href")!).searchParams.get("waypoints")).toBe(
       "40.273200,-76.886700",
@@ -124,9 +132,17 @@ describe("PlanPanel", () => {
   it("shows an infeasible plan prominently with its reason and no totals", () => {
     render(<Harness initial={{ kind: "plan", plan: infeasible() }} />);
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("Not feasible: Destination unreachable");
-    expect(alert).toHaveTextContent("No charger is close enough");
-    expect(alert).toHaveTextContent("needs 79% charge with 80% available");
+    expect(alert).toHaveTextContent(
+      "There's a gap between chargers on this route that your car can't cross.",
+    );
+    expect(alert).toHaveTextContent("you'd drop below your 15% minimum");
+    expect(within(alert).getByTestId("plan-infeasible-stretch")).toHaveTextContent(
+      "From 256 mi to 398 mi along the route: crossing it needs 79%, and you'd have 80%.",
+    );
+    expect(alert).not.toHaveTextContent("Not feasible");
+    // No other route in this harness, so only "Adjust plan" is offered.
+    expect(within(alert).queryByRole("button", { name: "Choose another route" })).toBeNull();
+    expect(within(alert).getByRole("button", { name: "Adjust plan" })).toBeInTheDocument();
     expect(screen.queryByTestId("plan-totals")).not.toBeInTheDocument();
     expect(screen.queryByTestId("plan-stop")).not.toBeInTheDocument();
     expect(screen.queryByTestId("open-in-maps")).not.toBeInTheDocument();
@@ -208,10 +224,11 @@ describe("PlanPanel", () => {
   it("re-plans with only the changed preferences and keeps an override", async () => {
     planActions.planTrip.mockResolvedValue({ kind: "plan", plan: infeasible() });
     render(<Harness initial={{ kind: "plan", plan: feasible() }} />);
-    const form = screen.getByRole("form", { name: "Re-plan with different preferences" });
+    fireEvent.click(screen.getByRole("button", { name: "Adjust plan" }));
+    const form = screen.getByRole("form", { name: "Adjust plan" });
 
     fireEvent.change(within(form).getByLabelText("Reserve (%)"), { target: { value: "80" } });
-    fireEvent.click(within(form).getByRole("button", { name: "Re-plan" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Update plan" }));
     expect(within(form).getByRole("alert")).toHaveTextContent("lower than the charge-to");
     expect(planActions.planTrip).not.toHaveBeenCalled();
 
@@ -220,7 +237,7 @@ describe("PlanPanel", () => {
     fireEvent.change(within(form).getByLabelText("Starting battery (%)"), {
       target: { value: "70" },
     });
-    fireEvent.click(within(form).getByRole("button", { name: "Re-plan" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Update plan" }));
     await waitFor(() => expect(screen.getByTestId("plan-infeasible")).toBeInTheDocument());
     expect(planActions.planTrip).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -228,6 +245,45 @@ describe("PlanPanel", () => {
         startingSocOverride: 0.7,
       }),
     );
+  });
+
+  it("reopens the starting battery from Edit and marks the new plan as entered manually", async () => {
+    const manual = { ...feasible(), starting_soc: 0.67, starting_soc_source: "override" as const };
+    planActions.planTrip.mockResolvedValue({ kind: "plan", plan: manual });
+    render(<Harness initial={{ kind: "plan", plan: feasible() }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit starting battery" }));
+
+    const prompt = screen.getByTestId("plan-soc-prompt");
+    expect(prompt).not.toHaveTextContent("too old");
+    const input = within(prompt).getByLabelText("Starting battery (%)");
+    expect(input).toHaveValue("90");
+    fireEvent.click(within(prompt).getByRole("button", { name: "Cancel" }));
+    expect(screen.getByTestId("plan-result")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit starting battery" }));
+    fireEvent.change(screen.getByLabelText("Starting battery (%)"), { target: { value: "67" } });
+    fireEvent.click(screen.getByRole("button", { name: "Plan with this charge" }));
+    const soc = await screen.findByTestId("plan-starting-soc");
+    expect(soc).toHaveTextContent("67%");
+    expect(soc).toHaveTextContent("Entered manually");
+    expect(planActions.planTrip).toHaveBeenCalledWith(
+      expect.objectContaining({ startingSocOverride: 0.67 }),
+    );
+  });
+
+  it("offers Change starting charge for a reserve problem and opens the battery input", () => {
+    const plan = infeasible();
+    plan.reason = {
+      code: "RESERVE_SOC_UNREACHABLE",
+      message: "solver text",
+      limiting_segment: { ...plan.reason!.limiting_segment!, required_soc: 0.95, available_soc: 0.8 },
+    };
+    render(<Harness initial={{ kind: "plan", plan }} />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("This route would take you below your 15% minimum.");
+    expect(alert).not.toHaveTextContent("solver text");
+    fireEvent.click(within(alert).getByRole("button", { name: "Change starting charge" }));
+    expect(screen.getByTestId("plan-soc-prompt")).toBeInTheDocument();
   });
 
   it("saves the trip and links to it", async () => {
@@ -335,12 +391,13 @@ describe("TripPlanner with a plan", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Plan charging stops" }));
     await screen.findByTestId("plan-result");
 
-    const form = () => screen.getByRole("form", { name: "Re-plan with different preferences" });
+    fireEvent.click(screen.getByRole("button", { name: "Adjust plan" }));
+    const form = () => screen.getByRole("form", { name: "Adjust plan" });
     fireEvent.change(within(form()).getByLabelText("Reserve (%)"), { target: { value: "20" } });
     fireEvent.change(within(form()).getByLabelText("Starting battery (%)"), {
       target: { value: "70" },
     });
-    fireEvent.click(within(form()).getByRole("button", { name: "Re-plan" }));
+    fireEvent.click(within(form()).getByRole("button", { name: "Update plan" }));
     await waitFor(() => expect(planActions.planTrip).toHaveBeenCalledTimes(2));
     await screen.findByTestId("plan-result");
     const settings = { preferences: { reserve_soc: 0.2 }, startingSocOverride: 0.7 };
@@ -352,14 +409,40 @@ describe("TripPlanner with a plan", () => {
     await screen.findByRole("heading", { name: "Charging plan for Route A" });
 
     // The form shows what the displayed plan used, not the profile defaults.
+    fireEvent.click(screen.getByRole("button", { name: "Adjust plan" }));
     expect(within(form()).getByLabelText("Reserve (%)")).toHaveValue("20");
     expect(within(form()).getByLabelText("Starting battery (%)")).toHaveValue("70");
 
-    fireEvent.click(screen.getByRole("button", { name: "Plan again" }));
+    fireEvent.click(within(form()).getByRole("button", { name: "Update plan" }));
     await waitFor(() => expect(planActions.planTrip).toHaveBeenCalledTimes(3));
     expect(planActions.planTrip).toHaveBeenLastCalledWith(
       expect.objectContaining({ ...settings, routeIndex: 0 }),
     );
+  });
+
+  it("shows the recommended stop count on the planned route's card", async () => {
+    planActions.planTrip.mockResolvedValue({ kind: "plan", plan: feasible() });
+    renderPlanner();
+    fireEvent.click(await screen.findByRole("button", { name: "Plan charging stops" }));
+    await screen.findByTestId("plan-result");
+    const a = screen.getByRole("button", { name: /Route A/ });
+    expect(within(a).getByTestId("route-recommended-stops")).toHaveTextContent(
+      "1 recommended stop",
+    );
+    const b = screen.getByRole("button", { name: /Route B/ });
+    expect(within(b).queryByTestId("route-recommended-stops")).toBeNull();
+  });
+
+  it("moves focus to another route from an infeasible plan", async () => {
+    planActions.planTrip.mockResolvedValue({ kind: "plan", plan: infeasible() });
+    renderPlanner();
+    fireEvent.click(await screen.findByRole("button", { name: "Plan charging stops" }));
+    const alert = await screen.findByTestId("plan-infeasible");
+    expect(
+      within(screen.getByRole("button", { name: /Route A/ })).getByTestId("route-recommended-stops"),
+    ).toHaveTextContent("No plan works on this route");
+    fireEvent.click(within(alert).getByRole("button", { name: "Choose another route" }));
+    expect(screen.getByRole("button", { name: /Route B/ })).toHaveFocus();
   });
 
   it("keeps each route's plan to itself", async () => {

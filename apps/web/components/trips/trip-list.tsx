@@ -57,7 +57,7 @@ export function TripList({
   if (items.length === 0 && !firstHref) {
     return (
       <div className="rounded-lg border border-dashed border-primary/30 bg-primary/5 p-8 text-center">
-        <p className="font-medium">No saved trips yet</p>
+        <p className="font-medium">No saved plans yet</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Plan a trip and save it to keep it here.
         </p>
@@ -74,7 +74,7 @@ export function TripList({
   return (
     <div className="space-y-4">
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No more saved trips.</p>
+        <p className="text-sm text-muted-foreground">No more saved plans.</p>
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {items.map((trip) => (
@@ -112,7 +112,7 @@ export function TripList({
         </ul>
       )}
       {nextHref || firstHref ? (
-        <nav aria-label="Saved trips pages" className="flex gap-4 text-sm">
+        <nav aria-label="Saved plans pages" className="flex gap-4 text-sm">
           {firstHref ? (
             <Link href={firstHref} className="link">
               ← First page
@@ -120,7 +120,7 @@ export function TripList({
           ) : null}
           {nextHref ? (
             <Link href={nextHref} className="link">
-              Older trips →
+              Older plans →
             </Link>
           ) : null}
         </nav>

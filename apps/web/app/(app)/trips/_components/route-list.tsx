@@ -1,14 +1,20 @@
 "use client";
 
+import { routeHeadlines } from "@/components/trips/route-names";
 import { formatDistanceText } from "@/lib/geo-format";
 import type { UnitSystem } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
 import type { DirectionsRoute } from "./actions";
 
+/** "A" for index 0, "B" for 1, … */
+export function routeLetter(index: number): string {
+  return String.fromCharCode(65 + index);
+}
+
 /** "Route A" for index 0, "Route B" for 1, … */
 export function routeLabel(index: number): string {
-  return `Route ${String.fromCharCode(65 + index)}`;
+  return `Route ${routeLetter(index)}`;
 }
 
 /** "8 h 35 min", "45 min". */
@@ -34,8 +40,9 @@ export type RouteStationsSummary =
   | { status: "ok"; count: number; truncated: boolean };
 
 /**
- * "12 compatible chargers within 1.9 mi". With a vehicle only compatible
- * stations are counted; without one there is nothing to check against.
+ * "12 compatible chargers within 1.9 mi of this route". With a vehicle only
+ * compatible stations are counted; without one there is nothing to check
+ * against.
  */
 export function chargersText(
   summary: RouteStationsSummary | undefined,
@@ -45,13 +52,25 @@ export function chargersText(
   if (summary.status === "error") return "Chargers unavailable";
   const noun = summary.count === 1 ? "charger" : "chargers";
   const kind = options.hasVehicle ? `compatible ${noun}` : noun;
-  return `${summary.count}${summary.truncated ? "+" : ""} ${kind} within ${options.corridorText}`;
+  return `${summary.count}${summary.truncated ? "+" : ""} ${kind} within ${options.corridorText} of this route`;
+}
+
+/** The outcome of a charging plan on one route, for its card. */
+export type RoutePlanSummary = { status: "feasible"; stops: number } | { status: "infeasible" };
+
+/** "1 recommended stop", "No charging needed", "No plan works on this route". */
+export function recommendedStopsText(plan: RoutePlanSummary): string {
+  if (plan.status === "infeasible") return "No plan works on this route";
+  if (plan.stops === 0) return "No charging needed";
+  return `${plan.stops} recommended ${plan.stops === 1 ? "stop" : "stops"}`;
 }
 
 /**
  * The routes from `POST /routes/directions`, best first, as a single-select
- * list. Shows distance and duration in the user's units and marks the
- * shortest. No feasibility or arrival battery: that is Phase 4.
+ * list. Each card leads with the roads that set it apart ("Via I-95 and the
+ * New Jersey Turnpike", P7-F17); the letter is a small identifier matching
+ * the map. Once a route has a charging plan, its recommended stop count is
+ * the card's most prominent number, above the charger count.
  */
 export function RouteList({
   routes,
@@ -59,6 +78,7 @@ export function RouteList({
   onSelect,
   units,
   summaries,
+  plans = {},
   hasVehicle,
   corridorText,
 }: {
@@ -67,15 +87,19 @@ export function RouteList({
   onSelect: (index: number) => void;
   units: UnitSystem;
   summaries: Readonly<Record<number, RouteStationsSummary>>;
+  plans?: Readonly<Record<number, RoutePlanSummary>>;
   hasVehicle: boolean;
   corridorText: string;
 }) {
   const shortest = shortestRouteIndex(routes);
+  const headlines = routeHeadlines(routes.map((r) => r.summary));
   return (
     <ul aria-label="Routes" className="space-y-2">
-      {routes.map((route) => {
+      {routes.map((route, i) => {
         const selected = route.index === selectedIndex;
         const crossings = route.countries.length > 1 ? route.countries.join(" → ") : null;
+        const headline = headlines[i];
+        const plan = plans[route.index];
         return (
           <li key={route.index}>
             <button
@@ -90,27 +114,43 @@ export function RouteList({
                   : "border-border hover:border-foreground/20",
               )}
             >
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold">{routeLabel(route.index)}</span>
+              <span className="flex items-start gap-2">
+                <span
+                  aria-hidden
+                  className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded border border-border text-[0.6875rem] font-semibold text-muted-foreground"
+                >
+                  {routeLetter(route.index)}
+                </span>
+                <span className="min-w-0 flex-1 text-sm font-semibold" data-testid="route-headline">
+                  <span className="sr-only">{routeLabel(route.index)}: </span>
+                  {headline ?? <span aria-hidden>{routeLabel(route.index)}</span>}
+                </span>
                 {route.index === shortest ? (
-                  <span className="rounded-md bg-success/10 px-1.5 py-0.5 text-xs font-medium text-success">
+                  <span className="shrink-0 rounded-md bg-success/10 px-1.5 py-0.5 text-xs font-medium text-success">
                     Shortest
                   </span>
                 ) : null}
               </span>
-              <span className="block text-sm text-foreground">
+              <span className="block pl-7 text-sm text-foreground">
                 {formatDistanceText(route.distance_m / 1000, units)} ·{" "}
                 {formatDuration(route.duration_s)}
+                {crossings ? (
+                  <span className="text-muted-foreground"> · {crossings}</span>
+                ) : null}
               </span>
-              {route.summary || crossings ? (
-                <span className="block text-xs text-muted-foreground">
-                  {route.summary ? `via ${route.summary}` : null}
-                  {route.summary && crossings ? " · " : null}
-                  {crossings}
+              {plan ? (
+                <span
+                  className={cn(
+                    "block pl-7 text-base font-semibold",
+                    plan.status === "infeasible" ? "text-destructive" : "text-primary",
+                  )}
+                  data-testid="route-recommended-stops"
+                >
+                  {recommendedStopsText(plan)}
                 </span>
               ) : null}
               <span
-                className="block text-xs font-medium text-foreground"
+                className="block pl-7 text-xs text-muted-foreground"
                 data-testid="route-chargers"
               >
                 {chargersText(summaries[route.index], { hasVehicle, corridorText })}

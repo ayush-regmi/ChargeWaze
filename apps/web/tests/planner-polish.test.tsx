@@ -74,7 +74,7 @@ describe("readable text on orange (≥ 4.5:1)", () => {
 describe("saved trips in brand purple", () => {
   it("the empty Saved trips list has a faint purple dashed border", () => {
     render(<TripList items={[]} units="imperial" nextHref={null} firstHref={null} />);
-    const empty = screen.getByText("No saved trips yet").parentElement!;
+    const empty = screen.getByText("No saved plans yet").parentElement!;
     expect(empty).toHaveClass("border-dashed", "border-primary/30");
   });
 

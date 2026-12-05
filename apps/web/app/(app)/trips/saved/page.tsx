@@ -42,7 +42,7 @@ export default function SavedPlansPage({ searchParams }: { searchParams: SearchP
           </Link>
         }
       />
-      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading trips…</p>}>
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Loading saved plans…</p>}>
         <SavedPlans searchParams={searchParams} />
       </Suspense>
     </section>
@@ -76,7 +76,7 @@ async function SavedPlans({ searchParams }: { searchParams: SearchParams }) {
   if (!list?.data) {
     return (
       <p role="alert" className="text-sm text-destructive">
-        Couldn&apos;t load your saved trips. Please refresh to try again.
+        Couldn&apos;t load your saved plans. Please refresh to try again.
       </p>
     );
   }
