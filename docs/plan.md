@@ -2,7 +2,7 @@
 
 Status: **Approved 2026-11-18** (P4/P5 decision tables stay recommendations until P4-F0 / P5-F0) · Baseline: `main` at `314ae9e` (Phase 3 F0–F4 merged) · Owner: project lead
 
-**Update 2026-12-04:** every feature in this plan is merged except P3-F9 (waits on your manual checks). Work since then (#77–#105) is summarized in §6; Phase 7 (brand, theme and page polish from the Notion backlog) has its own plan in [`phase7_plan.md`](phase7_plan.md).
+**Update 2026-12-04:** every feature in this plan is merged except P3-F9 (waits on your manual checks). Work since then (#77–#117) is summarized in §6; Phase 7 (brand, theme and page polish from the Notion backlog) has its own plan in [`phase7_plan.md`](phase7_plan.md).
 
 This plan covers everything left after Phase 3 F4: the rest of Phase 3, Phases 4–6, and the Phase 2 carry-over. It does two things:
 
@@ -493,14 +493,14 @@ Phase 6 has no design session of its own; each feature's session proposes its pl
 | M-16 workflow | merged 2026-11-21 | `feature/phase6-retention-workflow` / #78 | Outside the plan: a scheduled GitHub Actions run of `scripts/retention.py` against production. |
 | Docs | merged 2026-11-21 | #75, #77 | Plan status after W9/W10 and the M-14 production check. |
 | Post-MVP fixes | merged 2026-11-21 → 2026-12-03 | #80, #82, #83–#91 | Privacy consent transition (#80); public demo as an account on production, ADR 0012 (#82) and M-18 passed (#83); Network filter lists every network (#84); Google mark on sign-in (#85); daily demo reseed (#86); browser location once allowed (#87); open a trip in Google/Apple Maps (#88); deploy as the last CI job (#89); demo saves trips in the browser (#90); demo read-only message (#91). |
-| Phase 7 | merged 2026-12-03 → 2026-12-04 | #92–#96, #99–#105 | Brand, theme and page polish from the Notion backlog: design foundation, ADR 0014 (#92); trip inference for sparse Toyota data, ADR 0015 (#93); planner (#94); charging (#95); Dashboard/Garage (#96); sign-in/up (#99); profile (#100); landing page (#101); demo data (#102); fixes #103–#105. Board in [`phase7_plan.md`](phase7_plan.md) §6. Close-out P7-F9 in review; P7-D6 waits on M-02. |
+| Phase 7 | merged 2026-12-03 → 2026-12-05 | #92–#96, #99–#105, #107–#117 | Brand, theme and page polish from the Notion backlog: design foundation, ADR 0014 (#92); trip inference for sparse Toyota data, ADR 0015 (#93); planner (#94); charging (#95); Dashboard/Garage (#96); sign-in/up (#99); profile (#100); landing page (#101); demo data (#102); fixes #103–#105; close-out P7-F9 (#107). Round 2 (§8 there): auth/landing tweaks (#108), Tesla demo car (#109), shell and glossary (#111), landing v2 (#113), password recovery (#110, #114), demo reliability and `/sample-trip` (#112), planner results (#116), chargers and maps (#117), dashboard and location (#115). Board in [`phase7_plan.md`](phase7_plan.md) §6. Round-2 close-out P7-F20 in review; P7-D6 waits on M-02. |
 | P2-R1, P2-R2, P3-R1 | manual (you) | — | Every open manual check is listed in [`manual-test-log.md`](manual-test-log.md). |
 
 ## 7. Next step
 
-Everything in this plan is merged except **P3-F9**, and Phase 7 is merged and deployed (production `https://chargewaze.vercel.app`, API `https://chargewise-api.onrender.com`). What's left is yours:
+Everything in this plan is merged except **P3-F9**, and Phase 7 rounds 1 and 2 are merged and deployed (production `https://chargewaze.vercel.app`, API `https://chargewise-api.onrender.com`). What's left is yours:
 
 - **Manual checks** in [`manual-test-log.md`](manual-test-log.md). **M-02** (measured telemetry cadence) unblocks Phase 7's freshness threshold (P7-D6, a one-line config + Render env change) and M-11, which makes Phase 5 "complete". M-07 and M-10 make Phase 4 "complete".
 - **P3-F9** (last planned feature) starts after M-03 and closes after M-04, M-05 and M-06. Its screenshots now show the Phase 7 UI.
-- **Notion backlog:** the 13 Phase 7 items are "In progress" with their requests as to-do checkboxes; review each and move it to Done or add follow-ups.
+- **Notion backlog:** the Phase 7 items are "In progress" with their requests as to-do checkboxes, finished ones checked with their PR; review each and move it to Done or add follow-ups. **M-20** (Supabase password-reset setup) follows #110.
 - Dependabot: #97, #98 open; #64 (ESLint 10) is being replaced by `chore/eslint-10`.
