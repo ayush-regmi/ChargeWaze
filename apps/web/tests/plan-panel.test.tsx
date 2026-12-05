@@ -280,7 +280,13 @@ describe("PlanPanel", () => {
     plan.reason = {
       code: "RESERVE_SOC_UNREACHABLE",
       message: "solver text",
-      limiting_segment: { ...plan.reason!.limiting_segment!, required_soc: 0.95, available_soc: 0.8 },
+      // From the start: a higher starting charge can cover it.
+      limiting_segment: {
+        ...plan.reason!.limiting_segment!,
+        from_km: 0,
+        required_soc: 0.95,
+        available_soc: 0.8,
+      },
     };
     render(<Harness initial={{ kind: "plan", plan }} />);
     const alert = screen.getByRole("alert");
@@ -288,6 +294,29 @@ describe("PlanPanel", () => {
     expect(alert).not.toHaveTextContent("solver text");
     fireEvent.click(within(alert).getByRole("button", { name: "Change starting charge" }));
     expect(screen.getByTestId("plan-soc-prompt")).toBeInTheDocument();
+  });
+
+  it("leads with another route when the stretch needs more than a full battery", () => {
+    const plan = infeasible();
+    plan.reason = {
+      code: "RESERVE_SOC_UNREACHABLE",
+      message: "solver text",
+      limiting_segment: {
+        ...plan.reason!.limiting_segment!,
+        from_km: 0,
+        required_soc: 1.05,
+        available_soc: 0.65,
+      },
+    };
+    render(<Harness initial={{ kind: "plan", plan }} />);
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("105% (more than a full battery)");
+    expect(within(alert).queryByRole("button", { name: "Change starting charge" })).toBeNull();
+    expect(within(alert).queryByRole("button", { name: "Raise your charge limit" })).toBeNull();
+    // One route in this harness, so Adjust plan is the only (and primary) action.
+    expect(within(alert).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Adjust plan",
+    ]);
   });
 
   it("saves the trip and links to it", async () => {

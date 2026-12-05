@@ -87,11 +87,54 @@ function stretchText(input: InfeasibleInput, needWord: string): string | null {
   return `${where} along the route: ${needWord} ${need}${full}, and you'd have ${have}.`;
 }
 
+/**
+ * What can actually fix the limiting stretch, best first (P7-F17 review):
+ *
+ * - More than a full battery needed (`required_soc` > 100%): no starting
+ *   charge or charge limit can cover it, so another route leads, then Adjust
+ *   plan (a lower minimum).
+ * - A stretch from the start: a higher starting charge can cover it.
+ * - A stretch from a stop, with the limit below 100%: a higher charge limit
+ *   can (the optimizer charges stops only up to it).
+ * - Unknown stretch: offer what may help.
+ */
+function fixActions(input: InfeasibleInput, overFull: boolean): InfeasibleAction[] {
+  if (overFull) return ["another_route", "adjust_plan"];
+  const seg = input.segment;
+  const known = seg !== null && seg !== undefined && seg.from_km !== null;
+  const fromStart = known && seg.from_km === 0;
+  const actions: InfeasibleAction[] = [];
+  if (!known || fromStart) actions.push("starting_charge");
+  const raise = limitBelowFull(input.chargeToSoc) && (!known || !fromStart);
+  if (raise) actions.push("raise_limit");
+  actions.push("another_route");
+  if (!raise) actions.push("adjust_plan");
+  return actions;
+}
+
+/**
+ * When the stretch needs more than a full battery but would fit with a lower
+ * minimum: "Your 50% minimum is high for this trip…". Null otherwise.
+ */
+function reserveNote(input: InfeasibleInput, overFull: boolean): string | null {
+  const required = input.segment?.required_soc;
+  const reserve = input.reserveSoc;
+  if (!overFull || required == null || reserve == null || reserve <= 0) return null;
+  if (required - reserve > 1) return null;
+  return `Your ${formatSoc(reserve)} minimum is high for this trip; a lower one in Adjust plan may make this route work.`;
+}
+
+function withNote(detail: string, note: string | null): string {
+  return note ? `${detail} ${note}` : detail;
+}
+
 export function infeasibleCopy(input: InfeasibleInput): InfeasibleCopy {
   const reserve = formatSoc(input.reserveSoc);
   const start = formatSoc(input.startingSoc);
-  // Below 100%, raising the limit can make the route work: offer that first.
-  const raise = limitBelowFull(input.chargeToSoc);
+  const required = input.segment?.required_soc;
+  const overFull = required !== null && required !== undefined && required > 1 + 1e-9;
+  const actions = fixActions(input, overFull);
+  const note = reserveNote(input, overFull);
   switch (input.code) {
     case "STARTING_SOC_TOO_LOW":
       return {
@@ -105,27 +148,34 @@ export function infeasibleCopy(input: InfeasibleInput): InfeasibleCopy {
     case "RESERVE_SOC_UNREACHABLE":
       return {
         headline: `This route would take you below ${minimum(reserve)}.`,
-        detail: `Even charging ${chargedTo(input.chargeToSoc)} at every useful stop, you'd arrive somewhere with less than that.`,
+        detail: withNote(
+          `Even charging ${chargedTo(input.chargeToSoc)} at every useful stop, you'd arrive somewhere with less than that.`,
+          note,
+        ),
         stretch: stretchText(input, "you'd need"),
-        actions: raise
-          ? ["starting_charge", "raise_limit", "another_route"]
-          : ["starting_charge", "another_route", "adjust_plan"],
+        actions,
       };
     case "NO_COMPATIBLE_CHARGER_IN_RANGE":
       return {
         headline: "No compatible charger is within reach of your starting charge.",
-        detail: `You'd drop below ${minimum(reserve)} before the first charger your car can use.`,
+        detail: withNote(
+          `You'd drop below ${minimum(reserve)} before the first charger your car can use.`,
+          note,
+        ),
         stretch: stretchText(input, "reaching a charger needs"),
-        actions: ["starting_charge", "another_route", "adjust_plan"],
+        actions,
       };
     case "DESTINATION_UNREACHABLE":
       return {
-        headline: raise
+        headline: actions.includes("raise_limit")
           ? "There's a gap between chargers on this route that your charge limit can't cover."
           : "There's a gap between chargers on this route that your car can't cross.",
-        detail: `Even charged ${chargedTo(input.chargeToSoc)} at the last stop before it, you'd drop below ${minimum(reserve)}.`,
+        detail: withNote(
+          `Even charged ${chargedTo(input.chargeToSoc)} at the last stop before it, you'd drop below ${minimum(reserve)}.`,
+          note,
+        ),
         stretch: stretchText(input, "crossing it needs"),
-        actions: raise ? ["raise_limit", "another_route"] : ["another_route", "adjust_plan"],
+        actions,
       };
     case "NO_DRIVING_ROUTE":
       return {
@@ -139,7 +189,7 @@ export function infeasibleCopy(input: InfeasibleInput): InfeasibleCopy {
         headline: "This route doesn't work with your battery.",
         detail: input.message ?? null,
         stretch: stretchText(input, "you'd need"),
-        actions: ["starting_charge", "another_route", "adjust_plan"],
+        actions,
       };
   }
 }

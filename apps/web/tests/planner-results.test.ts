@@ -99,7 +99,51 @@ describe("infeasible copy (P7-F17)", () => {
     expect(copy.detail).toBe(
       "Even charging to your 80% limit at every useful stop, you'd arrive somewhere with less than that.",
     );
-    expect(copy.actions).toEqual(["starting_charge", "raise_limit", "another_route"]);
+    // The stretch starts at a stop, so the starting charge can't fix it; the limit can.
+    expect(copy.actions).toEqual(["raise_limit", "another_route"]);
+  });
+
+  it("offers the starting charge when the stretch starts at the start", () => {
+    const copy = infeasibleCopy({
+      ...base,
+      code: "RESERVE_SOC_UNREACHABLE",
+      segment: { ...segment, from_km: 0 },
+    });
+    expect(copy.actions).toEqual(["starting_charge", "another_route", "adjust_plan"]);
+  });
+
+  it("never offers a starting charge or limit for a stretch beyond a full battery", () => {
+    const over = { from_km: 0, to_km: 244.6, required_soc: 1.05, available_soc: 0.65 };
+    const reserve = infeasibleCopy({
+      ...base,
+      reserveSoc: 0.5,
+      chargeToSoc: 0.55,
+      code: "RESERVE_SOC_UNREACHABLE",
+      segment: over,
+    });
+    expect(reserve.actions).toEqual(["another_route", "adjust_plan"]);
+    expect(reserve.detail).toBe(
+      "Even charging to your 55% limit at every useful stop, you'd arrive somewhere with less than that. Your 50% minimum is high for this trip; a lower one in Adjust plan may make this route work.",
+    );
+    const gap = infeasibleCopy({
+      ...base,
+      code: "DESTINATION_UNREACHABLE",
+      segment: { ...over, from_km: 120 },
+    });
+    expect(gap.actions).toEqual(["another_route", "adjust_plan"]);
+    expect(gap.headline).toBe(
+      "There's a gap between chargers on this route that your car can't cross.",
+    );
+    // 105% - 15% = 90% fits in a battery, so a lower minimum could help.
+    expect(gap.detail).toMatch(/Your 15% minimum is high for this trip/);
+    // Even a 0% minimum wouldn't fit: no minimum note.
+    const hopeless = infeasibleCopy({
+      ...base,
+      code: "DESTINATION_UNREACHABLE",
+      segment: { ...over, from_km: 120, required_soc: 1.3 },
+    });
+    expect(hopeless.detail).not.toMatch(/minimum is high/);
+    expect(hopeless.actions).toEqual(["another_route", "adjust_plan"]);
   });
 
   it("names the charge-to limit for a gap, and offers to raise it below 100%", () => {
