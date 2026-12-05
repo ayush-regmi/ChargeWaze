@@ -1,8 +1,7 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { FreshnessBadge } from "@/components/garage/freshness-badge";
-import { LocalTime } from "@/components/garage/local-time";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -16,9 +15,14 @@ import { cn } from "@/lib/utils";
 import { vehicleTitle, type VehicleState, type VehicleSummary } from "@/lib/vehicles";
 
 import { RefreshButton } from "./refresh-button";
-import { TimeAgo } from "./time-ago";
+import { ExactTime, ShortTime, SignalUpdatedAt } from "./short-time";
 import { VehicleIllustration } from "./vehicle-illustration";
-import { currentChargingDetail, isLowBattery } from "./vehicle-signals";
+import {
+  currentChargingDetail,
+  isLowBattery,
+  isOlderThanUpdate,
+  READING_TIME_LABELS,
+} from "./vehicle-signals";
 
 type Props = {
   vehicle: Pick<VehicleSummary, "id" | "make" | "model" | "year">;
@@ -30,15 +34,20 @@ type Props = {
 
 /**
  * The Dashboard for one vehicle, from `GET /api/v1/vehicles/{id}/state`.
- * Every value shows its unit and the provider timestamp it came from; missing
- * values say so instead of showing a number (PRD §7).
+ * Every value shows its unit; missing values say so instead of showing a
+ * number (PRD §7).
+ *
+ * Timestamps (P7-F19): one "Last vehicle update" line leads. A card names its
+ * own time only when its reading is older than that update; the exact time of
+ * every reading sits in the "Reading times" disclosure under the cards.
  *
  * Layout (P7-F5): a hero card with the car, battery and range, then compact
- * cards for odometer, charging and the charging cable.
+ * cards for odometer, charging status and the charging cable.
  */
 export function VehicleStateView({ vehicle, state, units, demo = false }: Props) {
   const { signals, signal_recorded_at: at } = state;
   const awaiting = !state.recorded_at;
+  const latest = state.recorded_at ?? undefined;
   const charging = signals.is_charging ?? null;
 
   return (
@@ -47,9 +56,9 @@ export function VehicleStateView({ vehicle, state, units, demo = false }: Props)
         title={vehicleTitle(vehicle)}
         description={
           state.recorded_at ? (
-            <>
-              Last update <LocalTime iso={state.recorded_at} />
-            </>
+            <span data-testid="last-vehicle-update">
+              Last vehicle update · <ShortTime iso={state.recorded_at} />
+            </span>
           ) : undefined
         }
         actions={<QuickLinks vehicleId={vehicle.id} />}
@@ -80,8 +89,7 @@ export function VehicleStateView({ vehicle, state, units, demo = false }: Props)
           data-testid="demo-data-note"
           className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground"
         >
-          Simulated data, refreshed daily. Last reading{" "}
-          <TimeAgo iso={state.recorded_at as string} />.
+          Simulated data, refreshed daily.
         </p>
       ) : state.is_stale ? (
         <div
@@ -89,7 +97,7 @@ export function VehicleStateView({ vehicle, state, units, demo = false }: Props)
           className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm"
         >
           <p role="status" className="text-warning">
-            Data may be stale — last report <TimeAgo iso={state.recorded_at as string} />.{" "}
+            Your car hasn&apos;t reported recently.{" "}
             <span className="text-muted-foreground">Cars report less often while parked.</span>
           </p>
           <RefreshButton vehicleId={vehicle.id} align="end" />
@@ -115,18 +123,24 @@ export function VehicleStateView({ vehicle, state, units, demo = false }: Props)
                 percent={signals.soc_percent ?? null}
                 charging={charging === true}
                 recordedAt={at.soc_percent}
+                latest={latest}
               />
               <Stat
                 title="Range"
                 subtitle="Manufacturer estimate"
                 quantity={formatDistance(signals.range_km, units)}
                 recordedAt={at.range_km}
+                latest={latest}
               />
             </div>
           </section>
 
           <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
-            <Card title="Odometer" recordedAt={signals.odometer_km != null ? at.odometer_km : undefined}>
+            <Card
+              title="Odometer"
+              recordedAt={signals.odometer_km != null ? at.odometer_km : undefined}
+              latest={latest}
+            >
               <Value quantity={formatDistance(signals.odometer_km, units)} />
             </Card>
             <ChargingCard
@@ -136,29 +150,71 @@ export function VehicleStateView({ vehicle, state, units, demo = false }: Props)
               powerKw={signals.charging_power_kw ?? null}
               recordedAt={at.is_charging}
               powerRecordedAt={at.charging_power_kw}
+              latest={latest}
             />
             <CableCard
               connected={signals.cable_connected ?? null}
               recordedAt={at.cable_connected}
+              latest={latest}
             />
           </div>
+
+          <ReadingTimes at={at} />
         </>
       )}
     </div>
   );
 }
 
-function AsOf({ recordedAt }: { recordedAt?: string }) {
+/**
+ * "Range updated at 5:31 PM", only when the reading is older than the latest
+ * vehicle update; nothing otherwise (P7-F19: times are the exception).
+ */
+function UpdatedAt({
+  label,
+  recordedAt,
+  latest,
+}: {
+  label: string;
+  recordedAt?: string;
+  latest?: string;
+}) {
+  if (!recordedAt || !latest || !isOlderThanUpdate(recordedAt, latest)) return null;
   return (
     <p className="text-xs text-muted-foreground">
-      {recordedAt ? (
-        <>
-          As of <LocalTime iso={recordedAt} />
-        </>
-      ) : (
-        "No reading yet"
-      )}
+      <SignalUpdatedAt label={label} iso={recordedAt} latest={latest} />
     </p>
+  );
+}
+
+/**
+ * The exact time of each reading, behind a native disclosure (keyboard and
+ * screen-reader accessible without extra code). Signals with no reading are
+ * left out.
+ */
+function ReadingTimes({ at }: { at: Record<string, string | undefined> }) {
+  const rows = READING_TIME_LABELS.flatMap(([code, label]) => {
+    const iso = at[code];
+    return iso ? [{ code, label, iso }] : [];
+  });
+  if (rows.length === 0) return null;
+  return (
+    <details data-testid="reading-times" className="group text-sm">
+      <summary className="inline-flex cursor-pointer items-center gap-1 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <ChevronRight aria-hidden className="size-4 transition-transform group-open:rotate-90" />
+        Reading times
+      </summary>
+      <dl className="mt-3 grid max-w-md grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 rounded-lg border border-border px-4 py-3">
+        {rows.map(({ code, label, iso }) => (
+          <div key={code} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="tabular-nums">
+              <ExactTime iso={iso} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }
 
@@ -166,12 +222,14 @@ function Card({
   title,
   subtitle,
   recordedAt,
+  latest,
   tone = "neutral",
   children,
 }: {
   title: string;
   subtitle?: string;
   recordedAt?: string;
+  latest?: string;
   /** "success" tints the card green: live/good, e.g. charging (ADR 0014). */
   tone?: "neutral" | "success";
   children: React.ReactNode;
@@ -196,7 +254,7 @@ function Card({
         {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
       </div>
       <div className="flex-1 space-y-1">{children}</div>
-      <AsOf recordedAt={recordedAt} />
+      <UpdatedAt label={title} recordedAt={recordedAt} latest={latest} />
     </section>
   );
 }
@@ -212,17 +270,19 @@ function Value({ quantity, className }: { quantity: Quantity | null; className?:
   );
 }
 
-/** A large hero value (Range), with its source timestamp. */
+/** A large hero value (Range); its time only when older than the latest update. */
 function Stat({
   title,
   subtitle,
   quantity,
   recordedAt,
+  latest,
 }: {
   title: string;
   subtitle?: string;
   quantity: Quantity | null;
   recordedAt?: string;
+  latest?: string;
 }) {
   return (
     <section aria-label={title} className="flex flex-col gap-1.5">
@@ -231,7 +291,7 @@ function Stat({
         {subtitle ? <p className="text-xs text-muted-foreground">{subtitle}</p> : null}
       </div>
       <Value quantity={quantity} className="text-3xl sm:text-4xl" />
-      <AsOf recordedAt={quantity ? recordedAt : undefined} />
+      <UpdatedAt label={title} recordedAt={quantity ? recordedAt : undefined} latest={latest} />
     </section>
   );
 }
@@ -241,10 +301,12 @@ function BatteryStat({
   percent,
   charging,
   recordedAt,
+  latest,
 }: {
   percent: number | null;
   charging: boolean;
   recordedAt?: string;
+  latest?: string;
 }) {
   const quantity = formatPercent(percent);
   const low = isLowBattery(percent);
@@ -258,7 +320,7 @@ function BatteryStat({
       {quantity && percent != null ? (
         <ChargeMeter percent={percent} tone={low ? "low" : charging ? "charging" : "normal"} />
       ) : null}
-      <AsOf recordedAt={quantity ? recordedAt : undefined} />
+      <UpdatedAt label="Battery" recordedAt={quantity ? recordedAt : undefined} latest={latest} />
     </section>
   );
 }
@@ -300,10 +362,11 @@ function Dot({ live, on = live }: { live: boolean; on?: boolean }) {
 }
 
 /**
- * Charging status and power are separate signals that update independently,
- * so the power reading carries its own timestamp: a power value cached from an
- * earlier session must not look as fresh as the current status. The same
- * goes for the detail: it shows its own time, and is hidden when it's older
+ * The car's charging status ("Charging status" is only ever this reading;
+ * UI glossary). Status, detail and power are separate signals that update
+ * independently, so a power value cached from an earlier session must not
+ * look as fresh as the current status: each one names its own time when it's
+ * older than the latest update. The detail is also hidden when it's older
  * than the status (currentChargingDetail). A missing power reading only says
  * "not reported": `supported_signals` can't prove a car doesn't offer it.
  */
@@ -314,6 +377,7 @@ function ChargingCard({
   powerKw,
   recordedAt,
   powerRecordedAt,
+  latest,
 }: {
   isCharging: boolean | null;
   detail: string | null;
@@ -321,6 +385,7 @@ function ChargingCard({
   powerKw: number | null;
   recordedAt?: string;
   powerRecordedAt?: string;
+  latest?: string;
 }) {
   const power = formatPowerKw(powerKw);
   const status = isCharging === null ? null : isCharging ? "Charging" : "Not charging";
@@ -332,9 +397,10 @@ function ChargingCard({
   });
   return (
     <Card
-      title="Charging"
+      title="Charging status"
       tone={isCharging ? "success" : "neutral"}
       recordedAt={isCharging === null ? undefined : recordedAt}
+      latest={latest}
     >
       {status === null ? (
         <p className="pt-1 text-sm text-muted-foreground">Not reported</p>
@@ -352,12 +418,7 @@ function ChargingCard({
       {detailLabel ? (
         <p data-testid="charging-detail" className="text-sm text-muted-foreground">
           {detailLabel}
-          {detailRecordedAt && detailRecordedAt !== recordedAt ? (
-            <span className="text-xs">
-              {" "}
-              · as of <LocalTime iso={detailRecordedAt} />
-            </span>
-          ) : null}
+          <OlderThanUpdate recordedAt={detailRecordedAt} latest={latest} />
         </p>
       ) : null}
       {isCharging ? (
@@ -365,12 +426,7 @@ function ChargingCard({
           {power ? (
             <>
               {`${power.value} ${power.unit}`}
-              {powerRecordedAt ? (
-                <span className="text-xs text-muted-foreground">
-                  {" "}
-                  · as of <LocalTime iso={powerRecordedAt} />
-                </span>
-              ) : null}
+              <OlderThanUpdate recordedAt={powerRecordedAt} latest={latest} />
             </>
           ) : (
             "Charging power not reported"
@@ -385,15 +441,18 @@ function ChargingCard({
 function CableCard({
   connected,
   recordedAt,
+  latest,
 }: {
   connected: boolean | null;
   recordedAt?: string;
+  latest?: string;
 }) {
   return (
     <Card
       title="Cable"
       tone={connected ? "success" : "neutral"}
       recordedAt={connected === null ? undefined : recordedAt}
+      latest={latest}
     >
       {connected === null ? (
         <p className="pt-1 text-sm text-muted-foreground">Not reported</p>
@@ -412,11 +471,22 @@ function CableCard({
   );
 }
 
+/** " · updated at 5:31 PM" after an inline value, only when it's older. */
+function OlderThanUpdate({ recordedAt, latest }: { recordedAt?: string; latest?: string }) {
+  if (!recordedAt || !latest || !isOlderThanUpdate(recordedAt, latest)) return null;
+  return (
+    <span className="text-xs">
+      {" · "}
+      <SignalUpdatedAt label="" iso={recordedAt} latest={latest} />
+    </span>
+  );
+}
+
 function QuickLinks({ vehicleId }: { vehicleId: string }) {
   const links = [
-    { href: `/garage/${vehicleId}`, label: "View Vehicle", primary: false },
-    { href: "/charging", label: "Find Chargers", primary: false },
-    { href: "/trips", label: "Plan Trip", primary: true },
+    { href: `/garage/${vehicleId}`, label: "View vehicle", primary: false },
+    { href: "/charging", label: "Find chargers", primary: false },
+    { href: "/trips", label: "Plan a trip", primary: true },
   ];
   return (
     <nav aria-label="Quick links" className="flex flex-wrap gap-2">

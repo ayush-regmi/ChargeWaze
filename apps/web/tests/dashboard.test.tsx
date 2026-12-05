@@ -54,7 +54,7 @@ function card(name: string) {
 }
 
 describe("VehicleStateView", () => {
-  it("renders each value with its unit and source timestamp (metric)", () => {
+  it("renders each value with its unit, led by one last-update line (metric)", () => {
     render(<VehicleStateView vehicle={vehicle} state={fresh} units="metric" />);
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("2026 Toyota bZ XLE");
@@ -62,16 +62,15 @@ describe("VehicleStateView", () => {
     expect(card("Range")).toHaveTextContent("296km");
     expect(card("Range")).toHaveTextContent("Manufacturer estimate");
     expect(card("Odometer")).toHaveTextContent(`${(20083).toLocaleString()}km`);
-    expect(card("Charging")).toHaveTextContent("Not charging");
+    expect(card("Charging status")).toHaveTextContent("Not charging");
 
-    expect(within(card("Battery")).getByText(/As of/).querySelector("time")).toHaveAttribute(
-      "datetime",
-      "2026-11-06T18:52:00Z",
-    );
-    expect(within(card("Range")).getByText(/As of/).querySelector("time")).toHaveAttribute(
-      "datetime",
-      "2026-11-06T18:51:00Z",
-    );
+    // One line leads (P7-F19); readings from the same update carry no time of
+    // their own (the car stamps signals seconds to minutes apart).
+    const lead = screen.getByTestId("last-vehicle-update");
+    expect(lead).toHaveTextContent(/^Last vehicle update · /);
+    expect(lead.querySelector("time")).toHaveAttribute("datetime", fresh.recorded_at);
+    expect(screen.queryByTestId("signal-updated-at")).not.toBeInTheDocument();
+    expect(screen.queryByText(/As of/)).not.toBeInTheDocument();
     expect(screen.queryByTestId("stale-banner")).not.toBeInTheDocument();
     expect(screen.queryByTestId("awaiting-first-update")).not.toBeInTheDocument();
   });
@@ -85,8 +84,8 @@ describe("VehicleStateView", () => {
   it("shows charging power as unavailable when the car doesn't report it", () => {
     const charging = { ...fresh, signals: { ...fresh.signals, is_charging: true } };
     render(<VehicleStateView vehicle={vehicle} state={charging} units="metric" />);
-    expect(card("Charging")).toHaveTextContent("Charging");
-    expect(card("Charging")).toHaveTextContent("Charging power not reported");
+    expect(card("Charging status")).toHaveTextContent("Charging");
+    expect(card("Charging status")).toHaveTextContent("Charging power not reported");
   });
 
   it("shows charging power with its own timestamp, not the status timestamp", () => {
@@ -101,13 +100,52 @@ describe("VehicleStateView", () => {
       },
     };
     render(<VehicleStateView vehicle={vehicle} state={charging} units="metric" />);
-    const power = within(card("Charging")).getByTestId("charging-power");
+    const power = within(card("Charging status")).getByTestId("charging-power");
     expect(power).toHaveTextContent("7.2 kW");
+    // An earlier day keeps its date; the status is part of the latest update.
     expect(power.querySelector("time")).toHaveAttribute("datetime", "2026-11-05T09:00:00Z");
-    expect(within(card("Charging")).getByText(/As of/).querySelector("time")).toHaveAttribute(
-      "datetime",
+    expect(power).toHaveTextContent(/· updated Nov 5, /);
+    expect(within(card("Charging status")).getAllByTestId("signal-updated-at")).toHaveLength(1);
+  });
+
+  it("names a reading's time only when it's older than the latest update", () => {
+    const state: VehicleState = {
+      ...fresh,
+      signals: { ...fresh.signals, is_charging: true },
+      signal_recorded_at: {
+        ...fresh.signal_recorded_at,
+        // 21 minutes before the latest update (18:52), same day.
+        is_charging: "2026-11-06T18:31:00Z",
+      },
+    };
+    render(<VehicleStateView vehicle={vehicle} state={state} units="metric" />);
+    const time = within(card("Charging status")).getByTestId("signal-updated-at");
+    expect(time).toHaveAttribute("datetime", "2026-11-06T18:31:00Z");
+    expect(time).toHaveTextContent(/^Charging status updated at /);
+    // Range is 1 minute older and Odometer 2: the same update.
+    expect(within(card("Range")).queryByTestId("signal-updated-at")).not.toBeInTheDocument();
+    expect(within(card("Odometer")).queryByTestId("signal-updated-at")).not.toBeInTheDocument();
+  });
+
+  it("keeps every reading's exact time in a keyboard-reachable disclosure", () => {
+    render(<VehicleStateView vehicle={vehicle} state={fresh} units="metric" />);
+    const details = screen.getByTestId("reading-times");
+    expect(details.tagName).toBe("DETAILS");
+    expect(details).not.toHaveAttribute("open");
+    const summary = within(details).getByText("Reading times");
+    expect(summary.closest("summary")).not.toBeNull();
+    const terms = within(details)
+      .getAllByRole("term")
+      .map((t) => t.textContent);
+    // Only readings that exist, in display order.
+    expect(terms).toEqual(["Battery", "Range", "Odometer", "Charging status"]);
+    const times = Array.from(details.querySelectorAll("time")).map((t) => t.dateTime);
+    expect(times).toEqual([
       "2026-11-06T18:52:00Z",
-    );
+      "2026-11-06T18:51:00Z",
+      "2026-11-06T18:50:00Z",
+      "2026-11-06T18:52:00Z",
+    ]);
   });
 
   it("says a missing signal is not reported instead of showing a number", () => {
@@ -118,7 +156,7 @@ describe("VehicleStateView", () => {
     };
     render(<VehicleStateView vehicle={vehicle} state={partial} units="metric" />);
     expect(card("Range")).toHaveTextContent("Not reported");
-    expect(card("Range")).toHaveTextContent("No reading yet");
+    expect(card("Range").querySelector("time")).toBeNull();
   });
 
   it("shows the stale banner when data is stale", () => {
@@ -126,8 +164,9 @@ describe("VehicleStateView", () => {
       <VehicleStateView vehicle={vehicle} state={{ ...fresh, is_stale: true }} units="metric" />,
     );
     const banner = screen.getByTestId("stale-banner");
-    expect(banner).toHaveTextContent(/Data may be stale — last report/);
-    expect(banner.querySelector("time")).toHaveAttribute("datetime", fresh.recorded_at);
+    expect(banner).toHaveTextContent(/Your car hasn't reported recently/);
+    // The time is in the lead line already, not repeated here (P7-F19).
+    expect(banner.querySelector("time")).toBeNull();
     // Values are still shown, just flagged.
     expect(card("Battery")).toHaveTextContent("72%");
     // The user can ask for one live read to fill a webhook gap (ADR 0010).
@@ -190,13 +229,14 @@ describe("VehicleStateView", () => {
       },
     };
     render(<VehicleStateView vehicle={vehicle} state={charging} units="metric" />);
-    expect(card("Charging")).toHaveAttribute("data-tone", "success");
-    expect(within(card("Charging")).getByTestId("charging-detail")).toHaveTextContent(
+    expect(card("Charging status")).toHaveAttribute("data-tone", "success");
+    expect(within(card("Charging status")).getByTestId("charging-detail")).toHaveTextContent(
       "Waiting for schedule",
     );
     expect(card("Cable")).toHaveAttribute("data-tone", "success");
     expect(card("Cable")).toHaveTextContent("Plugged in");
-    expect(within(card("Cable")).getByText(/As of/).querySelector("time")).toHaveAttribute(
+    // 12 minutes before the latest update: an exception, so it shows.
+    expect(within(card("Cable")).getByTestId("signal-updated-at")).toHaveAttribute(
       "datetime",
       "2026-11-06T18:40:00Z",
     );
@@ -209,7 +249,7 @@ describe("VehicleStateView", () => {
       signals: { ...fresh.signals, cable_connected: false, charging_status_detail: "NOT_CHARGING" },
     };
     render(<VehicleStateView vehicle={vehicle} state={parked} units="metric" />);
-    expect(card("Charging")).toHaveAttribute("data-tone", "neutral");
+    expect(card("Charging status")).toHaveAttribute("data-tone", "neutral");
     expect(card("Cable")).toHaveTextContent("Unplugged");
     expect(card("Cable")).toHaveAttribute("data-tone", "neutral");
     expect(screen.queryByTestId("charging-detail")).not.toBeInTheDocument();
@@ -220,14 +260,14 @@ describe("VehicleStateView", () => {
     // codes seen so far), so absence stays "not reported" (Codex on #96).
     const charging = { ...fresh, signals: { ...fresh.signals, is_charging: true } };
     render(<VehicleStateView vehicle={vehicle} state={charging} units="metric" />);
-    expect(within(card("Charging")).getByTestId("charging-power")).toHaveTextContent(
+    expect(within(card("Charging status")).getByTestId("charging-power")).toHaveTextContent(
       "Charging power not reported",
     );
     expect(card("Cable")).toHaveTextContent("Not reported");
     expect(screen.queryByText(/not provided/i)).not.toBeInTheDocument();
   });
 
-  it("shows the charging detail with its own time when it differs from the status's", () => {
+  it("shows the charging detail without a time when it's part of the latest update", () => {
     const state: VehicleState = {
       ...fresh,
       signals: { ...fresh.signals, is_charging: false, charging_status_detail: "FULLY_CHARGED" },
@@ -238,9 +278,25 @@ describe("VehicleStateView", () => {
       },
     };
     render(<VehicleStateView vehicle={vehicle} state={state} units="metric" />);
-    const detail = within(card("Charging")).getByTestId("charging-detail");
+    const detail = within(card("Charging status")).getByTestId("charging-detail");
     expect(detail).toHaveTextContent("Fully charged");
-    expect(detail.querySelector("time")).toHaveAttribute("datetime", "2026-11-06T18:50:00Z");
+    expect(detail.querySelector("time")).toBeNull();
+  });
+
+  it("gives an older charging detail its own time", () => {
+    const state: VehicleState = {
+      ...fresh,
+      signals: { ...fresh.signals, is_charging: false, charging_status_detail: "FULLY_CHARGED" },
+      signal_recorded_at: {
+        ...fresh.signal_recorded_at,
+        is_charging: "2026-11-06T18:30:00Z",
+        charging_status_detail: "2026-11-06T18:29:00Z",
+      },
+    };
+    render(<VehicleStateView vehicle={vehicle} state={state} units="metric" />);
+    const detail = within(card("Charging status")).getByTestId("charging-detail");
+    expect(detail).toHaveTextContent(/^Fully charged · updated at /);
+    expect(detail.querySelector("time")).toHaveAttribute("datetime", "2026-11-06T18:29:00Z");
   });
 
   it("hides a charging detail older than the status: it may be from an earlier session", () => {
@@ -254,7 +310,7 @@ describe("VehicleStateView", () => {
       },
     };
     render(<VehicleStateView vehicle={vehicle} state={state} units="metric" />);
-    expect(card("Charging")).toHaveTextContent("Charging");
+    expect(card("Charging status")).toHaveTextContent("Charging");
     expect(screen.queryByTestId("charging-detail")).not.toBeInTheDocument();
   });
 
@@ -268,8 +324,8 @@ describe("VehicleStateView", () => {
       />,
     );
     const note = screen.getByTestId("demo-data-note");
-    expect(note).toHaveTextContent(/Simulated data, refreshed daily\. Last reading/);
-    expect(note.querySelector("time")).toHaveAttribute("datetime", fresh.recorded_at);
+    expect(note).toHaveTextContent(/^Simulated data, refreshed daily\.$/);
+    expect(screen.getByTestId("last-vehicle-update")).toBeInTheDocument();
     expect(screen.getByText("Simulated data")).toHaveAttribute("data-freshness", "simulated");
     expect(screen.queryByTestId("stale-banner")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -300,15 +356,15 @@ describe("VehicleStateView", () => {
     ).toBeInTheDocument();
   });
 
-  it("links to Plan Trip, Find Chargers and the vehicle", () => {
+  it("links to Plan a trip, Find chargers and the vehicle (sentence case)", () => {
     render(<VehicleStateView vehicle={vehicle} state={fresh} units="metric" />);
     const nav = screen.getByRole("navigation", { name: "Quick links" });
-    expect(within(nav).getByRole("link", { name: "Plan Trip" })).toHaveAttribute("href", "/trips");
-    expect(within(nav).getByRole("link", { name: "Find Chargers" })).toHaveAttribute(
+    expect(within(nav).getByRole("link", { name: "Plan a trip" })).toHaveAttribute("href", "/trips");
+    expect(within(nav).getByRole("link", { name: "Find chargers" })).toHaveAttribute(
       "href",
       "/charging",
     );
-    expect(within(nav).getByRole("link", { name: "View Vehicle" })).toHaveAttribute(
+    expect(within(nav).getByRole("link", { name: "View vehicle" })).toHaveAttribute(
       "href",
       `/garage/${vehicle.id}`,
     );

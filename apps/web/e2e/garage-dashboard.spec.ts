@@ -26,7 +26,7 @@ test("Garage lists the connected vehicle and the Dashboard shows its state", asy
   page,
 }) => {
   await page.goto("/garage");
-  await expect(page.getByRole("heading", { name: "My Garage" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Garage", exact: true })).toBeVisible();
   const card = page.getByRole("link", { name: /2026 TOYOTA bZ XLE AWD/ });
   await expect(card).toBeVisible();
   // The only vehicle is not primary yet; the Dashboard falls back to it.
@@ -63,7 +63,8 @@ test("Dashboard follows a vehicle set as primary in Garage", async ({ page }) =>
 
 async function expectDashboardState(page: import("@playwright/test").Page) {
   await expect(page.getByRole("heading", { name: "2026 TOYOTA bZ XLE AWD" })).toBeVisible();
-  await expect(page.getByRole("paragraph").filter({ hasText: /^Last update/ })).toBeVisible();
+  // One lead line; per-reading times only as exceptions (P7-F19).
+  await expect(page.getByTestId("last-vehicle-update")).toHaveText(/^Last vehicle update · /);
   await expect(page.getByTestId("stale-banner")).toHaveCount(0);
   await expect(page.getByTestId("awaiting-first-update")).toHaveCount(0);
   // Scoped: after client navigation the Garage page stays mounted, hidden.
@@ -74,7 +75,7 @@ async function expectDashboardState(page: import("@playwright/test").Page) {
   const battery = page.getByRole("region", { name: "Battery" });
   await expect(battery).toContainText("64");
   await expect(battery).toContainText("%");
-  await expect(battery).toContainText("As of");
+  await expect(battery).not.toContainText("As of");
 
   // Default units are imperial: 241.5 km ≈ 150 mi.
   const range = page.getByRole("region", { name: "Range" });
@@ -82,11 +83,19 @@ async function expectDashboardState(page: import("@playwright/test").Page) {
   await expect(range).toContainText("mi");
 
   // The bZ fixture has no odometer reading.
-  await expect(page.getByRole("region", { name: "Odometer" })).toContainText("No reading yet");
-  const charging = page.getByRole("region", { name: "Charging" });
+  await expect(page.getByRole("region", { name: "Odometer" })).toContainText("Not reported");
+  const charging = page.getByRole("region", { name: "Charging status" });
   await expect(charging).toContainText("Charging");
   await expect(charging).not.toContainText("Not charging");
   await expect(charging).not.toContainText("Not reported");
   // Charging is live/good: green (ADR 0014).
   await expect(charging).toHaveAttribute("data-tone", "success");
+
+  // Exact reading times stay one keyboard step away, in a disclosure.
+  const times = page.getByTestId("reading-times");
+  await expect(times.locator("dl")).toBeHidden();
+  await times.getByText("Reading times").focus();
+  await page.keyboard.press("Enter");
+  await expect(times.getByRole("term").first()).toHaveText("Battery");
+  await expect(times.locator("time").first()).toBeVisible();
 }
