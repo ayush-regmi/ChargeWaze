@@ -83,16 +83,20 @@ test("cards say which connectors match the filters", async ({ page }) => {
 });
 
 test.describe("station page directions", () => {
-  test("without location permission: the charger alone, and 'Use my location'", async ({
+  test("without location permission: the charger alone, and the location ask", async ({
     page,
   }) => {
     await openSearch(page);
     await chargers(page).getByRole("article").first().getByRole("link").first().click();
     const directions = page.getByRole("region", { name: "Directions" });
-    await expect(directions.getByRole("button", { name: "Use my location" })).toBeVisible();
     await expect(directions.getByRole("status").first()).toHaveText(
       "Use your location to see the drive to this charger.",
     );
+    // Permission not decided yet: #115's ask card replaces the "Use my location" button.
+    const ask = directions.getByRole("region", { name: "Location access" });
+    await expect(ask.getByRole("button", { name: "Allow location" })).toBeVisible();
+    await expect(ask.getByRole("button", { name: "Not now" })).toBeVisible();
+    await expect(directions.getByRole("button", { name: "Use my location" })).toHaveCount(0);
     // The open-in-maps handoff stays.
     await expect(directions.getByRole("link", { name: "Open in Google Maps" })).toBeVisible();
     await expect(directions.getByRole("link", { name: "Open in Apple Maps" })).toBeVisible();
