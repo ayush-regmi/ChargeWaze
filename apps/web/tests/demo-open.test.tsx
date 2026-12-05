@@ -297,7 +297,7 @@ describe("sample trip page", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "1 charging stop · arrive with 16%" })).toBeInTheDocument();
     expect(screen.getByText("229 mi")).toBeInTheDocument();
-    expect(screen.getByText("4 h 57 min")).toBeInTheDocument();
+    expect(screen.getByText("4 h 30 min")).toBeInTheDocument();
     expect(screen.getByText("Clara Barton Service Area")).toBeInTheDocument();
     expect(screen.getByText("22% → 56% · charge 10 min")).toBeInTheDocument();
     expect(screen.getByText("Leave with 65%")).toBeInTheDocument();

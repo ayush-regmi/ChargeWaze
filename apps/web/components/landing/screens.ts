@@ -83,8 +83,8 @@ export const CAR_HEIGHT = 369;
 export const PHONE_WIDTH = 1170;
 export const PHONE_HEIGHTS: Record<ShotId, number> = {
   car: 939,
-  planner: 1206,
-  charging: 1524,
+  planner: 1422,
+  charging: 2154,
   analytics: 1407,
 };
 

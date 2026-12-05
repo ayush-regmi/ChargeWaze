@@ -4,15 +4,16 @@ import { ArrowRight, BatteryMedium, PlugZap } from "lucide-react";
  * A planner result in words, readable in the first screen (P7-F14). The
  * figures are the demo's own plan: the Tesla Model Y from Washington, DC to
  * New York, NY on Route A, starting at its seeded 65% (re-measured on
- * chargewaze.vercel.app on 2026-12-04, as in planner-*.webp). If the demo
- * seed or the planner changes, re-measure them.
+ * chargewaze.vercel.app on 2026-12-05, as in planner-*.webp). Driving time
+ * follows Mapbox's live traffic, so it's the figure from the same plan the
+ * screenshots show. If the demo seed or the planner changes, re-measure them.
  */
 export const EXAMPLE_TRIP = {
   from: "Washington, DC",
   to: "New York, NY",
   distance: "229 mi",
   stops: "1 stop",
-  total: "4 h 57 min",
+  total: "4 h 30 min",
   stop: {
     name: "Clara Barton Service Area",
     charge: "22% → 56%",

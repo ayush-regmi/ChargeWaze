@@ -5,7 +5,7 @@ import snapshot from "./sample-trip.json";
  * (P7-F16) for `/sample-trip`. It's the plan the landing page's planner
  * screenshot shows (`public/landing/planner-*.webp`): the demo's simulated
  * Model Y leaving at its seeded 65 %, Route A, re-measured on
- * chargewaze.vercel.app on 2026-12-04. The landing page's example trip
+ * chargewaze.vercel.app on 2026-12-05. The landing page's example trip
  * (`components/landing/example-trip.tsx`, P7-F14) quotes the same plan; it's
  * duplicated here on purpose, so keep both in step if the demo seed or the
  * planner changes. A snapshot, not a live plan, so the page opens even while
