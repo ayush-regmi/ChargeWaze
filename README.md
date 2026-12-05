@@ -15,9 +15,9 @@ Once you've driven, ChargeWaze compares what it predicted with what the car repo
 | Page | What you get |
 |---|---|
 | **Dashboard** | The car's latest battery level, range, odometer and charging state, each with the time it was recorded. Stale readings are marked, and **Refresh** fills gaps when webhooks were missed ([ADR 0010](docs/adr/0010-on-demand-vehicle-refresh.md)). |
-| **Trip Planner** | Search an origin and destination, pick a route, and get a plan: charging stops with arrival and departure charge, charging time per stop, total trip time, and the factors the estimate did and didn't use. If no plan exists, it says why (for example `DESTINATION_UNREACHABLE`) instead of drawing a route anyway. |
-| **Charging** | Stations near a place, filtered to your car's connectors, with network, power and favorites. |
-| **Saved trips** | Plans you kept, and drives inferred from telemetry. Once you drive a saved plan, its page shows planned against actual energy and arrival charge. |
+| **Plan a trip** | Search an origin and destination, pick a route (named by its roads), and get a plan: charging stops with arrival and departure charge, charging time per stop, total trip time, and the factors the estimate did and didn't use. If no plan exists, it says why (for example `DESTINATION_UNREACHABLE`) instead of drawing a route anyway. |
+| **Chargers** | Stations near a place, filtered to your car's connectors, each card saying which connectors match; network, power, favorites, and a directions map on each charger's page. |
+| **Trips** | **Saved plans** you kept and **Drive history**, the drives inferred from telemetry. Once you drive a saved plan, its page shows planned against actual energy and arrival charge. |
 | **Analytics** | Consumption by day, week or month, estimated vs observed energy, per-drive quality flags with reasons, and a CSV export that matches the page. |
 | **Garage and Profile** | Connect or disconnect cars through Smartcar Connect, edit vehicle specs, set planning preferences, change your display name and theme (light, dark or system), review privacy consents, and delete the account. |
 
@@ -121,7 +121,7 @@ All MVP features (Phases 1–6) are merged and production is live; Phase 7 (bran
 | 4 Charging-aware planner | Code complete. Waits on M-07 and M-10 (saved-trip pages and a real-key plan with the car). |
 | 5 History and analytics | Code complete. Waits on M-11 (real drives produce legs). |
 | 6 Production and portfolio | Production deployed and smoke-tested (M-14, 2026-11-21). The public demo account is live on production (M-18, 2026-12-02). |
-| 7 Brand, theme and page polish | Merged and deployed (2026-12-04). The freshness threshold (P7-D6) waits on M-02. |
+| 7 Brand, theme and page polish | Round 1 merged and deployed (2026-12-04); round 2 from the Notion backlog merged (2026-12-05): navigation and glossary, landing v2, password recovery, demo reliability, planner results, Chargers and maps, Dashboard timestamps and location ask. The freshness threshold (P7-D6) waits on M-02. |
 
 Test suites on `main` at `abedc70`, run locally on 2026-12-04: 1,787 pytest tests, 698 Vitest tests (66 files) and 36 Playwright tests passed; ruff, mypy, ESLint and `tsc` were clean. The API has 33 OpenAPI paths (38 operations).
 
