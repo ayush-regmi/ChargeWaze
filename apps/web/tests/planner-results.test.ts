@@ -82,7 +82,13 @@ describe("station names (P7-F17)", () => {
 
 describe("infeasible copy (P7-F17)", () => {
   const segment = { from_km: 193.1, to_km: 368.1, required_soc: 0.95, available_soc: 0.8 };
-  const base = { reserveSoc: 0.15, startingSoc: 0.67, segment, units: "imperial" as const };
+  const base = {
+    reserveSoc: 0.15,
+    chargeToSoc: 0.8,
+    startingSoc: 0.67,
+    segment,
+    units: "imperial" as const,
+  };
 
   it("uses the driver's real reserve for a reserve problem", () => {
     const copy = infeasibleCopy({ ...base, code: "RESERVE_SOC_UNREACHABLE" });
@@ -90,7 +96,45 @@ describe("infeasible copy (P7-F17)", () => {
     expect(copy.stretch).toBe(
       "From 120 mi to 229 mi along the route: you'd need 95%, and you'd have 80%.",
     );
-    expect(copy.actions).toEqual(["starting_charge", "another_route", "adjust_plan"]);
+    expect(copy.detail).toBe(
+      "Even charging to your 80% limit at every useful stop, you'd arrive somewhere with less than that.",
+    );
+    expect(copy.actions).toEqual(["starting_charge", "raise_limit", "another_route"]);
+  });
+
+  it("names the charge-to limit for a gap, and offers to raise it below 100%", () => {
+    const below = infeasibleCopy({ ...base, code: "DESTINATION_UNREACHABLE" });
+    expect(below.headline).toBe(
+      "There's a gap between chargers on this route that your charge limit can't cover.",
+    );
+    expect(below.detail).toBe(
+      "Even charged to your 80% limit at the last stop before it, you'd drop below your 15% minimum.",
+    );
+    expect(below.detail).not.toMatch(/fully/);
+    expect(below.actions).toEqual(["raise_limit", "another_route"]);
+  });
+
+  it("says 'fully' and offers no limit change when the limit is 100%", () => {
+    const full = { ...base, chargeToSoc: 1 };
+    const gap = infeasibleCopy({ ...full, code: "DESTINATION_UNREACHABLE" });
+    expect(gap.headline).toBe(
+      "There's a gap between chargers on this route that your car can't cross.",
+    );
+    expect(gap.detail).toBe(
+      "Even charged fully at the last stop before it, you'd drop below your 15% minimum.",
+    );
+    expect(gap.actions).toEqual(["another_route", "adjust_plan"]);
+    const reserve = infeasibleCopy({ ...full, code: "RESERVE_SOC_UNREACHABLE" });
+    expect(reserve.detail).toMatch(/^Even charging fully at every useful stop/);
+    expect(reserve.actions).not.toContain("raise_limit");
+  });
+
+  it("doesn't claim a limit it doesn't know", () => {
+    const copy = infeasibleCopy({ ...base, chargeToSoc: null, code: "DESTINATION_UNREACHABLE" });
+    expect(copy.detail).toBe(
+      "Even charged as high as your settings allow at the last stop before it, you'd drop below your 15% minimum.",
+    );
+    expect(copy.actions).not.toContain("raise_limit");
   });
 
   it("maps every infeasible code to plain copy and an action", () => {
@@ -142,6 +186,7 @@ describe("infeasible copy (P7-F17)", () => {
       code: "SOMETHING_NEW",
       message: "Solver said no.",
       reserveSoc: null,
+      chargeToSoc: null,
       startingSoc: null,
       segment: null,
       units: "metric",
@@ -150,7 +195,14 @@ describe("infeasible copy (P7-F17)", () => {
     expect(copy.detail).toBe("Solver said no.");
     expect(copy.stretch).toBeNull();
     expect(
-      infeasibleCopy({ code: "RESERVE_SOC_UNREACHABLE", reserveSoc: null, startingSoc: null, segment: null, units: "metric" })
+      infeasibleCopy({
+        code: "RESERVE_SOC_UNREACHABLE",
+        reserveSoc: null,
+        chargeToSoc: null,
+        startingSoc: null,
+        segment: null,
+        units: "metric",
+      })
         .headline,
     ).toBe("This route would take you below your minimum charge.");
   });

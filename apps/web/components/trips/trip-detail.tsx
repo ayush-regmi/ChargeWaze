@@ -57,6 +57,7 @@ function InfeasibleNotice({ plan, units }: { plan: StoredPlan; units: UnitSystem
     code: plan.reason?.code,
     message: plan.reason?.message,
     reserveSoc: plan.assumptions?.reserve_soc,
+    chargeToSoc: plan.assumptions?.charge_to_soc,
     startingSoc: plan.starting_soc,
     segment: plan.reason?.limiting_segment,
     units,

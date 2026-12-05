@@ -100,12 +100,14 @@ export function PlanPanel({
   const adjustRef = useRef<HTMLDivElement>(null);
 
   const canAdjust = Boolean(vehicleId && preferences && outcome && outcome.kind !== "soc_required");
-  const openAdjust = () => {
+  /** Opens the adjust form; `field` picks the input to focus (default: the first). */
+  const openAdjust = (field?: "charge-to") => {
     setAdjustOpen(true);
-    // After the <details> opens: bring it into view and focus its first field.
+    // After the <details> opens: bring it into view and focus the field.
     requestAnimationFrame(() => {
       adjustRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
-      adjustRef.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+      const selector = field ? `input[id$="-${field}"]` : "input";
+      adjustRef.current?.querySelector<HTMLInputElement>(selector)?.focus({ preventScroll: true });
     });
   };
 
@@ -182,7 +184,8 @@ export function PlanPanel({
           units={units}
           onEditSoc={() => setEditingSoc(true)}
           onChooseRoute={onChooseRoute}
-          onAdjust={canAdjust ? openAdjust : undefined}
+          onAdjust={canAdjust ? () => openAdjust() : undefined}
+          onRaiseLimit={canAdjust ? () => openAdjust("charge-to") : undefined}
         />
       ) : outcome.kind === "soc_required" ? (
         <PlanSocPrompt

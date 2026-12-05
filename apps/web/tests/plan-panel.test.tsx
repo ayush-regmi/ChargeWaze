@@ -133,16 +133,20 @@ describe("PlanPanel", () => {
     render(<Harness initial={{ kind: "plan", plan: infeasible() }} />);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(
-      "There's a gap between chargers on this route that your car can't cross.",
+      "There's a gap between chargers on this route that your charge limit can't cover.",
     );
-    expect(alert).toHaveTextContent("you'd drop below your 15% minimum");
+    expect(alert).toHaveTextContent(
+      "Even charged to your 80% limit at the last stop before it, you'd drop below your 15% minimum.",
+    );
     expect(within(alert).getByTestId("plan-infeasible-stretch")).toHaveTextContent(
       "From 256 mi to 398 mi along the route: crossing it needs 79%, and you'd have 80%.",
     );
     expect(alert).not.toHaveTextContent("Not feasible");
-    // No other route in this harness, so only "Adjust plan" is offered.
+    // No other route in this harness, so only raising the 80% limit is offered,
+    // and it opens the adjust form at the charge-to field.
     expect(within(alert).queryByRole("button", { name: "Choose another route" })).toBeNull();
-    expect(within(alert).getByRole("button", { name: "Adjust plan" })).toBeInTheDocument();
+    fireEvent.click(within(alert).getByRole("button", { name: "Raise your charge limit" }));
+    expect(screen.getByRole("form", { name: "Adjust plan" })).toBeVisible();
     expect(screen.queryByTestId("plan-totals")).not.toBeInTheDocument();
     expect(screen.queryByTestId("plan-stop")).not.toBeInTheDocument();
     expect(screen.queryByTestId("open-in-maps")).not.toBeInTheDocument();

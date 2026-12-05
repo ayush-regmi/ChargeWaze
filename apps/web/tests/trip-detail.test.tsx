@@ -75,9 +75,9 @@ describe("TripDetail", () => {
     render(<TripDetail trip={makeDetail(infeasiblePlan())} units="metric" />);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent(
-      "There's a gap between chargers on this route that your car can't cross.",
+      "There's a gap between chargers on this route that your charge limit can't cover.",
     );
-    expect(alert).toHaveTextContent("you'd drop below your 15% minimum");
+    expect(alert).toHaveTextContent("Even charged to your 80% limit at the last stop before it");
     expect(alert).toHaveTextContent(
       "From 412 km to 640 km along the route: crossing it needs 79%, and you'd have 80%.",
     );

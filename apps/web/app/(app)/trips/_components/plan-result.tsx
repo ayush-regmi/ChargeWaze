@@ -81,6 +81,7 @@ function InfeasibleNotice({
     code: reason?.code,
     message: reason?.message,
     reserveSoc: plan.assumptions.reserve_soc,
+    chargeToSoc: plan.assumptions.charge_to_soc,
     startingSoc: plan.starting_soc,
     segment: reason?.limiting_segment,
     units,
@@ -282,7 +283,7 @@ export function planHeadline(stops: number): string {
  * infeasible plan, what went wrong in driver language and what to do next.
  * Every number is the API's; nothing is recomputed here.
  *
- * `onEditSoc`, `onChooseRoute` and `onAdjust` come from the plan panel; an
+ * `onEditSoc`, `onChooseRoute`, `onAdjust` and `onRaiseLimit` come from the plan panel; an
  * action without a handler isn't offered.
  */
 export function PlanResult({
@@ -291,12 +292,15 @@ export function PlanResult({
   onEditSoc,
   onChooseRoute,
   onAdjust,
+  onRaiseLimit,
 }: {
   plan: PlanResponse;
   units: UnitSystem;
   onEditSoc?: () => void;
   onChooseRoute?: () => void;
   onAdjust?: () => void;
+  /** Opens the adjust form at its charge-to field. */
+  onRaiseLimit?: () => void;
 }) {
   const totals = plan.totals;
   const distance = formatDistanceText(plan.route?.distance_km, units);
@@ -309,6 +313,7 @@ export function PlanResult({
             units={units}
             onAction={{
               starting_charge: onEditSoc,
+              raise_limit: onRaiseLimit,
               another_route: onChooseRoute,
               adjust_plan: onAdjust,
             }}
