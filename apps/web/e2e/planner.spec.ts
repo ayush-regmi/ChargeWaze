@@ -35,7 +35,7 @@ test.describe("with a fresh battery reading", () => {
     seedConnectedVehicle();
   });
 
-  test("plans charging stops, saves the trip and opens it from Saved trips", async ({ page }) => {
+  test("plans charging stops, saves the trip and opens it from Saved plans", async ({ page }) => {
     const panel = await openFrederickToronto(page);
     await expect(page.getByTestId("next-release-note")).not.toBeAttached();
     await expect(panel.getByRole("heading", { name: "Charging plan for Route A" })).toBeVisible();
@@ -55,16 +55,23 @@ test.describe("with a fresh battery reading", () => {
     const totals = result.getByTestId("plan-totals");
     await expect(totals).toContainText("Total time");
     await expect(totals).toContainText("Detours (estimate)");
+    await expect(totals).toContainText("Extra time at stops");
+    await expect(result.getByTestId("plan-headline")).toHaveText(/^\d+ recommended stops?$/);
     await expect(result.getByTestId("plan-starting-soc")).toContainText("64%");
-    await expect(result.getByTestId("plan-starting-soc")).toContainText("from your car");
+    await expect(result.getByTestId("plan-starting-soc")).toContainText("Reported by vehicle");
+    // The planned route's card now leads with its recommended stop count.
+    await expect(
+      page.getByRole("list", { name: "Routes" }).getByTestId("route-recommended-stops"),
+    ).toHaveText(/^\d+ recommended stops?$/);
 
     await result.getByTestId("plan-assumptions").locator("summary").click();
     await expect(result.getByTestId("plan-assumptions")).toContainText(
       "derived from published figures, not measured",
     );
 
-    // Drive it: the details stay closed until the toggle opens them (P7-F3).
+    // Open directions: the details stay closed until the toggle opens them (P7-F3).
     const maps = result.getByTestId("open-in-maps");
+    await expect(maps.getByRole("heading", { name: "Open directions" })).toBeVisible();
     await expect(maps.getByRole("link", { name: "Open in Google Maps" })).toBeVisible();
     await expect(maps.getByRole("link", { name: "Open in Apple Maps" })).toBeVisible();
     const how = maps.getByText(/Opens directions with your \d+ charging stops? in order/);
@@ -75,7 +82,7 @@ test.describe("with a fresh battery reading", () => {
     await result.getByRole("button", { name: "Save trip" }).click();
     await expect(result.getByRole("status")).toContainText("Saved.");
 
-    await page.getByRole("link", { name: "Saved trips" }).click();
+    await page.getByRole("main").getByRole("link", { name: "Saved plans" }).click();
     await expect(page).toHaveURL(/\/trips\/saved$/);
     await page.getByRole("link", { name: /Tesla Supercharger → Toronto/ }).first().click();
     await expect(page).toHaveURL(/\/trips\/[0-9a-f-]{36}$/);
@@ -91,16 +98,19 @@ test.describe("with a fresh battery reading", () => {
       timeout: 30_000,
     });
 
-    await panel.getByText("Re-plan with different preferences").click();
-    const form = panel.getByRole("form", { name: "Re-plan with different preferences" });
+    await panel.getByRole("button", { name: "Adjust plan" }).click();
+    const form = panel.getByRole("form", { name: "Adjust plan" });
     await form.getByLabel("Reserve (%)").fill("50");
     await form.getByLabel("Charge to (%)").fill("55");
-    await form.getByRole("button", { name: "Re-plan" }).click();
+    await form.getByRole("button", { name: "Update plan" }).click();
 
     const alert = panel.getByTestId("plan-infeasible");
     await expect(alert).toBeVisible({ timeout: 30_000 });
     await expect(alert).toHaveAttribute("role", "alert");
-    await expect(alert).toContainText("Not feasible");
+    // Driver language with the real reserve, not solver text (P7-F17).
+    await expect(alert).not.toContainText("Not feasible");
+    await expect(alert).toContainText("50%");
+    await expect(alert.getByRole("button").first()).toBeVisible();
     await expect(panel.getByTestId("plan-result")).toHaveAttribute("data-status", "infeasible");
     // No route is presented as a valid plan: no stops, no totals.
     await expect(panel.getByTestId("plan-stop")).toHaveCount(0);
@@ -127,8 +137,15 @@ test.describe("with a stale battery reading", () => {
     await prompt.getByRole("button", { name: "Plan with this charge" }).click();
     const result = panel.getByTestId("plan-result");
     await expect(result).toHaveAttribute("data-status", "feasible", { timeout: 30_000 });
-    await expect(result.getByTestId("plan-starting-soc")).toHaveText(
-      "Starting charge 90% (entered by you)",
-    );
+    await expect(result.getByTestId("plan-starting-soc")).toContainText("90%");
+    await expect(result.getByTestId("plan-starting-soc")).toContainText("Entered manually");
+
+    // Edit reopens the same input, prefilled with the plan's starting charge.
+    await result.getByRole("button", { name: "Edit starting battery" }).click();
+    const edit = panel.getByTestId("plan-soc-prompt");
+    await expect(edit.getByLabel("Starting battery (%)")).toHaveValue("90");
+    await edit.getByLabel("Starting battery (%)").fill("85");
+    await edit.getByRole("button", { name: "Plan with this charge" }).click();
+    await expect(panel.getByTestId("plan-starting-soc")).toContainText("85%", { timeout: 30_000 });
   });
 });

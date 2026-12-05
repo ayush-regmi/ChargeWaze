@@ -50,7 +50,7 @@ async function Trip({ params }: Props) {
         href="/trips/saved"
         className="text-sm text-muted-foreground underline-offset-[3px] hover:text-foreground hover:underline"
       >
-        ← Saved trips
+        ← Saved plans
       </Link>
       {trip?.data ? (
         <>

@@ -51,7 +51,12 @@ import {
   type NoRouteReason,
 } from "./actions";
 import { PlanPanel } from "./plan-panel";
-import { RouteList, routeLabel, type RouteStationsSummary } from "./route-list";
+import {
+  RouteList,
+  routeLabel,
+  type RoutePlanSummary,
+  type RouteStationsSummary,
+} from "./route-list";
 
 export type TripVehicle = {
   id: string;
@@ -267,6 +272,25 @@ export function TripPlanner({
   const planEntry = planKey ? (plans[planKey] ?? null) : null;
   const planOutcome = planEntry?.outcome ?? null;
   const shownPlan = planOutcome?.kind === "plan" ? planOutcome.plan : null;
+  // Each route's card shows its plan's recommended stop count (P7-F17).
+  const routePlans: Record<number, RoutePlanSummary> = {};
+  for (const r of routes ?? []) {
+    const entry = endpoints ? plans[stationsKey(endpoints, r, "plan")] : undefined;
+    if (entry?.outcome.kind !== "plan") continue;
+    const plan = entry.outcome.plan;
+    routePlans[r.index] =
+      plan.status === "feasible"
+        ? { status: "feasible", stops: plan.stops.length }
+        : { status: "infeasible" };
+  }
+  // "Choose another route" (an infeasible plan's action): focus the next card.
+  const chooseAnotherRoute = () => {
+    const next = document.querySelector<HTMLButtonElement>(
+      '[data-route-index][aria-pressed="false"]',
+    );
+    next?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+    next?.focus({ preventScroll: true });
+  };
   const networkOptions = [
     ...new Set([
       ...preferredNetworks,
@@ -570,6 +594,7 @@ export function TripPlanner({
                     }}
                     units={units}
                     summaries={summaries}
+                    plans={routePlans}
                     hasVehicle={hasVehicle}
                     corridorText={corridorText}
                   />
@@ -590,6 +615,9 @@ export function TripPlanner({
                         setPlans((p) => ({ ...p, [planKey]: { outcome, request } }))
                       }
                       signInHref={`/sign-in?next=${encodeURIComponent(tripHref(trip))}`}
+                      onChooseRoute={
+                        directionsResult.routes.length > 1 ? chooseAnotherRoute : undefined
+                      }
                     />
                   ) : null}
                   <section

@@ -11,12 +11,15 @@ import { cn } from "@/lib/utils";
 
 /**
  * Outline buttons in the brand theme (ADR 0014): purple icon, purple border
- * and tint on hover. Not solid purple: "Plan again" or "Save trip" is the
- * view's one primary button.
+ * and tint on hover. Not solid purple: "Save trip" is the view's one primary
+ * button.
  *
  * The icon is a neutral navigation arrow, not the Google Maps or Apple Maps
- * marks: neither brand's guidelines clearly allow their app icons on a third
- * party's buttons, so the label names the app instead (phase7_plan P7-F3).
+ * marks (P7-D14, rechecked in P7-F17 on 2026-12-04): Apple's trademark
+ * guidelines forbid any Apple-owned graphic symbol without a written license,
+ * and Google asks third parties to request approval before using a product
+ * icon, while allowing a link "with text or a button". So the label names
+ * the app instead.
  */
 const LINK = cn(
   buttonVariants({ variant: "outline", size: "sm" }),
@@ -36,7 +39,7 @@ export function OpenInMaps({ trip }: { trip: NavTrip | null }) {
   return (
     <section aria-labelledby="open-in-maps-title" className="space-y-2" data-testid="open-in-maps">
       <h2 id="open-in-maps-title" className="text-sm font-medium">
-        Drive it
+        Open directions
       </h2>
       <div className="flex flex-wrap gap-2">
         {google.map((href, i) => (

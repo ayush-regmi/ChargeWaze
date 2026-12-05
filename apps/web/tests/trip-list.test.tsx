@@ -8,7 +8,7 @@ import { makeListItem, TRIP_ID } from "./trip-fixture";
 describe("TripList", () => {
   it("shows an empty state that links to the planner", () => {
     render(<TripList items={[]} units="imperial" nextHref={null} firstHref={null} />);
-    expect(screen.getByText("No saved trips yet")).toBeInTheDocument();
+    expect(screen.getByText("No saved plans yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Plan a trip" })).toHaveAttribute("href", "/trips");
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
@@ -68,8 +68,8 @@ describe("TripList", () => {
         firstHref="/trips/saved"
       />,
     );
-    const nav = screen.getByRole("navigation", { name: "Saved trips pages" });
-    expect(within(nav).getByRole("link", { name: /Older trips/ })).toHaveAttribute(
+    const nav = screen.getByRole("navigation", { name: "Saved plans pages" });
+    expect(within(nav).getByRole("link", { name: /Older plans/ })).toHaveAttribute(
       "href",
       "/trips/saved?cursor=abc",
     );
@@ -81,7 +81,7 @@ describe("TripList", () => {
 
   it("an empty later page isn't the empty state", () => {
     render(<TripList items={[]} units="metric" nextHref={null} firstHref="/trips/saved" />);
-    expect(screen.queryByText("No saved trips yet")).not.toBeInTheDocument();
-    expect(screen.getByText("No more saved trips.")).toBeInTheDocument();
+    expect(screen.queryByText("No saved plans yet")).not.toBeInTheDocument();
+    expect(screen.getByText("No more saved plans.")).toBeInTheDocument();
   });
 });

@@ -25,7 +25,7 @@ import {
  *    The readings arrive two days late, after the seed's newer reading (the
  *    P5-F3 backlog case, `test_phase5_closeout.py`); the per-webhook
  *    inference builds the legs whole, with no `recompute` call.
- * 3. The trip page shows the panel, leg by leg; Saved trips says Completed.
+ * 3. The trip page shows the panel, leg by leg; Saved plans says Completed.
  */
 
 type PlanStop = {
@@ -208,7 +208,7 @@ test("the trip page compares the plan with the drives that carried it out", asyn
   }
 });
 
-test("Saved trips marks the matched plan completed", async ({ page }) => {
+test("Saved plans marks the matched plan completed", async ({ page }) => {
   await page.goto("/trips/saved");
   const row = page.locator(`a[href="/trips/${tripId}"]`);
   await expect(row).toContainText("Completed");

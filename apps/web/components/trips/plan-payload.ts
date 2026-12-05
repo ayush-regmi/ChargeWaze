@@ -265,12 +265,3 @@ export function formatMinutes(minutes: number | null | undefined): string | null
   const rest = m % 60;
   return rest === 0 ? `${h} h` : `${h} h ${rest} min`;
 }
-
-/** Human labels for the §3.7 infeasibility codes. Unknown codes show as-is. */
-export const INFEASIBLE_TITLES: Record<string, string> = {
-  NO_DRIVING_ROUTE: "No driving route",
-  STARTING_SOC_TOO_LOW: "Starting charge too low",
-  RESERVE_SOC_UNREACHABLE: "Reserve can't be kept",
-  NO_COMPATIBLE_CHARGER_IN_RANGE: "No compatible charger in range",
-  DESTINATION_UNREACHABLE: "Destination unreachable",
-};

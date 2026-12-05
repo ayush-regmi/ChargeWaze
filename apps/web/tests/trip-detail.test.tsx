@@ -44,7 +44,11 @@ describe("TripDetail", () => {
     expect(props.center).toEqual({ lat: 39.4143, lon: -77.4105, label: "Frederick, MD" });
 
     expect(row("Distance")).toHaveTextContent("748 km");
-    expect(row("Starting charge")).toHaveTextContent("90% (vehicle telemetry)");
+    expect(row("Starting battery")).toHaveTextContent("90% (reported by vehicle)");
+    expect(row("Recommended stops")).toHaveTextContent("1");
+    expect(row("Extra time at stops")).toBeInTheDocument();
+    expect(screen.queryByText("Stop overhead")).not.toBeInTheDocument();
+    expect(screen.getByText("· Via US-15 and the Queen Elizabeth Way")).toBeInTheDocument();
     expect(row("Arrival charge")).toHaveTextContent("15%");
     expect(row("Total time")).toHaveTextContent("9 h 43 min");
     expect(row("Detours (estimate)")).toHaveTextContent("8 min");
@@ -70,10 +74,14 @@ describe("TripDetail", () => {
   it("shows an infeasible saved trip with its reason prominently", () => {
     render(<TripDetail trip={makeDetail(infeasiblePlan())} units="metric" />);
     const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("Destination unreachable");
-    expect(alert).toHaveTextContent("No charger is close enough to cross the gap after km 412");
-    expect(alert).toHaveTextContent("from 412 km to 640 km");
-    expect(alert).toHaveTextContent("needs 79% charge, 80% available");
+    expect(alert).toHaveTextContent(
+      "There's a gap between chargers on this route that your charge limit can't cover.",
+    );
+    expect(alert).toHaveTextContent("Even charged to your 80% limit at the last stop before it");
+    expect(alert).toHaveTextContent(
+      "From 412 km to 640 km along the route: crossing it needs 79%, and you'd have 80%.",
+    );
+    expect(alert).not.toHaveTextContent("Destination unreachable");
     expect(screen.queryByText("Charging stops")).not.toBeInTheDocument();
     expect(screen.queryByText("Total time")).not.toBeInTheDocument();
     expect(row("Driving")).toHaveTextContent("8 h 35 min");
@@ -90,7 +98,7 @@ describe("TripDetail", () => {
         units="metric"
       />,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("No driving route");
+    expect(screen.getByRole("alert")).toHaveTextContent("There's no driving route for this trip.");
     expect(screen.queryByTestId("map-stub")).not.toBeInTheDocument();
     expect(screen.getByText(/this plan has no route/)).toBeInTheDocument();
   });

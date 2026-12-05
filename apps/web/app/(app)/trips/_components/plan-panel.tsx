@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { SlidersHorizontal } from "lucide-react";
+import { useRef, useState, useTransition } from "react";
 
 import type { Preferences } from "@/components/profile/preferences";
 import { Button } from "@/components/ui/button";
@@ -54,9 +55,12 @@ function Notice({ tone, children }: { tone: "error" | "info"; children: React.Re
  * calls `POST /routes/plan`, then the result, the stale-battery prompt, a
  * "vehicle specs incomplete" notice, or an error. The parent keeps each
  * route's outcome and the settings that produced it (so the map can show the
- * stops, and "Plan again" and the re-plan form reuse the same settings) and
- * remounts this panel per route, so one route's plan is never shown for
- * another.
+ * stops, and the "Adjust plan" form reuses the same settings) and remounts
+ * this panel per route, so one route's plan is never shown for another.
+ *
+ * P7-F17: "Adjust plan" opens the adjust form; "Starting battery · Edit" and
+ * an infeasible plan's "Change starting charge" reopen the starting-battery
+ * input; "Choose another route" hands focus back to the route list.
  */
 export function PlanPanel({
   vehicleId,
@@ -71,6 +75,7 @@ export function PlanPanel({
   request,
   onOutcome,
   signInHref,
+  onChooseRoute,
 }: {
   vehicleId: string | null;
   vehicleTitle: string | null;
@@ -85,12 +90,30 @@ export function PlanPanel({
   request: PlanRequestSettings | null;
   onOutcome: (outcome: PlanOutcome, request: PlanRequestSettings) => void;
   signInHref: string;
+  /** Moves focus to another route; omitted when there is only one. */
+  onChooseRoute?: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [last, setLast] = useState<PlanRequestSettings>(request ?? DEFAULT_PLAN_REQUEST);
+  const [editingSoc, setEditingSoc] = useState(false);
+  const [adjustOpen, setAdjustOpen] = useState(false);
+  const adjustRef = useRef<HTMLDivElement>(null);
+
+  const canAdjust = Boolean(vehicleId && preferences && outcome && outcome.kind !== "soc_required");
+  /** Opens the adjust form; `field` picks the input to focus (default: the first). */
+  const openAdjust = (field?: "charge-to") => {
+    setAdjustOpen(true);
+    // After the <details> opens: bring it into view and focus the field.
+    requestAnimationFrame(() => {
+      adjustRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
+      const selector = field ? `input[id$="-${field}"]` : "input";
+      adjustRef.current?.querySelector<HTMLInputElement>(selector)?.focus({ preventScroll: true });
+    });
+  };
 
   const run = (next: PlanRequestSettings) => {
     if (!vehicleId) return;
+    setEditingSoc(false);
     setLast(next);
     startTransition(async () => {
       const result = await planTrip({
@@ -111,15 +134,21 @@ export function PlanPanel({
         <h2 id="plan-title" className="text-base font-semibold">
           Charging plan for {routeName}
         </h2>
-        {vehicleId ? (
+        {!vehicleId ? null : !outcome ? (
+          <Button type="button" size="sm" disabled={pending} onClick={() => run(last)}>
+            Plan charging stops
+          </Button>
+        ) : canAdjust ? (
           <Button
             type="button"
             size="sm"
-            variant={outcome ? "outline" : "default"}
+            variant="outline"
             disabled={pending}
-            onClick={() => run(last)}
+            aria-expanded={adjustOpen}
+            onClick={() => (adjustOpen ? setAdjustOpen(false) : openAdjust())}
           >
-            {outcome ? "Plan again" : "Plan charging stops"}
+            <SlidersHorizontal aria-hidden />
+            Adjust plan
           </Button>
         ) : null}
       </div>
@@ -140,8 +169,24 @@ export function PlanPanel({
           Find where to charge your {vehicleTitle ?? "vehicle"} on {routeName}, how long each
           stop takes and the total trip time.
         </p>
+      ) : outcome.kind === "plan" && editingSoc ? (
+        <PlanSocPrompt
+          mode="edit"
+          lastSoc={outcome.plan.starting_soc}
+          lastRecordedAt={null}
+          pending={pending}
+          onSubmit={(soc) => run({ ...last, startingSoc: soc })}
+          onCancel={() => setEditingSoc(false)}
+        />
       ) : outcome.kind === "plan" ? (
-        <PlanResult plan={outcome.plan} units={units} />
+        <PlanResult
+          plan={outcome.plan}
+          units={units}
+          onEditSoc={() => setEditingSoc(true)}
+          onChooseRoute={onChooseRoute}
+          onAdjust={canAdjust ? () => openAdjust() : undefined}
+          onRaiseLimit={canAdjust ? () => openAdjust("charge-to") : undefined}
+        />
       ) : outcome.kind === "soc_required" ? (
         <PlanSocPrompt
           lastSoc={outcome.lastSoc}
@@ -204,15 +249,20 @@ export function PlanPanel({
       )}
 
       {/* Hidden while the battery prompt is open: it has its own charge field. */}
-      {vehicleId && preferences && outcome && outcome.kind !== "soc_required" ? (
-        <PlanPreferencesPanel
-          stored={preferences}
-          initial={last}
-          pending={pending}
-          onReplan={(r) =>
-            run({ preferences: r.preferences, startingSoc: r.startingSoc ?? last.startingSoc })
-          }
-        />
+      {canAdjust && preferences && !editingSoc ? (
+        <div ref={adjustRef}>
+          <PlanPreferencesPanel
+            stored={preferences}
+            initial={last}
+            pending={pending}
+            open={adjustOpen}
+            onOpenChange={setAdjustOpen}
+            onReplan={(r) => {
+              setAdjustOpen(false);
+              run({ preferences: r.preferences, startingSoc: r.startingSoc ?? last.startingSoc });
+            }}
+          />
+        </div>
       ) : null}
     </section>
   );
