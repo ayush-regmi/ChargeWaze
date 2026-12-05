@@ -33,8 +33,9 @@ function errorText(e: GeoError): string {
  *   opens the browser's prompt) and **Not now**, in place of the button;
  * - blocked: how to turn it back on in the browser's site settings;
  * - allowed: just the button (the page has already located the user).
- * Either hint, once dismissed, stays dismissed in this browser
- * (`location-permission.ts`), and so does the ask once location has worked.
+ * Blocked wins over the ask. Dismissing either hint hides both in this
+ * browser until the permission the browser reports changes
+ * (`location-permission.ts`); so does location working once.
  * Without the Permissions API (older Safari), only the button shows.
  */
 export function UseMyLocation({
@@ -71,15 +72,21 @@ export function UseMyLocation({
     );
   };
 
-  // A refused browser prompt counts as blocked even before (or without) the
-  // Permissions API reporting the change.
-  const blocked = permission === "denied" || error === "denied";
+  // Hints need the Permissions API: without it (permission "unknown") the
+  // plain button and its error text stay the way in, as before P7-F19.
+  // A refused browser prompt counts as blocked even while the API still
+  // reports "prompt", and blocked wins: the ask never shows over a denial.
+  const reported = permission === "prompt" || permission === "denied" ? permission : null;
+  const blocked = permission === "denied" || (reported !== null && error === "denied");
+  // A dismissal hides every hint until the reported permission changes, so
+  // the two cards can't take turns (Codex review on #115).
   const hint =
-    blocked && dismissed !== "denied"
-      ? "denied"
-      : permission === "prompt" && dismissed !== "prompt"
-        ? "prompt"
-        : null;
+    reported === null || dismissed === reported ? null : blocked ? "denied" : "prompt";
+  const dismissHints = () => {
+    if (reported === null) return;
+    setError(null);
+    dismiss(reported);
+  };
 
   if (hint === "prompt") {
     return (
@@ -88,11 +95,14 @@ export function UseMyLocation({
         icon={<LocateFixed aria-hidden className="size-4 text-success" />}
         title="Use your location?"
         body="Allow location access to search from where you are. It's rounded to about 100 m."
+        // A timeout or unavailable position leaves the permission at
+        // "prompt"; say so here instead of silently resetting the button.
+        message={error && error !== "denied" ? errorText(error) : null}
       >
         <Button type="button" variant="success" size="sm" onClick={locate} disabled={busy}>
           {busy ? "Locating…" : "Allow location"}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => dismiss("prompt")}>
+        <Button type="button" variant="ghost" size="sm" onClick={dismissHints}>
           Not now
         </Button>
       </LocationHintCard>
@@ -107,7 +117,7 @@ export function UseMyLocation({
         title="Location is blocked for this site."
         body="To use it, open your browser's site settings (the icon next to the address bar), allow Location, then reload. Or search for a place."
       >
-        <Button type="button" variant="ghost" size="sm" onClick={() => dismiss("denied")}>
+        <Button type="button" variant="ghost" size="sm" onClick={dismissHints}>
           Got it
         </Button>
       </LocationHintCard>
@@ -144,12 +154,15 @@ function LocationHintCard({
   icon,
   title,
   body,
+  message = null,
   children,
 }: {
   tone: "ask" | "blocked";
   icon: React.ReactNode;
   title: string;
   body: string;
+  /** A failed location read, shown under the explanation. */
+  message?: string | null;
   children: React.ReactNode;
 }) {
   return (
@@ -164,10 +177,17 @@ function LocationHintCard({
     >
       <div className="flex min-w-0 flex-1 basis-64 items-start gap-2.5">
         <span className="mt-0.5 shrink-0">{icon}</span>
-        <p>
-          <span className="font-medium">{title}</span>{" "}
-          <span className="text-muted-foreground">{body}</span>
-        </p>
+        <div className="space-y-1">
+          <p>
+            <span className="font-medium">{title}</span>{" "}
+            <span className="text-muted-foreground">{body}</span>
+          </p>
+          {message ? (
+            <p role="alert" className="text-xs text-destructive">
+              {message}
+            </p>
+          ) : null}
+        </div>
       </div>
       <div className="flex shrink-0 gap-2">{children}</div>
     </section>

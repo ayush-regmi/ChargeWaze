@@ -9,14 +9,18 @@ import { useCallback, useEffect, useState } from "react";
  */
 export type LocationPermission = "unknown" | PermissionState;
 
-/** The location hints that can be dismissed: the ask, and the "blocked" help. */
+/**
+ * The permission state the browser reported when the user dismissed a hint
+ * (the ask or the "blocked" help). Hints show only in these two states.
+ */
 export type LocationHint = "prompt" | "denied";
 
 /**
- * Remembers, in this browser only, which hint the user last dismissed (or
- * that location already worked once), so the pages don't nag on every view.
- * The value is the permission state it was dismissed in: if that state
- * changes (say from "not now" to blocked), the matching hint shows once more.
+ * Remembers, in this browser only, that the user dismissed the location
+ * hints (or that location already worked once), so the pages don't nag on
+ * every view. The value is the permission state reported at the time: every
+ * hint stays hidden while the browser still reports it, and shows again once
+ * it changes (say from "prompt" to blocked in site settings).
  */
 export const LOCATION_HINT_STORAGE_KEY = "cw-location-hint-dismissed";
 

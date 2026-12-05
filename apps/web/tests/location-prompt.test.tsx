@@ -87,6 +87,48 @@ describe("UseMyLocation location ask (P7-F19)", () => {
     expect(hint()).toHaveAttribute("data-hint", "blocked");
   });
 
+  it("never alternates cards after a refusal the Permissions API doesn't report", async () => {
+    // Codex on #115: the API keeps saying "prompt" after the user refused.
+    stubGeolocation("prompt");
+    const denied = { code: 1, PERMISSION_DENIED: 1 } as GeolocationPositionError;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition: vi.fn((_ok: PositionCallback, err: PositionErrorCallback) => err(denied)) },
+    });
+    const { unmount } = await renderButton();
+    fireEvent.click(screen.getByRole("button", { name: "Allow location" }));
+    expect(hint()).toHaveAttribute("data-hint", "blocked");
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    // Neither card comes back: not the ask, not the blocked help.
+    expect(hint()).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Not now" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Use my location" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    // Keyed to what the browser reported, so the next visit stays quiet too.
+    expect(window.localStorage.getItem(LOCATION_HINT_STORAGE_KEY)).toBe("prompt");
+    unmount();
+    await renderButton();
+    expect(hint()).not.toBeInTheDocument();
+  });
+
+  it("says so in the ask when the position can't be read", async () => {
+    stubGeolocation("prompt");
+    const timeout = { code: 3, PERMISSION_DENIED: 1, TIMEOUT: 3 } as GeolocationPositionError;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition: vi.fn((_ok: PositionCallback, err: PositionErrorCallback) => err(timeout)) },
+    });
+    const { onLocate } = await renderButton();
+    fireEvent.click(screen.getByRole("button", { name: "Allow location" }));
+    expect(onLocate).not.toHaveBeenCalled();
+    expect(hint()).toHaveAttribute("data-hint", "ask");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Couldn't get your location. Search for a place instead.",
+    );
+    expect(screen.getByRole("button", { name: "Allow location" })).toBeEnabled();
+  });
+
   it("shows just the button once location is allowed", async () => {
     stubGeolocation("granted");
     await renderButton();

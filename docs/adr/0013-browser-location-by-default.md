@@ -34,7 +34,7 @@ The pages still never open the browser's prompt on load. What changed is what a 
 - **`granted`:** just the button, as before; `useAutoLocate` has already used the position.
 - **No Permissions API:** just the button, as before.
 
-A dismissed hint, or one location read that worked, is remembered in this browser only (`localStorage`, key `cw-location-hint-dismissed`; no position is stored), so the pages don't ask on every view. Browsers such as Safari, which may report `prompt` on every visit, don't re-ask after location has worked once.
+Blocked wins over the ask. Dismissing either hint, or one location read that works, hides both hints until the permission the browser reports changes. This is remembered in this browser only (`localStorage`, key `cw-location-hint-dismissed`, holding the reported state; no position is stored), so the pages don't ask on every view. Browsers such as Safari, which may report `prompt` on every visit, don't re-ask after location has worked once.
 
 ## Consequences
 
