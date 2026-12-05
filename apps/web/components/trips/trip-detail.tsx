@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDistanceText } from "@/lib/geo-format";
 import { navTripFromPlan } from "@/lib/navigation-links";
 import { networkLabel } from "@/lib/networks";
+import { splitStationName, stationDetailLine } from "@/lib/station-name";
 import type { UnitSystem } from "@/lib/units";
 
 import { DeleteTripButton } from "./delete-trip-button";
@@ -23,7 +24,6 @@ import {
   type StoredPlan,
 } from "./plan-payload";
 import { routeHeadlines } from "./route-names";
-import { splitStationName, stationDetailLine } from "./station-name";
 import { PlanStatusBadge, tripTitle } from "./trip-list";
 import { TripMap } from "./trip-map";
 

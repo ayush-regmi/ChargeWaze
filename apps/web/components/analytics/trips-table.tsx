@@ -183,7 +183,7 @@ export function TripsTable({
         data-testid="analytics-trips-table"
       >
         <caption className="sr-only">
-          Observed drives, newest first. Times in {tz}.
+          Drive history, newest first. Times in {tz}.
         </caption>
         <thead className="bg-muted/50 text-xs text-muted-foreground">
           <tr>

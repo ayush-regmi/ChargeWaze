@@ -1,6 +1,6 @@
 # ChargeWaze — Development Roadmap
 
-Status: **MVP code complete (Phases 1–6); Phase 7 (brand, theme and page polish) merged and deployed; production live; real-car checks pending; public demo account live (M-18)** · Last updated: 2026-12-04
+Status: **MVP code complete (Phases 1–6); Phase 7 (brand, theme and page polish) rounds 1 and 2 merged, round-2 close-out (P7-F20) in review; production live; real-car checks pending; public demo account live (M-18)** · Last updated: 2026-12-05
 
 Delivery plan for ChargeWaze. Estimates assume part-time development with Claude Code / Cursor and real testing. They are planning estimates, not deadlines.
 
@@ -148,9 +148,9 @@ Status: **code complete; public demo account live on production (M-18, 2026-12-0
 
 ### Phase 7 — Brand, theme and page polish (post-MVP)
 
-Status: **merged and deployed 2026-12-04; one item left (P7-D6, waits on M-02)**. Source: the 13 items on the ChargeWaze **Backlog** board in Notion. Plan, decisions and status board: [`phase7_plan.md`](phase7_plan.md).
+Status: **round 1 merged and deployed 2026-12-04; round 2 merged 2026-12-05, close-out P7-F20 in review; P7-D6 waits on M-02**. Source: the ChargeWaze **Backlog** board in Notion (13 items in round 1; round 2 took the open to-dos on 16 pages, including outside UX reviews). Plan, decisions and status board: [`phase7_plan.md`](phase7_plan.md).
 
-**Shipped**
+**Shipped, round 1 (2026-12-03 → 12-04)**
 
 - Design foundation: brand palette (purple brand, green live/good, red destructive), light theme by default with an in-app light/dark/system picker, faint-grid background, new site icon, Mapbox Standard map that follows the theme ([ADR 0014](adr/0014-brand-palette-and-light-default-theme.md)) — [#92](https://github.com/ayush-regmi/ChargeWaze/pull/92).
 - Trip inference for sparse, per-signal-stamped Toyota telemetry, so Analytics shows real drives ([ADR 0015](adr/0015-trip-inference-for-sparse-skewed-telemetry.md)) — [#93](https://github.com/ayush-regmi/ChargeWaze/pull/93).
@@ -161,19 +161,32 @@ Status: **merged and deployed 2026-12-04; one item left (P7-D6, waits on M-02)**
 - Profile: editable display name (`PATCH /api/v1/me`), theme picker, Sign out and Delete account in red — [#100](https://github.com/ayush-regmi/ChargeWaze/pull/100), `GET /me` race fix [#104](https://github.com/ayush-regmi/ChargeWaze/pull/104).
 - Landing page at `/` with Planner / Charging / Analytics screenshots — [#101](https://github.com/ayush-regmi/ChargeWaze/pull/101).
 - Demo data: ChargeWaze signal codes, cable/charging-detail readings, a second demo car (Tesla Model Y) — [#102](https://github.com/ayush-regmi/ChargeWaze/pull/102).
-- Close-out: this section, [`phase7_plan.md`](phase7_plan.md) in the repo, light-theme screenshots in [`images/`](images/) (P7-F9).
+- Close-out: this section, [`phase7_plan.md`](phase7_plan.md) in the repo, light-theme screenshots in [`images/`](images/) (P7-F9, [#107](https://github.com/ayush-regmi/ChargeWaze/pull/107)).
+- Between rounds: landing tabs and phone-sized auth screenshots [#108](https://github.com/ayush-regmi/ChargeWaze/pull/108); the Tesla Model Y became the demo's primary car [#109](https://github.com/ayush-regmi/ChargeWaze/pull/109).
+
+**Shipped, round 2 (2026-12-04 → 12-05; [`phase7_plan.md`](phase7_plan.md) §8)**
+
+- Shell and navigation: a **Trips** section with Plan a trip, Saved plans and a new Drive history page; the sentence-case glossary (P7-D10) in [`engineering-guidelines.md`](engineering-guidelines.md#ui-copy); larger phone tab labels; per-page browser titles and a meta description; plain app background (grid only on landing and auth) — [#111](https://github.com/ayush-regmi/ChargeWaze/pull/111).
+- Landing v2: "Know where to charge on your next EV trip.", Trip planner tab first, a DC → NY example result, phone-sized crops, plain-language captions, one source link and a personal footer — [#113](https://github.com/ayush-regmi/ChargeWaze/pull/113).
+- Auth: example placeholders, the 8-character rule up front, **Forgot password?** with Supabase password recovery (P7-D12, your M-20) — [#110](https://github.com/ayush-regmi/ChargeWaze/pull/110); the demo link under the sign-in heading — [#114](https://github.com/ayush-regmi/ChargeWaze/pull/114).
+- Demo reliability: the 504 was the Vercel function waiting on Render's free-plan cold start; the page now wakes the API, waits in the browser, and offers **Try again** and a public **View sample trip** (`/sample-trip`) — [#112](https://github.com/ayush-regmi/ChargeWaze/pull/112).
+- Planner results: routes named by road, recommended stop count, "Adjust plan", "Starting battery · Edit" with its source, infeasible copy that names the stretch and offers fixes, stop names like "Tesla Supercharger · New Castle Avenue" — [#116](https://github.com/ayush-regmi/ChargeWaze/pull/116). No Google/Apple Maps icons (P7-D14): Apple forbids them without a written license, and Google's need Partner Marketing Hub approval.
+- Chargers and maps: the **Chargers** name, "Matches your filters" cards, neutral pins with a legend, Back keeps the searched area, a directions map on the station page, taller maps on phones — [#117](https://github.com/ayush-regmi/ChargeWaze/pull/117).
+- Dashboard and location: one "Last vehicle update" line with exact times in details; a location prompt that remembers the answer — [#115](https://github.com/ayush-regmi/ChargeWaze/pull/115).
+- Close-out (P7-F20): the station-name formatter moved to `lib/` and used on Chargers cards and the station page (full name kept in "Listed as"); the trip detail map is as tall on phones as the others; landing and README screenshots re-taken from the Tesla demo; this section and the board.
 
 **Left**
 
 - **P7-D6 freshness threshold**: one config value (`telemetry_stale_after_minutes`, with `high_max_soc_age_minutes`) plus a Render env change, once [M-02](manual-test-log.md#m-02--event-cadence-over-a-few-days-p2-r2) measures the bZ's real reporting cadence.
 - **P3-F9** (Phase 3 close-out) still waits on M-03 → M-06; it now runs on the Phase 7 UI.
-- Your review of the 13 Notion items (all "In progress", to-do lists checked against the merged code).
+- Your review of the Notion items (all "In progress", to-do lists checked against the merged code, PR numbers on the checked ones). Still open there: the Dashboard freshness threshold (M-02) and Google/Apple Maps icons (brand rules, P7-D14).
+- **M-20**: Supabase password-reset URL and email template, after [#110](https://github.com/ayush-regmi/ChargeWaze/pull/110).
 
 **Completion criteria**
 
 - Every page renders light by default in the new palette, and the theme can be switched without a flash. Met ([#92](https://github.com/ayush-regmi/ChargeWaze/pull/92), [#100](https://github.com/ayush-regmi/ChargeWaze/pull/100)).
 - Analytics shows real drives for the connected car. Met after the [#93](https://github.com/ayush-regmi/ChargeWaze/pull/93) recompute (M-19, 2026-12-03).
-- Each Notion item's requests are checked against merged code. Done in P7-F9; you move items to Done.
+- Each Notion item's requests are checked against merged code. Done in P7-F9 (round 1) and P7-F20 (round 2); you move items to Done.
 
 ## 2. Vertical slices
 

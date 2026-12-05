@@ -54,7 +54,7 @@ describe("ObservationList", () => {
         firstHref={null}
       />,
     );
-    const nav = screen.getByRole("navigation", { name: "Filter observed drives" });
+    const nav = screen.getByRole("navigation", { name: "Filter drive history" });
     expect(within(nav).getByRole("link", { name: "Needs review" })).toHaveAttribute(
       "aria-current",
       "page",

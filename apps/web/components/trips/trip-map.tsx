@@ -3,8 +3,10 @@
 import { useMemo, useState } from "react";
 
 import { LazyMapView } from "@/components/map/lazy-map-view";
+import { MOBILE_MAP_HEIGHT } from "@/components/map/map-pane";
 import type { MapRoute, MapSegment, MapStation } from "@/components/map/types";
 import { sliceRouteByKm, stopSocLabel } from "@/lib/plan-format";
+import { cn } from "@/lib/utils";
 
 import type { StoredPlan } from "./plan-payload";
 
@@ -53,18 +55,21 @@ export function TripMap({ plan, label }: { plan: StoredPlan; label: string }) {
     return points ? [{ id: "limiting-segment", coordinates: points }] : [];
   }, [plan.reason, plan.route]);
 
+  // Most of a phone screen tall, like every other map (MOBILE_MAP_HEIGHT, P7-F18).
   return (
-    <LazyMapView
-      routes={routes}
-      selectedRouteIndex={routes[0]?.index ?? null}
-      selectedRouteTone={plan.status === "infeasible" ? "infeasible" : "default"}
-      segments={segments}
-      stations={stations}
-      selectedStationId={selected}
-      onSelect={setSelected}
-      center={plan.origin}
-      label={label}
-      className="h-80"
-    />
+    <div data-testid="trip-map" className={cn(MOBILE_MAP_HEIGHT, "lg:h-96")}>
+      <LazyMapView
+        routes={routes}
+        selectedRouteIndex={routes[0]?.index ?? null}
+        selectedRouteTone={plan.status === "infeasible" ? "infeasible" : "default"}
+        segments={segments}
+        stations={stations}
+        selectedStationId={selected}
+        onSelect={setSelected}
+        center={plan.origin}
+        label={label}
+        className="h-full"
+      />
+    </div>
   );
 }

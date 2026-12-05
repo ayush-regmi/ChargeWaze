@@ -8,16 +8,16 @@ Once you've driven, ChargeWaze compares what it predicted with what the car repo
 
 **Live:** [chargewaze.vercel.app](https://chargewaze.vercel.app). Sign-in is limited to an allowlist, because the production app holds real vehicle data. Anyone else can click **Get a demo** on the landing page or **Explore the demo** on the sign-in page: a shared, read-only account with a simulated car and trips ([`docs/demo-script.md`](docs/demo-script.md)).
 
-![Trip Planner in the light theme: Washington, DC to New York, NY on Route A with one charging stop at a Tesla Supercharger in New Castle, DE, drawn in purple on the map (public demo, simulated car)](docs/images/trip-planner.png)
+![Plan a trip in the light theme: Washington, DC to New York, NY via I-95 with one recommended stop at Clara Barton Service Area (22% → 56%, 10 min), arriving with 16% after 4 h 30 min, drawn in purple on the map (public demo, simulated Tesla Model Y)](docs/images/trip-planner.png)
 
 ## What it does
 
 | Page | What you get |
 |---|---|
 | **Dashboard** | The car's latest battery level, range, odometer and charging state, each with the time it was recorded. Stale readings are marked, and **Refresh** fills gaps when webhooks were missed ([ADR 0010](docs/adr/0010-on-demand-vehicle-refresh.md)). |
-| **Trip Planner** | Search an origin and destination, pick a route, and get a plan: charging stops with arrival and departure charge, charging time per stop, total trip time, and the factors the estimate did and didn't use. If no plan exists, it says why (for example `DESTINATION_UNREACHABLE`) instead of drawing a route anyway. |
-| **Charging** | Stations near a place, filtered to your car's connectors, with network, power and favorites. |
-| **Saved trips** | Plans you kept, and drives inferred from telemetry. Once you drive a saved plan, its page shows planned against actual energy and arrival charge. |
+| **Plan a trip** | Search an origin and destination, pick a route (named by its roads), and get a plan: charging stops with arrival and departure charge, charging time per stop, total trip time, and the factors the estimate did and didn't use. If no plan exists, it says why (for example `DESTINATION_UNREACHABLE`) instead of drawing a route anyway. |
+| **Chargers** | Stations near a place, filtered to your car's connectors, each card saying which connectors match; network, power, favorites, and a directions map on each charger's page. |
+| **Trips** | **Saved plans** you kept and **Drive history**, the drives inferred from telemetry. Once you drive a saved plan, its page shows planned against actual energy and arrival charge. |
 | **Analytics** | Consumption by day, week or month, estimated vs observed energy, per-drive quality flags with reasons, and a CSV export that matches the page. |
 | **Garage and Profile** | Connect or disconnect cars through Smartcar Connect, edit vehicle specs, set planning preferences, change your display name and theme (light, dark or system), review privacy consents, and delete the account. |
 
@@ -96,18 +96,18 @@ On the recorded Frederick, MD → Toronto, ON route (748 km, 121 candidate charg
 
 ## Screenshots
 
-All screenshots come from the public demo on production ([chargewaze.vercel.app](https://chargewaze.vercel.app)) in the default light theme, taken on 2026-12-04. **The vehicle, its telemetry, its drives and its saved trip are simulated** (seeded daily by [`seed_demo.py`](services/api/scripts/seed_demo.py)); the banner on each page says so. Routes, maps and stations are live Mapbox and AFDC data. New searches are near Washington, DC and the new plan runs from Washington, DC to New York, NY; no screenshot uses a real location.
+All screenshots come from the public demo (the simulated 2026 Tesla Model Y) in the default light theme, taken on 2026-12-05 from production ([chargewaze.vercel.app](https://chargewaze.vercel.app)). Two were taken from a local build seeded with the same [`seed_demo.py`](services/api/scripts/seed_demo.py) data, because they show changes not yet deployed: **Chargers** (short charger names) and the **landing page** (its example trip, re-measured in this update). **The vehicle, its telemetry, its drives and its saved plan are simulated** (seeded daily); the banner on each page says so, and it's hidden in the screenshots. Routes, maps and stations are live Mapbox and AFDC data. Searches are near Washington, DC and the new plan runs from Washington, DC to New York, NY; no screenshot shows a home or street address.
 
-![Landing page: "Plan EV trips around real charging", with Start for free and Get a demo buttons above a Dashboard preview](docs/images/landing.png)
+![Landing page: "Know where to charge on your next EV trip.", Start for free and Get a demo, and an example result from the demo, "Washington, DC → New York, NY · 229 mi · 1 stop · 4 h 30 min", above the Dashboard's car card](docs/images/landing.png)
 
-**Landing page.** What ChargeWaze does, **Start for free**, and **Get a demo**, which signs in to the shared demo account.
+**Landing page.** What ChargeWaze does, an example result from the demo, **Start for free**, and **Get a demo**, which signs in to the shared demo account.
 
 | | |
 |---|---|
-| ![Sign-in page: email and password form, Continue with Google, and the "Just looking around?" card with Explore the demo; a Charging page screenshot on the right](docs/images/sign-in-demo.png) **Sign-in.** **Explore the demo** under the form signs in to the shared demo account. | ![Dashboard for the simulated 2026 Toyota bZ: car illustration, 67% battery, 148 mi range, odometer, not charging, cable unplugged](docs/images/dashboard.png) **Dashboard.** The latest reading of each signal with its timestamp; the demo shows a calm "simulated data, refreshed daily" note instead of a stale warning. |
-| ![Charging Stations near Washington, DC: DC fast chargers of 150 kW or more within 10 mi, filtered to the car's CCS1, NACS and J1772 connectors, with green station pins on the map](docs/images/charging.png) **Charging.** Starts from DC fast, 150 kW+ stations within 10 mi that fit the car's connectors; every filter can be changed. | ![Trip Planner: Washington, DC to New York, NY with one charging stop, the route in purple](docs/images/trip-planner.png) **Trip Planner.** Two routes, a charging plan with arrival and departure charge, total time, and links to open it in Google Maps or Apple Maps. |
-| ![Saved Frederick, MD to Toronto, ON trip: planned vs actual distance, energy and charge, and four high-quality matched legs](docs/images/trip-planned-vs-actual.png) **Saved trip.** The plan next to the four drives matched to it. | ![Observed drives with medium and high quality badges, a "Simulated" tag, and Confirm / Reject buttons](docs/images/observed-drives.png) **Observed drives.** Drives inferred from telemetry, each graded with a reason. |
-| ![Analytics for the simulated demo car: 1,746 mi driven, observed vs estimated consumption, distance per week and consumption per week charts, with simulated data labeled](docs/images/analytics.png) **Analytics.** Consumption over time and prediction error, with simulated data labeled. | |
+| ![Sign-in page: "Explore the demo without an account" under the heading, email and password with Forgot password?, Continue with Google, and a phone-sized planner screenshot on the right](docs/images/sign-in-demo.png) **Sign-in.** **Explore the demo without an account** under the heading signs in to the shared demo account; **Forgot password?** sends a reset email. | ![Dashboard for the simulated 2026 Tesla Model Y: one "Last vehicle update" line, car illustration, 65% battery, 179 mi range, odometer, not charging, cable unplugged, and View vehicle, Find chargers and Plan a trip](docs/images/dashboard.png) **Dashboard.** One "Last vehicle update" time, with a reading's own time only when it's older and every exact time under **Reading times**; the demo shows a calm "simulated data, refreshed daily" note instead of a stale warning. |
+| ![Chargers near Washington, DC: DC fast chargers of 150 kW or more within 10 mi for the car's NACS and J1772 connectors; cards such as "Tesla Supercharger · M Street Northeast" over "Washington, DC" with "Matches your filters · 8 NACS (Tesla) ports, up to 250 kW", and neutral pins with a legend on the map](docs/images/charging.png) **Chargers.** Starts from DC fast, 150 kW+ stations within 10 mi that fit the car's connectors; each card says which connectors match, and every filter can be changed. | ![Plan a trip: Washington, DC to New York, NY via I-95 with one recommended stop, the route in purple](docs/images/trip-planner.png) **Plan a trip.** Routes named by their roads, a charging plan with arrival and departure charge, the total time and its breakdown, and **Open directions** in Google Maps or Apple Maps. |
+| ![Saved Frederick, MD to Toronto, ON plan: planned vs actual distance, energy and charge, and four high-quality matched legs](docs/images/trip-planned-vs-actual.png) **Saved plan.** The plan next to the four drives matched to it. | ![Drive history: drives with medium and high quality badges, a "Simulated" tag, and Confirm / Reject buttons](docs/images/observed-drives.png) **Drive history.** Drives inferred from telemetry, each graded with a reason. |
+| ![Analytics for the simulated Tesla Model Y: 1,740 mi driven over 49 trips, 291 Wh/mi observed vs 286 Wh/mi estimated, distance per week and observed vs estimated consumption charts, with simulated data labeled](docs/images/analytics.png) **Analytics.** Consumption over time and prediction error, with simulated data labeled. | |
 
 ## Status
 
@@ -121,7 +121,7 @@ All MVP features (Phases 1–6) are merged and production is live; Phase 7 (bran
 | 4 Charging-aware planner | Code complete. Waits on M-07 and M-10 (saved-trip pages and a real-key plan with the car). |
 | 5 History and analytics | Code complete. Waits on M-11 (real drives produce legs). |
 | 6 Production and portfolio | Production deployed and smoke-tested (M-14, 2026-11-21). The public demo account is live on production (M-18, 2026-12-02). |
-| 7 Brand, theme and page polish | Merged and deployed (2026-12-04). The freshness threshold (P7-D6) waits on M-02. |
+| 7 Brand, theme and page polish | Round 1 merged and deployed (2026-12-04); round 2 from the Notion backlog merged (2026-12-05): navigation and glossary, landing v2, password recovery, demo reliability, planner results, Chargers and maps, Dashboard timestamps and location ask. The freshness threshold (P7-D6) waits on M-02. |
 
 Test suites on `main` at `abedc70`, run locally on 2026-12-04: 1,787 pytest tests, 698 Vitest tests (66 files) and 36 Playwright tests passed; ruff, mypy, ESLint and `tsc` were clean. The API has 33 OpenAPI paths (38 operations).
 

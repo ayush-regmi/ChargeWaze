@@ -117,7 +117,7 @@ export function ObservationList({
   ];
   return (
     <div className="space-y-4">
-      <nav aria-label="Filter observed drives" className="flex gap-2 text-sm">
+      <nav aria-label="Filter drive history" className="flex gap-2 text-sm">
         {filters.map((f) => (
           <Link
             key={f.key}
@@ -158,7 +158,7 @@ export function ObservationList({
         )
       ) : (
         <ul
-          aria-label="Observed drives"
+          aria-label="Drive history"
           className="divide-y divide-border rounded-lg border border-border"
         >
           {items.map((trip) => (
@@ -168,7 +168,7 @@ export function ObservationList({
       )}
 
       {nextHref || firstHref ? (
-        <nav aria-label="Observed drives pages" className="flex gap-4 text-sm">
+        <nav aria-label="Drive history pages" className="flex gap-4 text-sm">
           {firstHref ? (
             <Link href={firstHref} className="link">
               ← First page

@@ -12,12 +12,12 @@ import {
   type InfeasibleAction,
 } from "@/components/trips/infeasible-copy";
 import { formatMinutes, formatSoc } from "@/components/trips/plan-payload";
-import { splitStationName, stationDetailLine } from "@/components/trips/station-name";
 import { Button } from "@/components/ui/button";
 import { formatDistanceText } from "@/lib/geo-format";
 import { saveBrowserTrip } from "@/lib/demo-saved-trips";
 import { navTripFromPlan } from "@/lib/navigation-links";
 import { networkLabel } from "@/lib/networks";
+import { splitStationName, stationDetailLine } from "@/lib/station-name";
 import { stopSocLabel, type PlanResponse, type PlanStop } from "@/lib/plan-format";
 import type { UnitSystem } from "@/lib/units";
 import { useIsDemoAccount } from "@/lib/use-demo-account";
