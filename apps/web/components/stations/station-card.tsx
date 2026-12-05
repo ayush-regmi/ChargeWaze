@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import Link from "next/link";
 
 import { networkLabel } from "@/lib/networks";
+import { splitStationName, stationNetworkLine } from "@/lib/station-name";
 import { cn } from "@/lib/utils";
 import {
   connectorDetail,
@@ -150,6 +151,14 @@ export function StationCard({
   const hasLive = liveAvailability !== null && liveAvailability !== undefined;
   // With the match line, "Compatible" says nothing more; "Not compatible" still matters.
   const compatibility = criteria && station.compatible ? null : station.compatible;
+  // "Tesla Supercharger · M Street Northeast" over "Washington, DC" (P7-F20).
+  // The article keeps the provider's full name as its label.
+  const name = splitStationName(station.name);
+  const title = name?.title ?? station.name;
+  const networkLine = stationNetworkLine(
+    name,
+    station.network ? networkLabel(station.network) : null,
+  );
   return (
     <article
       aria-label={station.name}
@@ -168,12 +177,10 @@ export function StationCard({
         <div className="min-w-0 space-y-0.5">
           <h3 className="text-sm font-semibold">
             <Link href={href} className="hover:underline" onClick={(e) => e.stopPropagation()}>
-              {station.name}
+              {title}
             </Link>
           </h3>
-          <p className="text-xs text-muted-foreground">
-            {station.network ? networkLabel(station.network) : "Network not reported"}
-          </p>
+          {networkLine ? <p className="text-xs text-muted-foreground">{networkLine}</p> : null}
         </div>
         <div className="flex shrink-0 items-start gap-1">
           {distanceText ? (

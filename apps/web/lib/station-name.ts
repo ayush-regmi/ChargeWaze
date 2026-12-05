@@ -1,9 +1,10 @@
 /**
- * A charging stop's name, split for display (P7-F17). AFDC names some
- * stations "New Castle, DE - New Castle Avenue - Tesla Supercharger", which
- * repeats the place and wraps badly; the planner leads with the charger and
- * its site ("Tesla Supercharger · New Castle Avenue") and puts the place on
- * the line below.
+ * A station's name, split for display (P7-F17; shared with the Chargers
+ * cards and station page since P7-F20). AFDC names some stations
+ * "New Castle, DE - New Castle Avenue - Tesla Supercharger", which repeats the
+ * place and wraps badly; the app leads with the charger and its site
+ * ("Tesla Supercharger · New Castle Avenue") and puts the place on the line
+ * below. Keep `raw` reachable wherever the title replaces it.
  *
  * Names vary by network, so this only splits names that clearly follow that
  * pattern: " - " separated parts with a "City, ST" first part or a known
@@ -69,4 +70,24 @@ export function stationDetailLine(
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+/**
+ * The line under a station's name on the Chargers cards and station page:
+ * "Washington, DC · ChargePoint Network". `network` is the display label
+ * (`networkLabel`); it is left out when the title already names it ("Tesla
+ * Supercharger"), and reads "Network not reported" when the provider gave none.
+ */
+export function stationNetworkLine(
+  parts: StationNameParts | null,
+  network: string | null,
+): string {
+  const title = parts?.title.toLowerCase() ?? "";
+  const networkText =
+    network === null
+      ? "Network not reported"
+      : title.includes(network.toLowerCase())
+        ? null
+        : network;
+  return [parts?.place ?? null, networkText].filter(Boolean).join(" · ");
 }

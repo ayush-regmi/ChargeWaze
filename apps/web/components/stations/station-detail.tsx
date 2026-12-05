@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { DataAttribution } from "@/components/map/attribution";
 import { LocalTime } from "@/components/garage/local-time";
 import { networkLabel } from "@/lib/networks";
+import { splitStationName } from "@/lib/station-name";
 import {
   accessLabel,
   addressLines,
@@ -41,12 +42,18 @@ export function StationDetail({
 }) {
   const address = addressLines(station);
   const links = directionsLinks(station.location);
+  // The heading leads with the charger and its site; the provider's full name
+  // stays in the details below when it differs (P7-F20).
+  const name = splitStationName(station.name);
+  const title = name?.title ?? station.name;
+  const place = name?.place ?? null;
   return (
     <article aria-labelledby="station-title" className="space-y-6">
       <header className="space-y-2">
         <h1 id="station-title" className="text-2xl font-semibold tracking-tight">
-          {station.name}
+          {title}
         </h1>
+        {place ? <p className="text-sm text-muted-foreground">{place}</p> : null}
         <div className="flex flex-wrap gap-1.5">
           <CompatibilityBadge compatible={station.compatible} />
           {station.max_power_kw === null ? <PowerUnknownBadge /> : null}
@@ -123,6 +130,7 @@ export function StationDetail({
       </section>
 
       <dl className="divide-y divide-border">
+        {title !== station.name ? <Row label="Listed as">{station.name}</Row> : null}
         <Row label="Network">{station.network ? networkLabel(station.network) : NOT_REPORTED}</Row>
         <Row label="Operator">{station.operator ?? NOT_REPORTED}</Row>
         <Row label="Address">

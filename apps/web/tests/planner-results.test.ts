@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { infeasibleCopy } from "@/components/trips/infeasible-copy";
 import { normalizeRoad, routeHeadlines, routeRoads } from "@/components/trips/route-names";
-import { splitStationName, stationDetailLine } from "@/components/trips/station-name";
+import { splitStationName, stationDetailLine } from "@/lib/station-name";
 
 describe("route names (P7-F17)", () => {
   it("expands safe abbreviations and drops duplicate roads", () => {

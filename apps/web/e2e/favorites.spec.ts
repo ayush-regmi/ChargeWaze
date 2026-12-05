@@ -1,5 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
+import { splitStationName } from "../lib/station-name";
+
 import { sessionCookie } from "./support/e2e-auth.mjs";
 import { seedConnectedVehicle } from "./support/seed";
 
@@ -61,10 +63,12 @@ test("star a station, keep it across sign-out, then unstar it", async ({
   const card = list.getByRole("article").first();
   await expect(card).toBeVisible();
   const name = (await card.getAttribute("aria-label"))!;
-  await card.getByRole("link", { name }).click();
+  // Cards and the station heading show the short name (P7-F20); the article keeps the full one.
+  const title = splitStationName(name)!.title;
+  await card.getByRole("link", { name: title, exact: true }).click();
 
   // Star it on the station page.
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
   await page.getByRole("button", { name: `Add ${name} to favorites` }).click();
   const starred = page.getByRole("button", { name: `Remove ${name} from favorites` });
   await expect(starred).toHaveAttribute("aria-pressed", "true");
@@ -88,8 +92,8 @@ test("star a station, keep it across sign-out, then unstar it", async ({
     .toBeVisible();
 
   // Open it from the list; "Back" returns to the Favorites tab, not Nearby.
-  await favorites.getByRole("link", { name }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await favorites.getByRole("link", { name: title, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
   await page.getByRole("link", { name: "← Back to Chargers" }).click();
   await expect(page).toHaveURL(/\/charging\?view=favorites$/);
   await expect(

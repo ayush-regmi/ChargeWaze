@@ -1,5 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
+import { splitStationName } from "../lib/station-name";
+
 import { sessionCookie } from "./support/e2e-auth.mjs";
 
 /**
@@ -61,15 +63,21 @@ test("Back from a charger returns to the same search", async ({ page }) => {
 
   const first = chargers(page).getByRole("article").first();
   const name = (await first.getAttribute("aria-label"))!;
-  await first.getByRole("link", { name }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  // Cards and the station heading show the short name (P7-F20); the article keeps the full one.
+  const title = splitStationName(name)!.title;
+  await first.getByRole("link", { name: title, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
 
   await page.goBack();
   await expectSameSearch(page, before);
 
   // The page's own link does the same.
-  await chargers(page).getByRole("article").first().getByRole("link", { name }).click();
-  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  await chargers(page)
+    .getByRole("article")
+    .first()
+    .getByRole("link", { name: title, exact: true })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
   await page.getByRole("link", { name: "← Back to Chargers" }).click();
   await expectSameSearch(page, before);
 });
