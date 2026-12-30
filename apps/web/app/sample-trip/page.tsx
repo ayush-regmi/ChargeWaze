@@ -43,9 +43,9 @@ export default function SampleTripPage() {
           </h1>
           <p className="text-pretty text-muted-foreground">
             A plan the public demo made for its {trip.vehicle}: the fastest
-            route with charging stops that keep the battery above its reserve.
-            This page is a saved copy, so it opens even while the demo server
-            is asleep.
+            route with charging stops that keep the estimated battery above its
+            reserve. This page is a saved copy, so it opens even while the demo
+            server is asleep.
           </p>
         </div>
         <SampleTripView trip={trip} />

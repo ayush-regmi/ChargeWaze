@@ -17,7 +17,7 @@ test.describe("landing page", () => {
 
     const header = page.getByRole("banner");
     await expect(header.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
-    await expect(header.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/sign-up");
+    await expect(page.getByRole("link", { name: "Sign up" })).toHaveCount(0);
     await expect(header.getByRole("link", { name: "GitHub" })).toHaveAttribute(
       "href",
       "https://github.com/ayush-regmi/ChargeWaze",
@@ -86,10 +86,11 @@ test.describe("landing page", () => {
     expect(jobs!.x + jobs!.width).toBeLessThanOrEqual(390);
   });
 
-  test("Start for free opens sign-up", async ({ page }) => {
+  test("View sample trip opens the sample trip without waiting for the demo", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Start for free" }).click();
-    await expect(page).toHaveURL(/\/sign-up$/);
+    await expect(page.getByRole("button", { name: "Explore demo" })).toBeVisible();
+    await page.getByRole("link", { name: "View sample trip" }).click();
+    await expect(page).toHaveURL(/\/sample-trip$/);
   });
 
   test("a signed-in user still gets the landing page, and Sign in leads to the dashboard", async ({

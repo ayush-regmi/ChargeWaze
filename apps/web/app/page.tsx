@@ -12,12 +12,12 @@ export const metadata: Metadata = {
   // Absolute: the root layout's " · ChargeWaze" template would repeat the name.
   title: { absolute: "ChargeWaze: plan EV trips around real charging" },
   description:
-    "ChargeWaze reads your car's battery, finds chargers that fit it, and plans the fastest route that never drops below your reserve.",
+    "ChargeWaze reads your car's battery, finds chargers that fit it, and plans charging stops based on its estimated energy use and the battery reserve you set.",
 };
 
 /**
  * Public landing page (P7-F1, P7-D7; v2 P7-F14). Static: it never reads the session.
- * Its sign-in and sign-up links send a signed-in visitor on to /dashboard
+ * Its sign-in link sends a signed-in visitor on to /dashboard
  * (proxy.ts).
  */
 export default function LandingPage() {

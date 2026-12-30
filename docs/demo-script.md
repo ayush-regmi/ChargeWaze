@@ -8,10 +8,10 @@ This is what a recruiter or reviewer sees and clicks in the public demo, in abou
 
 | | |
 |---|---|
-| **Demo URL** | [chargewaze.vercel.app](https://chargewaze.vercel.app), the production site ([ADR 0012](adr/0012-demo-account-in-production.md)). Click **Explore the demo** on the sign-in page ([`deployment.md`](deployment.md) §13.2). |
-| **Account** | None needed. The sign-in page has **Explore the demo**, which signs in to one shared, seeded account. Other sign-ins are limited to an allowlist. |
+| **Demo URL** | [chargewaze.vercel.app](https://chargewaze.vercel.app), the production site ([ADR 0012](adr/0012-demo-account-in-production.md)). Click **Explore demo** on the landing page, or **Explore the demo without an account** on the sign-in page ([`deployment.md`](deployment.md) §13.2). |
+| **Account** | None needed. Both buttons sign in to one shared, seeded account. Other sign-ins are limited to an allowlist. |
 | **Data** | Simulated: a 2026 Tesla Model Y Premium AWD with about four weeks of drives and charging, plus a 2026 Toyota bZ XLE AWD as a second car with a week of short drives, written by [`seed_demo.py`](../services/api/scripts/seed_demo.py). Both cars report the same six signals as the real bZ (battery, range, odometer, charging, charging detail, charging cable) and nothing the real bZ doesn't offer, such as charging power or charge limit. Routes and stations come from recorded Mapbox and AFDC responses in `fixtures/`, so the road trip is real geography. Every page shows a "Public demo" banner. |
-| **First load** | The API runs on Render's free plan and spins down when idle. If the first page takes a while, it's the API starting up. |
+| **First load** | The API runs on Render's free plan and spins down when idle. If the first page takes a while, it's the API starting up; [View sample trip](https://chargewaze.vercel.app/sample-trip) opens without it. |
 
 The figures below come from a local demo-mode run on 2026-12-04 (seeded that day). The seed is deterministic for a given `--now`, but a re-seed on another day shifts dates and some values.
 
@@ -19,7 +19,7 @@ The figures below come from a local demo-mode run on 2026-12-04 (seeded that day
 
 ### 1. Sign in (10 seconds)
 
-Open the demo URL and click **Explore the demo**.
+Open the demo URL and click **Explore demo**.
 
 - **What you see:** the Dashboard, with a "Public demo" banner on every page.
 - **What it shows:** Supabase Auth issues the session. The FastAPI backend verifies the JWT on every request and then runs the demo gate. That gate serves only simulated rows, refuses to start with Smartcar secrets, and answers `503` if the database ever holds a real vehicle ([`architecture.md`](architecture.md) §7.2).

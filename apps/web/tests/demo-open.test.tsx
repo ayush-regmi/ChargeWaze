@@ -154,7 +154,7 @@ describe("opening the demo", () => {
     vi.stubGlobal("fetch", health.fetchMock);
     render(<DemoButton email="demo@example.com" password="public-demo" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Get a demo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explore demo" }));
     await advance(SLOW_AFTER_MS - 1);
     expect(screen.queryByRole("link", { name: "View sample trip" })).toBeNull();
 
@@ -203,7 +203,7 @@ describe("opening the demo", () => {
     signInWithPassword.mockResolvedValue({ error: new Error("Invalid login credentials") });
     render(<DemoButton email="demo@example.com" password="wrong" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Get a demo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explore demo" }));
     await advance(0);
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The demo couldn't open: Invalid login credentials",
@@ -220,7 +220,7 @@ describe("opening the demo", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
     render(<DemoButton email="demo@example.com" password="public-demo" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Get a demo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explore demo" }));
     await advance(0);
     expect(router.push).toHaveBeenCalledWith("/dashboard");
 
