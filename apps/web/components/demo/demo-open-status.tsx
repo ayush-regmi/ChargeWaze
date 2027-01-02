@@ -28,7 +28,7 @@ export function DemoOpenStatus({
 }: {
   phase: DemoOpenPhase;
   error: string | null;
-  /** False on the sample trip page itself. */
+  /** False where the page already links the sample trip, or is it. */
   offerSampleTrip?: boolean;
   /** One short line, for the link-style demo button. */
   compact?: boolean;

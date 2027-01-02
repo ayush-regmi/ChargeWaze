@@ -24,7 +24,7 @@ export type DemoOpenPhase = "idle" | "opening" | "slow" | "timeout" | "error";
 class DemoTimeout extends Error {}
 
 /**
- * Opens the shared demo account (P6-F2, ADR 0012) for "Get a demo" and
+ * Opens the shared demo account (P6-F2, ADR 0012) for "Explore demo" and
  * "Explore the demo" (P7-F16). Starts waking the API when the button
  * mounts, then on click signs in and waits for the API in parallel, and
  * only then navigates to the Dashboard. If that takes longer than

@@ -30,10 +30,10 @@ async function expectDashboard(page: Page) {
 }
 
 test.describe("opening the demo", () => {
-  test("Get a demo on the landing page opens the Dashboard", async ({ page }) => {
+  test("Explore demo on the landing page opens the Dashboard", async ({ page }) => {
     // The API starts waking as soon as the page loads, before any click.
     await openHydrated(page, "/");
-    await page.getByRole("button", { name: "Get a demo" }).click();
+    await page.getByRole("button", { name: "Explore demo" }).click();
     await expectDashboard(page);
   });
 
@@ -43,14 +43,14 @@ test.describe("opening the demo", () => {
     await expectDashboard(page);
   });
 
-  test("a slow API offers the sample trip, then still opens the Dashboard", async ({ page }) => {
+  test("a slow API says so beside the sample trip, then still opens the Dashboard", async ({ page }) => {
     // A cold start: /health takes 12 s to answer.
     await page.route(HEALTH, async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 12_000));
       await route.continue();
     });
     await openHydrated(page, "/");
-    await page.getByRole("button", { name: "Get a demo" }).click();
+    await page.getByRole("button", { name: "Explore demo" }).click();
     await expect(page.getByRole("button", { name: "Opening the demo…" })).toBeDisabled();
     await expect(page.getByText(/^Still opening/)).toBeVisible({ timeout: 11_000 });
     await expect(page.getByRole("link", { name: "View sample trip" })).toHaveAttribute(
@@ -89,7 +89,7 @@ test.describe("opening the demo", () => {
     await page.clock.install();
     await page.route(HEALTH, (route) => route.fulfill({ status: 503, body: "waking" }));
     await openHydrated(page, "/");
-    await page.getByRole("button", { name: "Get a demo" }).click();
+    await page.getByRole("button", { name: "Explore demo" }).click();
     await page.clock.fastForward(90_000);
     await expect(page.getByText("The demo took too long to open.")).toBeVisible();
 

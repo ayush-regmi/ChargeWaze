@@ -283,6 +283,7 @@ The Notion board as of 2026-12-04 19:40 UTC: 13 pages In progress, 3 Not started
 | P7-D12 | **Password recovery** uses Supabase's built-in reset email: `/forgot-password` sends it, the link returns through `/auth/callback` to `/reset-password`, which sets the new password. No API or DB change. **Your step:** add the reset URL to Supabase Auth → URL configuration, and check the reset email template (new manual check M-20). The demo account can't reset its password. |
 | P7-D13 | **Landing tab order** is Trip planner → Charging → Analytics with Trip planner selected, per your Notion edit; supersedes #108's Analytics-first. |
 | P7-D14 | **Map app logos.** Use the official Google Maps and Apple Maps icons on "Open in…" buttons, as their brand guidelines allow for linking out. If a guideline forbids it, the session stops and reports instead of shipping it. |
+| P7-D15 | **Landing buttons for visitors** (2026-12-30; supersedes P7-D7's "Start for free" and "Get a demo"). The landing page's main button is **Explore demo** and the second is **View sample trip**. **Sign up** leaves the header because accounts are invite-only; the page stays, linked from Sign in, and says so. Copy no longer promises the battery never drops below the reserve: plans rest on estimated energy use. |
 
 ### 8.3 Waves
 

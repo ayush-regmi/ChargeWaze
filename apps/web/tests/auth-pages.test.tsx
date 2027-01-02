@@ -66,6 +66,12 @@ describe("demo entry point (P7-D11)", () => {
 });
 
 describe("auth copy and fields (P7-F15)", () => {
+  it("says on sign-up that accounts are invite-only (P7-D15)", () => {
+    stubDemo(false);
+    render(<SignUpPage />);
+    expect(screen.getByText(/Accounts are invite-only for now/)).toBeInTheDocument();
+  });
+
   it("drops the social-provider line from sign-in and links Forgot password", () => {
     stubDemo(false);
     render(<SignInPage />);

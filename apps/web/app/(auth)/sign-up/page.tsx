@@ -20,6 +20,10 @@ export default function SignUpPage() {
             Plan trips, find chargers your car can use and see how much battery
             each drive uses.
           </p>
+          <p className="text-sm text-muted-foreground">
+            Accounts are invite-only for now: a new account can&apos;t use the
+            app until it&apos;s approved.
+          </p>
         </div>
         <Suspense>
           <AuthForm

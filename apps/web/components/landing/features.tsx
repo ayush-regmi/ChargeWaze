@@ -7,7 +7,7 @@ const FEATURES = [
     icon: Route,
     tone: "bg-primary/10 text-primary",
     title: "Plan charging stops",
-    body: "Pick a destination and get the stops that get you there fastest without dropping below the battery reserve you set.",
+    body: "Pick a destination and get the fastest stops, based on your car's estimated energy use and the battery reserve you set.",
   },
   {
     icon: BatteryCharging,

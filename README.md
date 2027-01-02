@@ -1,12 +1,14 @@
 # ChargeWaze
 
+**[Explore the demo](https://chargewaze.vercel.app)** · **[View a sample trip](https://chargewaze.vercel.app/sample-trip)**
+
+The demo is a shared, read-only account with a simulated car and trips: click **Explore demo**, no sign-up needed. If nobody has used it for a while, its server can take up to a minute to wake; the sample trip always opens right away. There's also a [five-minute walkthrough](docs/demo-script.md).
+
 ChargeWaze is a full-stack EV route planner and vehicle-analytics app. It reads a car's battery state from Smartcar V3, draws driving routes with Mapbox, and finds charging stations through the AFDC API (US and Canada). Its own optimizer then answers one question:
 
-> Given my car's current charge and where I want to go, which charging stops get me there fastest without dropping below my reserve, or why can't I get there at all?
+> Given my car's current charge and where I want to go, which charging stops should get me there fastest with my estimated battery staying above my reserve, or why can't I get there at all?
 
 Once you've driven, ChargeWaze compares what it predicted with what the car reported.
-
-**Live:** [chargewaze.vercel.app](https://chargewaze.vercel.app). Sign-in is limited to an allowlist, because the production app holds real vehicle data. Anyone else can click **Get a demo** on the landing page or **Explore the demo** on the sign-in page: a shared, read-only account with a simulated car and trips ([`docs/demo-script.md`](docs/demo-script.md)).
 
 ![Plan a trip in the light theme: Washington, DC to New York, NY via I-95 with one recommended stop at Clara Barton Service Area (22% → 56%, 10 min), arriving with 16% after 4 h 30 min, drawn in purple on the map (public demo, simulated Tesla Model Y)](docs/images/trip-planner.png)
 
@@ -71,7 +73,7 @@ The public demo is one shared account in the production deployment (`DEMO_USER_I
 1. Mapbox returns driving routes; you pick one.
 2. If the car reaches the destination above its reserve, the plan has no stops.
 3. Otherwise the stations module fetches DC fast chargers along the route. It keeps those with a connector the car supports and a known power, and drops those beyond your maximum detour.
-4. A dynamic program over (charger, departure charge on a 1 % grid), in route order, finds the plan with the least total time. That time is charging time from the car's charging curve, plus detour, plus a per-stop overhead. The reserve holds at every arrival ([ADR 0008](docs/adr/0008-route-ordered-dp-charging-optimizer.md)).
+4. A dynamic program over (charger, departure charge on a 1 % grid), in route order, finds the plan with the least total time. That time is charging time from the car's charging curve, plus detour, plus a per-stop overhead. The estimated charge stays at or above the reserve at every arrival ([ADR 0008](docs/adr/0008-route-ordered-dp-charging-optimizer.md)).
 5. Energy comes from a deterministic per-vehicle baseline (kWh/km) ([ADR 0004](docs/adr/0004-deterministic-energy-baseline-before-ml.md)). Each plan lists what the estimate doesn't model: temperature, speed, elevation, traffic, charger queues.
 
 On the recorded Frederick, MD → Toronto, ON route (748 km, 121 candidate chargers), a whole `POST /api/v1/routes/plan` request took 241–272 ms (median 243 ms) on fixtures, and the optimizer stage took 22–25 ms (measured 2026-11-19, [roadmap](docs/development-roadmap.md) Phase 4). Real Mapbox and AFDC calls add network time on top.
@@ -96,11 +98,11 @@ On the recorded Frederick, MD → Toronto, ON route (748 km, 121 candidate charg
 
 ## Screenshots
 
-All screenshots come from the public demo (the simulated 2026 Tesla Model Y) in the default light theme, taken on 2026-12-05 from production ([chargewaze.vercel.app](https://chargewaze.vercel.app)). Two were taken from a local build seeded with the same [`seed_demo.py`](services/api/scripts/seed_demo.py) data, because they show changes not yet deployed: **Chargers** (short charger names) and the **landing page** (its example trip, re-measured in this update). **The vehicle, its telemetry, its drives and its saved plan are simulated** (seeded daily); the banner on each page says so, and it's hidden in the screenshots. Routes, maps and stations are live Mapbox and AFDC data. Searches are near Washington, DC and the new plan runs from Washington, DC to New York, NY; no screenshot shows a home or street address.
+All screenshots come from the public demo (the simulated 2026 Tesla Model Y) in the default light theme. Most were taken on 2026-12-05 from production ([chargewaze.vercel.app](https://chargewaze.vercel.app)); **Chargers** (2026-12-05, seeded with the same [`seed_demo.py`](services/api/scripts/seed_demo.py)) and the **landing page** (2026-12-30) come from local builds. **The vehicle, its telemetry, its drives and its saved plan are simulated** (seeded daily); the banner on each page says so, and it's hidden in the screenshots. Routes, maps and stations are live Mapbox and AFDC data. Searches are near Washington, DC and the new plan runs from Washington, DC to New York, NY; no screenshot shows a home or street address.
 
-![Landing page: "Know where to charge on your next EV trip.", Start for free and Get a demo, and an example result from the demo, "Washington, DC → New York, NY · 229 mi · 1 stop · 4 h 30 min", above the Dashboard's car card](docs/images/landing.png)
+![Landing page: "Know where to charge on your next EV trip.", Explore demo and View sample trip, and an example result from the demo, "Washington, DC → New York, NY · 229 mi · 1 stop · 4 h 30 min", above the Dashboard's car card](docs/images/landing.png)
 
-**Landing page.** What ChargeWaze does, an example result from the demo, **Start for free**, and **Get a demo**, which signs in to the shared demo account.
+**Landing page.** What ChargeWaze does, an example result from the demo, **Explore demo**, which signs in to the shared demo account, and **View sample trip**, a saved plan that opens without the server.
 
 | | |
 |---|---|
@@ -109,23 +111,9 @@ All screenshots come from the public demo (the simulated 2026 Tesla Model Y) in 
 | ![Saved Frederick, MD to Toronto, ON plan: planned vs actual distance, energy and charge, and four high-quality matched legs](docs/images/trip-planned-vs-actual.png) **Saved plan.** The plan next to the four drives matched to it. | ![Drive history: drives with medium and high quality badges, a "Simulated" tag, and Confirm / Reject buttons](docs/images/observed-drives.png) **Drive history.** Drives inferred from telemetry, each graded with a reason. |
 | ![Analytics for the simulated Tesla Model Y: 1,740 mi driven over 49 trips, 291 Wh/mi observed vs 286 Wh/mi estimated, distance per week and observed vs estimated consumption charts, with simulated data labeled](docs/images/analytics.png) **Analytics.** Consumption over time and prediction error, with simulated data labeled. | |
 
-## Status
+## Project status
 
-All MVP features (Phases 1–6) are merged and production is live; Phase 7 (brand palette, light theme, landing page and page polish, [`docs/phase7_plan.md`](docs/phase7_plan.md)) is merged and deployed too ([`docs/development-roadmap.md`](docs/development-roadmap.md)). What's still open is checks that need the real car or accounts, listed in [`docs/manual-test-log.md`](docs/manual-test-log.md):
-
-| Phase | State |
-|---|---|
-| 1 Foundation | Complete |
-| 2 Vehicle integration | Code complete. Waits on real-car checks M-01 and M-02 (disconnect, event cadence). |
-| 3 Maps and chargers | Code complete. Waits on real-key checks M-03 to M-06. |
-| 4 Charging-aware planner | Code complete. Waits on M-07 and M-10 (saved-trip pages and a real-key plan with the car). |
-| 5 History and analytics | Code complete. Waits on M-11 (real drives produce legs). |
-| 6 Production and portfolio | Production deployed and smoke-tested (M-14, 2026-11-21). The public demo account is live on production (M-18, 2026-12-02). |
-| 7 Brand, theme and page polish | Round 1 merged and deployed (2026-12-04); round 2 from the Notion backlog merged (2026-12-05): navigation and glossary, landing v2, password recovery, demo reliability, planner results, Chargers and maps, Dashboard timestamps and location ask. The freshness threshold (P7-D6) waits on M-02. |
-
-Test suites on `main` at `abedc70`, run locally on 2026-12-04: 1,787 pytest tests, 698 Vitest tests (66 files) and 36 Playwright tests passed; ruff, mypy, ESLint and `tsc` were clean. The API has 33 OpenAPI paths (38 operations).
-
-Machine-learning energy models are post-MVP. No ML result is claimed until one beats the deterministic baseline on the same chronological split.
+ChargeWaze is deployed with a public demo that uses simulated vehicle and trip data. Every other account, including any that connects a real car, is limited to approved users. Validation of vehicle telemetry and energy estimates against real drives is ongoing. Phases, open checks and test results are in the [roadmap](docs/development-roadmap.md).
 
 ## Run it locally
 
@@ -221,6 +209,10 @@ docs/                   Specs, ADRs, deployment and manual-check logs, images
 | [0009](docs/adr/0009-in-process-post-ingest-hook-for-trip-inference.md) | In-process post-ingest hook for trip inference |
 | [0010](docs/adr/0010-on-demand-vehicle-refresh.md) | On-demand vehicle refresh to fill webhook gaps |
 | [0011](docs/adr/0011-rename-to-chargewaze.md) | Rename from Chargewise to ChargeWaze |
+| [0012](docs/adr/0012-demo-account-in-production.md) | The public demo is an account in the production deployment |
+| [0013](docs/adr/0013-browser-location-by-default.md) | Use the browser's location by default once allowed |
+| [0014](docs/adr/0014-brand-palette-and-light-default-theme.md) | Brand palette and a light-default theme |
+| [0015](docs/adr/0015-trip-inference-for-sparse-skewed-telemetry.md) | Trip inference for sparse, per-signal-stamped telemetry |
 
 ## Contributing
 

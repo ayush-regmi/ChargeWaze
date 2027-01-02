@@ -5,7 +5,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-import LandingPage from "@/app/page";
+import LandingPage, { metadata } from "@/app/page";
 import { resetWakeApiForTests } from "@/components/demo/wake-api";
 import { DemoButton } from "@/components/landing/demo-button";
 import { EXAMPLE_TRIP } from "@/components/landing/example-trip";
@@ -39,13 +39,13 @@ afterEach(() => {
 });
 
 describe("landing page", () => {
-  it("links Sign in, Sign up and Start for free to the auth pages", () => {
+  it("links Sign in and the sample trip, and has no sign-up link (P7-D15)", () => {
     render(<LandingPage />);
     const header = screen.getByRole("banner");
     expect(within(header).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
-    expect(within(header).getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/sign-up");
     expect(within(header).getByRole("link", { name: "GitHub" })).toHaveAttribute("href", GITHUB_REPO_URL);
-    expect(screen.getByRole("link", { name: "Start for free" })).toHaveAttribute("href", "/sign-up");
+    expect(screen.getByRole("link", { name: "View sample trip" })).toHaveAttribute("href", "/sample-trip");
+    expect(document.querySelector('a[href="/sign-up"]')).toBeNull();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Know where to charge on your next EV trip.",
     );
@@ -88,17 +88,31 @@ describe("landing page", () => {
     }
   });
 
-  it("hides Get a demo without demo credentials and shows it with them", () => {
+  it("doesn't promise the battery never drops below the reserve", () => {
+    render(<LandingPage />);
+    const main = screen.getByRole("main");
+    expect(main).toHaveTextContent("estimated energy use and the battery reserve you set");
+    expect(main).not.toHaveTextContent(/never drop|without dropping/);
+    expect(metadata.description).not.toMatch(/never drop/);
+  });
+
+  it("makes Explore demo the main button, or the sample trip without demo credentials", () => {
     vi.stubEnv("NEXT_PUBLIC_DEMO_EMAIL", "");
     vi.stubEnv("NEXT_PUBLIC_DEMO_PASSWORD", "");
     const { unmount } = render(<LandingPage />);
-    expect(screen.queryByRole("button", { name: "Get a demo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Explore demo" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View sample trip" })).toHaveClass("bg-primary");
     unmount();
 
     vi.stubEnv("NEXT_PUBLIC_DEMO_EMAIL", "demo@example.com");
     vi.stubEnv("NEXT_PUBLIC_DEMO_PASSWORD", "public-demo");
     render(<LandingPage />);
-    expect(screen.getByRole("button", { name: "Get a demo" })).toBeVisible();
+    const demo = screen.getByRole("button", { name: "Explore demo" });
+    const sample = screen.getByRole("link", { name: "View sample trip" });
+    expect(demo).toBeVisible();
+    expect(demo).toHaveClass("bg-primary");
+    expect(sample).not.toHaveClass("bg-primary");
+    expect(demo.compareDocumentPosition(sample) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("swaps the screenshot when another tab is picked", () => {
@@ -193,7 +207,7 @@ describe("DemoButton", () => {
   it("signs in to the demo account and opens the dashboard", async () => {
     signInWithPassword.mockResolvedValue({ error: null });
     render(<DemoButton email="demo@example.com" password="public-demo" />);
-    fireEvent.click(screen.getByRole("button", { name: "Get a demo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explore demo" }));
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/dashboard"));
     expect(signInWithPassword).toHaveBeenCalledWith({
       email: "demo@example.com",
@@ -204,7 +218,7 @@ describe("DemoButton", () => {
   it("shows an error and re-enables the button when sign-in fails", async () => {
     signInWithPassword.mockResolvedValue({ error: new Error("Invalid login") });
     render(<DemoButton email="demo@example.com" password="public-demo" />);
-    fireEvent.click(screen.getByRole("button", { name: "Get a demo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Explore demo" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid login");
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
     expect(router.push).not.toHaveBeenCalled();
