@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ObservationList } from "@/components/trips/observation-list";
 
@@ -14,6 +14,16 @@ const HREFS = {
   all: "/trips/saved?view=observed",
   needs_review: "/trips/saved?view=observed&review=needs_review",
 };
+
+// Dates outside the current year show their year, so pin "now" to the fixture's
+// year. Only Date is faked: timers stay real.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-19T12:00:00Z") });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("ObservationList", () => {
   it("shows each drive with its bounded start, quality, reasons and review buttons", () => {
